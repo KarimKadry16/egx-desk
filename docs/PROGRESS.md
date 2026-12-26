@@ -1,17 +1,17 @@
 # Progress
 
-| Package                              | Status                               |
-| ------------------------------------ | ------------------------------------ |
-| 0 Project setup                      | In review                            |
-| 1 Demo online                        | Next                                 |
-| 2 Clean code with the same behaviour | Open                                 |
-| 3 Data source                        | Open, needs decisions from the owner |
-| 4 Daily update                       | Open                                 |
-| 5 News and analyst agent             | Open                                 |
-| 6 Charts and levels                  | Open                                 |
-| 7 Watchlist and analysis on demand   | Open                                 |
-| 8 Whole market, groups and planner   | Open                                 |
-| 9 Quality and launch                 | Basic checks started in package 0    |
+| Package                              | Status                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------ |
+| 0 Project setup                      | Done                                                                     |
+| 1 Demo online                        | In review. Done when the owner has opened the site on phone and computer |
+| 2 Clean code with the same behaviour | Open                                                                     |
+| 3 Data source                        | Open, needs decisions from the owner                                     |
+| 4 Daily update                       | Open                                                                     |
+| 5 News and analyst agent             | Open                                                                     |
+| 6 Charts and levels                  | Open                                                                     |
+| 7 Watchlist and analysis on demand   | Open                                                                     |
+| 8 Whole market, groups and planner   | Open                                                                     |
+| 9 Quality and launch                 | Basic checks started in package 0                                        |
 
 ## Package 0
 
@@ -20,3 +20,12 @@
 - The calculations are the mockup's own code. On the mockup's data they give exactly the same results.
 - Privacy guard before every commit and push, and checks on every pull request.
 - `src/app.js` is still one large file without type checks. Package 2 divides it.
+
+## Package 1
+
+- `publish.yml` runs after every merge into `main`: all checks, publish, test of the live site.
+- Only the files that passed the checks are published, and only if they contain the invented demo.
+- If the live test fails, the last version that passed it is rebuilt and put back, and an issue is opened.
+- Fire drill: on GitHub under Actions, Publish, "Run workflow", tick "Fire drill". It needs one good version first.
+- Search engines are asked not to list the site.
+- After the merge: check the live site, then run the fire drill once.

@@ -220,7 +220,7 @@ const STOCKS = {
     de: 0.95,
     b: 0.72,
     g: 0.18,
-    basis: 'Free cash flow is negative, so the model uses 60% of earnings per share.',
+    basis: 'The dairy spends more cash than it brings in, so the model uses 60% of earnings per share.',
     src: 'Not covered by free cash flow',
     why: 'Free cash flow is negative. The accounts must show what paid the dividend.',
     s: [
