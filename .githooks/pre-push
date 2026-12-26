@@ -1,0 +1,8 @@
+#!/bin/sh
+node scripts/guard.mjs --history || exit 1
+while read -r _ _ remote _; do
+  if [ "$remote" = "refs/heads/main" ]; then
+    echo "Direct pushes to main are not allowed. Use a pull request."
+    exit 1
+  fi
+done

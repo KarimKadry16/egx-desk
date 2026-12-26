@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { figures, findProblems, privateTerms } from '../../scripts/guard-rules.mjs';
+
+// An invented stand-in for the private files
+const letters = 'ABCDEFGHIJKLMNOPQRSTUVWX'.split('');
+const list = letters.map((l) => `QQQ${l}|Invented Firm ${l}|Food|1|2|3`).join('\n');
+const mockup = `/* ---------- DATA */ const ALL=\`x
+${list}\`; const N='This invented sentence is long enough to be recognised when somebody copies it';
+const P=[61.23,71234.5];const U='https://prices.invalid/x';
+/* ---------- STATE */ load('hold',{QQQA:[17,43]})`;
+const terms = privateTerms(mockup, 'Reference 91.57');
+const find = (text: string, file = 'a.txt') => findProblems(file, text, terms, 'me@private.invalid');
+
+describe('privacy guard', () => {
+  it('accepts harmless text', () => {
+    expect(find('Version 1.2.3, width 1300, amount 50,000, colour #123456')).toEqual([]);
+  });
+  it.each([
+    ['ticker', 'Look at QQQB today'],
+    ['company name', 'Invented Firm C rose'],
+    ['figure', 'closed at 61.23.'],
+    ['figure with comma', 'index 71,234.5'],
+    ['reference result', '| 91.57 |'],
+    ['holdings', 'X: [17, 43]'],
+    ['source', 'https://prices.invalid/other'],
+    ['sentence', 'so: this invented sentence is long enough to be recognised, yes'],
+    ['email', 'Me@Private.invalid'],
+    ['key', 'sk-ant-' + 'a1'.repeat(15)],
+    ['GitHub token', 'ghp_' + 'a1'.repeat(18)],
+  ])('finds a copied %s', (_, text) => {
+    expect(find(text)).toHaveLength(1);
+  });
+  it('never repeats the full private text in its message', () => {
+    expect(find('closed at 61.23').join()).not.toContain('61.23');
+  });
+  it.each(['private/index.html', '.env', '.env.local', 'node_modules/a.js'])('blocks the file %s', (file) => {
+    expect(find('', file)).toHaveLength(1);
+  });
+  it('allows the example settings file', () => {
+    expect(find('', '.env.example')).toEqual([]);
+  });
+  it('still finds keys without the private folder', () => {
+    expect(findProblems('a', 'ghp_' + 'a1'.repeat(18), null, '')).toHaveLength(1);
+  });
+  // Found in package 0: numbers directly after a comma or a minus sign were skipped
+  it('reads numbers inside lists', () => {
+    expect([...figures('[61.23,71234.5] ["a",48.17] -91.57 187.60')]).toEqual([
+      '61.23',
+      '71234.5',
+      '48.17',
+      '91.57',
+      '187.6',
+    ]);
+  });
+  it('ignores short and round numbers', () => {
+    expect([...figures('12.5 2026 50,000 1.5')]).toEqual([]);
+  });
+  it('stops if the mockup cannot be understood', () => {
+    expect(() => privateTerms('something else', '')).toThrow();
+  });
+});

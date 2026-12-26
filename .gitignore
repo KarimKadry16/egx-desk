@@ -1,0 +1,9 @@
+private/
+.env
+.env.*
+!.env.example
+node_modules/
+.DS_Store
+dist/
+test-results/
+playwright-report/

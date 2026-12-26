@@ -1,0 +1,23 @@
+# Improvements
+
+## Fixed
+
+| Package | Level  | Finding                                                                                                                 | Test                                |
+| ------- | ------ | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 0       | High   | The privacy guard skipped numbers that directly follow a comma or a minus sign                                          | `guard.test.ts`                     |
+| 0       | High   | The first commit showed a private email address. The commit was replaced, and the guard now checks every commit address | `guard.mjs --history`               |
+| 0       | Medium | The planner page stayed empty if a saved company had left the list                                                      | `site.spec.ts`                      |
+| 0       | Medium | Wide tables could not be scrolled with the keyboard                                                                     | `site.spec.ts`, accessibility check |
+| 0       | Medium | On small screens the current tab could be out of sight in the menu                                                      | `site.spec.ts`                      |
+| 0       | Low    | The demo notice took two lines on small phones                                                                          | `site.spec.ts`                      |
+| 0       | Low    | The font was loaded from Google at every visit. It is now part of the site, and outside content is blocked              | `site.spec.ts`                      |
+
+| 0 | High | The hook that starts the guard before each commit was not switched on after setup. Noticed by the owner's question before the first commit. The guard now stops if the hook is off | `guard-run.test.ts` |
+
+## Open
+
+| Level now                           | Finding                                                                                               | Planned                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Low, high once outside data is used | Texts from data files are inserted as HTML. Safe today because all data is written in this repository | Package 2, required before package 3 |
+| Low                                 | Support and resistance need at least six trading days. A newer listing would stop the page            | Package 2                            |
+| Low                                 | `src/app.js` has no type checks                                                                       | Package 2                            |
