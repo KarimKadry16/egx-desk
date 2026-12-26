@@ -1,5 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
+// Written into the page, so that the live test knows which version is online
+process.env.VITE_VERSION ||= 'local';
+
 const project = (name: string) => ({
   extends: true as const,
   test: { name, include: [`tests/${name}/**/*.test.ts`] },

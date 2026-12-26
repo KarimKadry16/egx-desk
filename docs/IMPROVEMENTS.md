@@ -13,11 +13,13 @@
 | 0       | Low    | The font was loaded from Google at every visit. It is now part of the site, and outside content is blocked              | `site.spec.ts`                      |
 
 | 0 | High | The hook that starts the guard before each commit was not switched on after setup. Noticed by the owner's question before the first commit. The guard now stops if the hook is off | `guard-run.test.ts` |
+| 1 | Low | One demo sentence matched the mockup once the page was built. Reworded; the finished page is now compared too | `guard.mjs --dist` |
 
 ## Open
 
-| Level now                           | Finding                                                                                               | Planned                              |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Low, high once outside data is used | Texts from data files are inserted as HTML. Safe today because all data is written in this repository | Package 2, required before package 3 |
-| Low                                 | Support and resistance need at least six trading days. A newer listing would stop the page            | Package 2                            |
-| Low                                 | `src/app.js` has no type checks                                                                       | Package 2                            |
+| Level now                           | Finding                                                                                               | Planned                                       |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Low, high once outside data is used | Texts from data files are inserted as HTML. Safe today because all data is written in this repository | Package 2, required before package 3          |
+| Low                                 | Support and resistance need at least six trading days. A newer listing would stop the page            | Package 2                                     |
+| Low                                 | `src/app.js` has no type checks                                                                       | Package 2                                     |
+| Low until proven                    | Publishing and restoring use GitHub services that cannot be tried before the merge                    | Fire drill right after the merge of package 1 |

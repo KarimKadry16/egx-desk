@@ -1,11 +1,12 @@
 // Stops private content from entering this public repository.
 //   node scripts/guard.mjs            all files Git would track (also used on GitHub)
 //   node scripts/guard.mjs --staged   what the next commit contains (before every commit)
+//   node scripts/guard.mjs --dist     the finished page in dist/ (before publishing)
 //   node scripts/guard.mjs --history  every version of every file and all commit messages
 // On the owner's computer it also compares against the files in private/.
 // It prints where something was found, never the full text that was found.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { findProblems, privateTerms } from './guard-rules.mjs';
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -51,6 +52,13 @@ if (mode === '--staged') {
   }
   const author = git('var', 'GIT_AUTHOR_IDENT');
   if (!author.includes('noreply.github.com>')) problems.push('the commit address is not the anonymous GitHub address');
+} else if (mode === '--dist') {
+  for (const f of readdirSync('dist', { recursive: true, withFileTypes: true })) {
+    if (!f.isFile() || f.name.endsWith('.woff2')) continue;
+    const path = `${f.parentPath}/${f.name}`;
+    check(path, readFileSync(path, 'utf8'));
+    count++;
+  }
 } else if (mode === '--history') {
   for (const line of git('log', '--all', '--format=%h %ae %ce').split('\n').filter(Boolean)) {
     const [hash, ...addresses] = line.split(' ');

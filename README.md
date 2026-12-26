@@ -4,6 +4,8 @@ A website that gives one private investor a daily view of the Egyptian stock mar
 
 **This is a demo.** All companies, tickers, prices and news in this repository are invented. Nothing here is investment advice.
 
+The demo is at <https://karimkadry16.github.io/egx-desk/>. It is updated after every merge into `main`.
+
 ## Use it on your computer
 
 You need [Node.js](https://nodejs.org) 24 or newer.

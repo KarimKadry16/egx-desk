@@ -1,6 +1,8 @@
 name: Checks
 on:
   pull_request:
+  # The publishing workflow runs the same checks
+  workflow_call:
 
 permissions:
   contents: read
@@ -31,8 +33,19 @@ jobs:
       - run: npm run test:unit
       - run: npm run test:data
       - run: npm run build
+        env:
+          VITE_VERSION: ${{ github.sha }}
+      - name: Only the demo may be published
+        run: npm run check:publish
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:browser
+      - name: Test of the live site, tried out on the finished build
+        run: npm run test:live
+      - name: Hand over exactly the tested files for publishing
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
