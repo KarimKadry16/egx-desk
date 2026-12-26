@@ -1,0 +1,89 @@
+// The rules behind guard.mjs, kept separate so that they can be tested.
+
+const KEYS = [
+  /sk-ant-[\w-]{20,}/,
+  /\bsk-[A-Za-z0-9]{32,}/,
+  /\bgh[pousr]_[A-Za-z0-9]{30,}/,
+  /github_pat_\w{30,}/,
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /\bAIza[\w-]{35}/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /\b(?:api[_-]?key|token|secret|password)\b["']?\s*[:=]\s*["'][^"'\s]{12,}["']/i,
+];
+
+/**
+ * Numbers specific enough to recognise a copied figure: 4+ digits with decimals, or 5+ digits.
+ * "12,345.6" can be one number or two in a list, so both readings are checked.
+ */
+export function figures(text) {
+  const found = new Set();
+  const add = (s) => {
+    const x = String(+s);
+    const digits = x.replace('.', '').replace(/^0+/, '');
+    if (x.includes('.') ? digits.length >= 4 : digits.length >= 5 && !x.endsWith('00')) found.add(x);
+  };
+  for (const m of text.matchAll(/(?<![\w.#])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?!\w|\.\d)/g)) {
+    add(m[0].replace(/,/g, ''));
+    if (m[0].includes(',')) m[0].split(',').forEach(add);
+  }
+  return found;
+}
+
+const words = (text) => text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+function phrases(text, n = 8) {
+  const w = words(text);
+  const out = new Set();
+  for (let i = 0; i + n <= w.length; i++) out.add(w.slice(i, i + n).join(' '));
+  return out;
+}
+
+/** What must never leave the private folder. Read at run time, so it is not written down here. */
+export function privateTerms(mockup, handoff) {
+  const start = mockup.indexOf('/* ---------- DATA');
+  const end = mockup.indexOf('/* ---------- STATE');
+  if (start < 0 || end < start) throw new Error('Guard: the data section of the mockup was not found');
+  const data = mockup.slice(start, end);
+  const holdings = mockup.match(/load\('hold',\{(.*?)\}\)/)?.[1] ?? '';
+  const tickers = new Set([...data.matchAll(/^([A-Z]{4,5})(?:\||:\{)/gm)].map((m) => m[1]));
+  const names = new Set();
+  for (const m of data.matchAll(/^[A-Z]{4,5}\|([^|]+)\|/gm)) names.add(m[1]);
+  for (const m of data.matchAll(/^[A-Z]{4,5}:\{n:'([^']+)'/gm)) names.add(m[1]);
+  const hosts = new Set([...data.matchAll(/https?:\/\/([^/'"\s]+)/g)].map((m) => m[1]));
+  if (tickers.size < 20 || names.size < 20) throw new Error('Guard: the mockup could not be read');
+  const quoted = [...data.matchAll(/'((?:[^'\\]|\\.){40,})'/g)].map((m) => m[1]).join(' | ');
+  return {
+    tickers,
+    names,
+    hosts,
+    holdings: [...holdings.matchAll(/\[(\d+,\d+)\]/g)].map((m) => m[1]),
+    figures: new Set([...figures(data), ...figures(handoff)]),
+    phrases: phrases(quoted),
+  };
+}
+
+export function findProblems(file, text, terms, email) {
+  const out = [];
+  if (/^(private\/|\.env$|\.env\.(?!example$)|node_modules\/)/.test(file))
+    out.push(`${file}: this file must stay private`);
+  if (KEYS.some((k) => k.test(text))) out.push(`${file}: looks like a key or password`);
+  if (email && text.toLowerCase().includes(email.toLowerCase()))
+    out.push(`${file}: contains the private email address`);
+  if (!terms || file === 'package-lock.json') return out;
+
+  const caps = new Set(text.match(/\b[A-Z]{4,5}\b/g) ?? []);
+  for (const t of terms.tickers) if (caps.has(t)) out.push(`${file}: real ticker (${t[0]}…)`);
+  const flat = text.replace(/\s+/g, ' ');
+  for (const n of terms.names) if (flat.includes(n)) out.push(`${file}: real company name (${n.slice(0, 3)}…)`);
+  for (const h of terms.hosts) if (text.includes(h)) out.push(`${file}: link to a source used in the mockup`);
+  const compact = text.replace(/\s+/g, '');
+  for (const h of terms.holdings) if (compact.includes(`[${h}]`)) out.push(`${file}: holdings from the mockup`);
+  for (const x of figures(text))
+    if (terms.figures.has(x)) out.push(`${file}: figure from the private files (${x.slice(0, 2)}…)`);
+  for (const p of phrases(text)) {
+    if (terms.phrases.has(p)) {
+      out.push(`${file}: sentence from the mockup (“${p.split(' ').slice(0, 4).join(' ')}…”)`);
+      break;
+    }
+  }
+  return out;
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>EGX Desk (Demo data)</title>
+    <meta name="description" content="Demo of a stock market dashboard. All companies and figures are invented." />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <p class="demo">Demo data: everything here is invented</p>
+    <div class="app">
+      <nav aria-label="Dashboard">
+        <div class="stick">
+          <div class="brand">
+            <svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true">
+              <path d="M1 25 12 4l11 21z" fill="#f5a02c" />
+              <path d="M14 25 23 10l10 15z" fill="#b96a12" /></svg
+            >EGX Desk
+          </div>
+          <div id="links"></div>
+          <div class="grp">Watchlist</div>
+          <div id="wl"></div>
+        </div>
+      </nav>
+      <main id="view"></main>
+    </div>
+    <div id="tip" role="status"></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

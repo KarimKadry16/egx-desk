@@ -1,0 +1,199 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test as base, type Page } from '@playwright/test';
+
+// Every test fails on a console error or on any request to another website
+const test = base.extend<{ clean: void }>({
+  clean: [
+    async ({ page }, use) => {
+      const bad: string[] = [];
+      page.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
+      page.on('pageerror', (e) => bad.push(String(e)));
+      page.on('request', (r) => {
+        if (!/^(http:\/\/localhost:4173|data:|blob:)/.test(r.url())) bad.push('outside request: ' + r.url());
+      });
+      await use();
+      expect(bad).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+const TABS = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary'];
+const slide = (page: Page, selector: string, value: number) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el, v) => {
+      (el as HTMLInputElement).value = String(v);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }, value);
+const read = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
+
+for (const tab of TABS) {
+  test(`tab ${tab}`, async ({ page }, info) => {
+    await page.goto('/#' + tab);
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.locator('.demo')).toBeInViewport();
+    expect((await page.locator('.demo').boundingBox())!.height, 'notice fits on one line').toBeLessThan(40);
+    await page.evaluate(() => document.fonts.ready);
+    if (['overview', 'news', 'analyse', 'watchlist'].includes(tab)) await read(page, 'Full article');
+    if (tab === 'planner') await page.click('#plfill');
+    expect(await page.locator('body').innerText()).not.toMatch(/NaN|undefined|Infinity|\[object/);
+    const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(extra, 'page is wider than the screen').toBeLessThanOrEqual(0);
+    await page.screenshot({ path: info.outputPath(tab + '.png'), fullPage: true });
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(
+      axe.violations
+        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+        .map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ; ')}`),
+    ).toEqual([]);
+  });
+}
+
+test('all tabs are reachable from the navigation', async ({ page }) => {
+  await page.goto('/');
+  for (const tab of TABS) {
+    await page.click(`#links a[href="#${tab}"]`);
+    await expect(page.locator(`#links a[href="#${tab}"]`)).toHaveAttribute('aria-current', 'page');
+    // Found in package 0: on small screens the current tab was out of sight
+    await expect(page.locator(`#links a[href="#${tab}"]`)).toBeInViewport({ ratio: 0.9 });
+  }
+});
+
+test('reading length changes the text and is remembered', async ({ page }) => {
+  await page.goto('/#news');
+  const length = async () => (await page.locator('main').innerText()).length;
+  await read(page, '30 seconds');
+  const short = await length();
+  await read(page, '3 minutes');
+  const medium = await length();
+  await read(page, 'Full article');
+  expect(medium).toBeGreaterThan(short);
+  expect(await length()).toBeGreaterThan(medium);
+  await page.reload();
+  await expect(page.getByText('What to check next').first()).toBeVisible();
+});
+
+test('news filter', async ({ page }) => {
+  await page.goto('/#news');
+  await page.click('[data-f="XCBL"]');
+  await expect(page.locator('main article')).toHaveCount(1);
+  await page.click('[data-f="XSNK"]');
+  await expect(page.getByText('No news for XSNK')).toBeVisible();
+});
+
+test('analyse known, invalid and unknown tickers', async ({ page }) => {
+  await page.goto('/#analyse');
+  await page.fill('#q', 'xpay, <b>');
+  await page.press('#q', 'Enter');
+  await expect(page.locator('#a-XPAY')).toBeVisible();
+  await expect(page.locator('#msg')).toHaveText('Not a valid ticker: <B>');
+  await page.fill('#q', 'NEW1');
+  await page.press('#q', 'Enter');
+  const form = page.locator('form.man');
+  for (const [k, v] of Object.entries({ p: 20, eps: 2, fcf: 1.5, dps: 1, g: 10 }))
+    await form.locator(`[name=${k}]`).fill(String(v));
+  await form.getByRole('button', { name: 'Calculate' }).click();
+  await expect(page.locator('#a-NEW1')).toContainText('model value of EGP');
+  await page.reload();
+  await expect(page.locator('#a-NEW1')).toBeVisible();
+  await page.click('[data-close="NEW1"]');
+  await expect(page.locator('#a-NEW1')).toHaveCount(0);
+});
+
+test('watchlist: add, remove, copy', async ({ page }) => {
+  await page.goto('/#watchlist');
+  await page.fill('#nt', 'xprp');
+  await page.click('text=Add company');
+  await expect(page.locator('#a-XPRP')).toBeVisible();
+  await page.fill('#nt', 'xprp');
+  await page.click('text=Add company');
+  await expect(page.locator('#msg')).toContainText('already on the list');
+  await page.click('[data-rm="XPRP"]');
+  await expect(page.locator('#a-XPRP')).toHaveCount(0);
+  await page.click('#cp');
+  await expect(page.locator('#msg')).toContainText(/Copied|tickers/);
+});
+
+test('assumption sliders and reloading', async ({ page }) => {
+  await page.goto('/#analyse');
+  await read(page, 'Full article');
+  const value = page.locator('.facts b').nth(1);
+  const before = await value.innerText();
+  await slide(page, '[data-a="r0"]', 34);
+  await expect(value).not.toHaveText(before);
+  const after = await value.innerText();
+  await page.reload();
+  await expect(value).toHaveText(after);
+  await page.locator('summary', { hasText: 'Year by year' }).click();
+  await expect(page.getByRole('columnheader', { name: 'Worth today, EGP' })).toBeVisible();
+});
+
+test('holdings change the portfolio circle', async ({ page }) => {
+  await page.goto('/');
+  const ring = page.locator('.ringbox svg');
+  const before = await ring.innerHTML();
+  await page.click('#hd summary');
+  await page.fill('[data-h="XBNK"][data-i="0"]', '900');
+  await page.press('[data-h="XBNK"][data-i="0"]', 'Tab');
+  await expect.poll(() => ring.innerHTML()).not.toBe(before);
+});
+
+test('limits, group lines and filters react', async ({ page }) => {
+  await page.goto('/#summary');
+  await slide(page, '[data-a="mos"]', 0);
+  await slide(page, '[data-a="up"]', 0);
+  await expect(page.getByText('Between my limits')).toHaveCount(0);
+  await page.goto('/#groups');
+  await slide(page, '[data-th="g"]', 40);
+  await expect(page.getByRole('heading', { name: 'Both: 0' })).toBeVisible();
+  await page.goto('/#ideas');
+  for (const [k, v] of [
+    ['pe', 40],
+    ['roe', 0],
+    ['dy', 0],
+    ['de', 2],
+  ] as const)
+    await slide(page, `[data-fl="${k}"]`, v);
+  await expect(page.getByText('4 of 4').first()).toBeVisible();
+  await page.locator('main [data-an]').first().click();
+  await expect(page.locator('main h1')).toHaveText('Analyse stocks');
+});
+
+test('planner: nothing chosen at first, then fill, change and clear', async ({ page }) => {
+  await page.goto('/#planner');
+  await expect(page.locator('[data-pk]:checked')).toHaveCount(0);
+  await page.click('#plfill');
+  await expect(page.locator('[data-pk]:checked')).toHaveCount(6);
+  await expect(page.getByText(/^Middle case/)).toBeVisible();
+  const share = page.locator('[data-w]').first();
+  await share.fill('90');
+  await share.press('Tab');
+  await expect(page.getByText('The shares should add up to 100%.')).toBeVisible();
+  await page.click('#plequal');
+  await expect(page.getByText('The shares should add up to 100%.')).toHaveCount(0);
+  await page.fill('#pl-amt', '100000');
+  await page.press('#pl-amt', 'Tab');
+  await expect(page.getByText('Split of EGP 100,000')).toBeVisible();
+  await slide(page, '#pl-fall', 50);
+  await expect(page.getByText('prices fall by 50%')).toBeVisible();
+  for (const [id, v] of [
+    ['#pl-rg', 'pe'],
+    ['#pl-ri', 'y'],
+  ] as const)
+    await page.selectOption(id, v);
+  await page.click('#pl-avoid');
+  await page.click('#plclear');
+  await expect(page.locator('[data-pk]:checked')).toHaveCount(0);
+});
+
+// Found in package 0: the planner page stayed empty when a saved company had left the list
+test('planner survives a saved company that no longer exists', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('egx.plan', JSON.stringify({ pick: [{ t: 'GONE', G: 'G' }], w: {} })),
+  );
+  await page.goto('/#planner');
+  await expect(page.locator('main h1')).toHaveText('Portfolio planner');
+});
