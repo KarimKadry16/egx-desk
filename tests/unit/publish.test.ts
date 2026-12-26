@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
 import demo from '../../demo/data.json';
-import { restore } from '../../scripts/pages-restore.mjs';
 import { publishProblems } from '../../scripts/publish-rules.mjs';
 
 const page = '<meta name="robots" content="noindex, nofollow"><p class="demo">Demo data: x</p>';
@@ -33,42 +33,24 @@ describe('only the demo may be published', () => {
   ])('stops %s', (_, extra) => expect(publishProblems(site(extra), demo)).not.toEqual([]));
 });
 
-describe('putting the last good version back', () => {
-  const env = {
-    ACTIONS_ID_TOKEN_REQUEST_URL: 'https://id.invalid',
-    ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'a',
-    GITHUB_API_URL: 'https://api.invalid',
-    GITHUB_REPOSITORY: 'o/r',
-    GITHUB_RUN_ID: '7',
-    GITHUB_RUN_ATTEMPT: '1',
-    GITHUB_TOKEN: 'b',
-    GOOD_SHA: 'abc',
-    ARTIFACT_ID: '42',
-  };
-  const setup = (answers: any[]) => {
-    const fetch = vi.fn(async (..._: any[]) => {
-      const a = answers.shift();
-      return { ok: a !== 403, status: a === 403 ? 403 : 200, json: async () => a };
-    });
-    const log = vi.fn();
-    return { fetch, log, run: () => restore({ env, fetch, wait: async () => {}, log }) };
-  };
-  it('sends the earlier version under a new name and waits until it is online', async () => {
-    const t = setup([{ value: 'secret-id' }, { id: 5 }, { status: 'syncing_files' }, { status: 'succeed' }]);
-    await t.run();
-    expect(JSON.parse(t.fetch.mock.calls[1][1].body)).toEqual({
-      artifact_id: 42,
-      pages_build_version: 'abc-restored-7-1',
-      oidc_token: 'secret-id',
-    });
-    expect(t.fetch.mock.calls[3][0]).toBe('https://api.invalid/repos/o/r/pages/deployments/5');
-    expect(JSON.stringify(t.log.mock.calls)).not.toContain('secret-id');
-  });
-  it.each([
-    ['refuses', [{ value: 'x' }, 403]],
-    ['reports a failure', [{ value: 'x' }, { id: 5 }, { status: 'deployment_failed' }]],
-    ['never finishes', [{ value: 'x' }, { id: 5 }, ...Array(60).fill({ status: 'queued' })]],
-  ])('fails loudly if GitHub %s', async (_, answers) => {
-    await expect(setup(answers).run()).rejects.toThrow();
-  });
+// Found by the first fire drill: the restore step used its own request, which GitHub refused
+it('the last good version goes back the same way as every normal version', () => {
+  const file = readFileSync('.github/workflows/publish.yml', 'utf8');
+  const job = (name: string) => file.split(/^  (?=[\w-]+:\n)/m).find((x) => x.startsWith(name + ':'))!;
+  const action = /actions\/deploy-pages@\w{40}/;
+  expect(job('restore').match(action)![0]).toBe(job('deploy').match(action)![0]);
+  expect(job('restore')).toContain('artifact_name: last-good-version');
+  expect(job('rebuild')).toContain('name: last-good-version');
+  // The test must look for the mark of the restored copy
+  const mark = '-restored-${{ github.run_id }}';
+  expect(
+    job('rebuild')
+      .match(/VITE_VERSION: .*/)![0]
+      .endsWith(mark),
+  ).toBe(true);
+  expect(
+    job('restore')
+      .match(/EXPECTED_VERSION: .*/)![0]
+      .endsWith(mark),
+  ).toBe(true);
 });

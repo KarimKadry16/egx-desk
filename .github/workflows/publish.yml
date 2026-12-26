@@ -101,7 +101,7 @@ jobs:
       - if: steps.good.outputs.sha
         run: npm ci && npm run build && npm run check:publish
         env:
-          VITE_VERSION: ${{ steps.good.outputs.sha }}
+          VITE_VERSION: ${{ steps.good.outputs.sha }}-restored-${{ github.run_id }}
       - id: upload
         if: steps.good.outputs.sha
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -123,6 +123,9 @@ jobs:
       name: github-pages
       url: ${{ needs.deploy.outputs.url }}
     steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: last-good-version
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -130,18 +133,14 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: node scripts/pages-restore.mjs
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GOOD_SHA: ${{ needs.rebuild.outputs.good }}
-          ARTIFACT_ID: ${{ needs.rebuild.outputs.artifact }}
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Test the restored site
         run: npm run test:live
         env:
           LIVE_URL: ${{ needs.deploy.outputs.url }}
-          EXPECTED_VERSION: ${{ needs.rebuild.outputs.good }}
+          # A mark of its own proves that the restored copy is online, not the failed one
+          EXPECTED_VERSION: ${{ needs.rebuild.outputs.good }}-restored-${{ github.run_id }}
 
   report:
     name: Open an issue
