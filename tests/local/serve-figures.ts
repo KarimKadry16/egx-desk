@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { localServer } from '../../local/server.ts';
 import type { Row } from '../../src/calc/prices.ts';
-import { bars, invented, world } from './world.ts';
+import { bars, figure, invented, world } from './world.ts';
 
 const w = world(['XAAA', 'XBBB']);
 const SPLIT = '2026-07-08';
@@ -26,6 +26,15 @@ w.store.changeCompany('XAAA', (c) => {
   c.events = [{ date: SPLIT, ratio: 2, status: 'adjust' }];
 });
 const file = invented({ eps: { picture: 'eps.png', remark: 'Invented one-off gain.' }, dps: { report: 'news' } });
+// Checked in the test after the others: calculated earnings and the last 12 months
+const nine = { newer: true, day: '2026-09-30', from: '2026-01-01' };
+file.figures.find((f) => f.key === 'profit')!.from = '2025-01-01';
+file.figures.push(
+  figure({ key: 'staff', printed: '500' }),
+  figure({ ...nine, key: 'profit', printed: '4,200' }),
+  figure({ ...nine, key: 'profitBefore', printed: '3,200', from: '2025-01-01', day: '2025-09-30' }),
+);
+file.last12 = { plus: ['profit', 'new-profit'], minus: ['new-profitBefore'] };
 w.setFigures({ XAAA: file });
 const picture = w.store.picture('XAAA', 'eps.png');
 mkdirSync(dirname(picture), { recursive: true });

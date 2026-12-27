@@ -56,7 +56,10 @@ export type FigureKey =
   | 'cash'
   | 'invest'
   | 'debt'
-  | 'liquid';
+  | 'liquid'
+  | 'staff'
+  | 'paidOut'
+  | 'profitPlain';
 /** private/local/figures.json, one entry per ticker */
 export interface CompanyFigures {
   bank?: boolean;
@@ -66,6 +69,10 @@ export interface CompanyFigures {
     { title: string; kind: 'statement' | 'decision' | 'press'; url: string; published: string; note?: string }
   >;
   figures: Figure[];
+  /** why profit divided by shares differs from the printed earnings per share */
+  gap?: string;
+  /** which profits give the last 12 months: ids of figures to add and to subtract */
+  last12?: { plus: string[]; minus: string[]; note?: string };
 }
 export interface Figure {
   key: FigureKey;
@@ -77,12 +84,14 @@ export interface Figure {
   remark?: string;
   /** exactly as printed, for example "1,234,000". Two printed figures can be added: "1,000 + 200" */
   printed: string;
-  /** 0.01 (piasters), 1, 1000 or 1000000, as the report says */
+  /** 0.01 (piasters), 1, 1000, 1000000 or 1000000000, as the report says */
   unit: number;
   currency?: string;
   /** the day whose number of shares the figure is based on: end of the period, or the day of the dividend */
   day: string;
   period: string;
+  /** first day of the period, only needed for the last 12 months */
+  from?: string;
   report: string;
   page: number;
   /** in private/local/pictures/ */

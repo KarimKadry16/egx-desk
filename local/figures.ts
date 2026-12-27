@@ -1,5 +1,6 @@
 // Figures from the companies' own reports. Only figures the owner has marked as correct are used.
 import { sharesChanged, splitFactor, type PriceEvent } from '../src/calc/prices.ts';
+import { above } from '../src/calc/scores.ts';
 import type { ReportRow, SharesCount, Stock } from '../src/data/types.ts';
 import { fullLabel } from './calendar.ts';
 import type { Answer, Checks, CompanyCheck, CompanyFigures, Figure, FigureKey } from './types.ts';
@@ -18,14 +19,44 @@ const NAMES: Record<FigureKey, [name: string, meaning: string]> = {
   invest: ['Investments', 'Cash spent on machines, buildings and software. Enter it without a minus sign.'],
   debt: ['Debt', 'Loans and other borrowed money.'],
   liquid: ['Cash and bank deposits', 'Money the company can use at once.'],
+  staff: [
+    'Part of the profit for employees and the board',
+    'This part does not belong to the shareholders. It is deducted from the earnings per share.',
+  ],
+  paidOut: [
+    'Total profit paid out',
+    'The dividend together with the part for employees and the board. The dividend is subtracted to find that part.',
+  ],
+  profitPlain: [
+    'Profit without one-off items',
+    'Stated by the company itself. It is used for the growth score, instead of the printed profit.',
+  ],
 };
-const UNITS: Record<number, string> = { 0.01: 'piasters', 1: '', 1000: 'thousand', 1e6: 'million' };
+const UNITS: Record<number, string> = { 0.01: 'piasters', 1: '', 1000: 'thousand', 1e6: 'million', 1e9: 'billion' };
 const DAY = /^\d{4}-\d\d-\d\d$/;
 
 /** A yearly report comes two to four months after the end of the year. Later than this, a newer one is due. */
 const OLD_MONTHS = 15;
 const months = (from: string, to: string) =>
   (+to.slice(0, 4) - +from.slice(0, 4)) * 12 + +to.slice(5, 7) - +from.slice(5, 7);
+
+/** First and last day of a period that is exactly 12 months long, or nothing. Periods are added and subtracted. */
+function twelveMonths(plus: Figure[], minus: Figure[]) {
+  const next = (day: string) => new Date(Date.parse(day) + 864e5).toISOString().slice(0, 10);
+  const ends = new Map<string, number>();
+  const add = (day: string, x: number) => ends.set(day, (ends.get(day) ?? 0) + x);
+  for (const [list, x] of [[plus, 1] as const, [minus, -1] as const])
+    for (const f of list) {
+      if (!DAY.test(f.from ?? '') || !DAY.test(f.day)) return;
+      add(f.from!, x);
+      add(next(f.day), -x);
+    }
+  // A complete chain leaves one beginning and one end
+  const left = [...ends].filter(([, x]) => x).sort((a, b) => a[0].localeCompare(b[0]));
+  const [a, b] = left;
+  if (left.length !== 2 || a![1] !== 1 || months(a![0], b![0]) !== 12 || a![0].slice(8) !== b![0].slice(8)) return;
+  return { from: a![0], to: new Date(Date.parse(b![0]) - 864e5).toISOString().slice(0, 10) };
+}
 
 export const figureId = (f: Figure) => (f.newer ? 'new-' : '') + (f.part ? f.part + '-' : '') + f.key;
 /** An answer counts only for exactly what the owner saw */
@@ -58,6 +89,8 @@ const big = (x: number) => {
 const show = (f: Figure) => `${f.currency ? f.currency + ' ' : ''}${big(amount(f))}`;
 const off = (a: number, b: number) => Math.abs(a / b - 1);
 const pct = (x: number) => (x * 100).toFixed(1) + '%';
+
+const NO_CHAIN = 'The periods for the last 12 months do not fit together, so this P/E is not shown.';
 
 type Input = {
   file?: CompanyFigures;
@@ -114,8 +147,15 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
   const paid = good('dps');
   const per = (x?: number) => (x != null && shares ? x / shares : undefined);
   // The company's own figure comes first. If it exists but is not confirmed, nothing replaces it.
-  const eps = epsFigure ? amount(epsFigure) / factor(epsFigure) : find('eps') ? undefined : per(profit);
+  const ownEps = epsFigure ? amount(epsFigure) / factor(epsFigure) : find('eps') ? undefined : per(profit);
   const dps = paid && amount(paid) / factor(paid);
+  // All companies on the same basis: without the part of the profit for employees and the board
+  const total = num('paidOut');
+  const staff = num('staff') ?? (total != null && dps != null && shares ? total - dps * shares : undefined);
+  const deduct = staff != null && profit != null && staff > 0 && staff < profit;
+  const eps = ownEps != null && deduct ? per(profit - staff) : ownEps;
+  const calculated = eps !== ownEps;
+  const staffWaits = eps != null && !calculated && !!(find('staff') ?? find('paidOut'));
   const bv = per(equity);
   const [cash, invest, debt] = [num('cash'), num('invest'), num('debt')];
   const ocf = per(cash);
@@ -141,11 +181,18 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
     if (file!.bank)
       return eps == null
         ? { src: 'Not known yet', why: 'The earnings are not confirmed.' }
-        : dps <= eps
+        : !above(dps, eps)
           ? { src: 'Operational', why: `The dividend is ${facts(eps)} of the earnings per share of the year.` }
           : { src: 'Reserves', why: 'The dividend is higher than the earnings of the year.' };
-    if (fcf != null && fcf >= dps) return { src: 'Operational', why: 'Free cash flow covers the dividend.' };
-    if (ocf != null && ocf >= dps)
+    if (fcf != null && !above(dps, fcf))
+      return {
+        src: 'Operational',
+        why:
+          dps > fcf
+            ? `Free cash flow is practically equal to the dividend (${((fcf / dps) * 100).toFixed(1)}% of it).`
+            : 'Free cash flow covers the dividend.',
+      };
+    if (ocf != null && !above(dps, ocf))
       return {
         src: 'Operational, but not covered after investment',
         why: 'Cash from operations covers the dividend, but not together with the investments.',
@@ -173,6 +220,9 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
                 adjusted: `${f.currency ? f.currency + ' ' : ''}${big(perShare ? amount(f) / k : amount(f) * k)}`,
               }
             : {}),
+          ...(f.key === 'eps' && !newer && calculated && !reason
+            ? { calculated: `after the part for employees and the board: ${f.currency} ${big(eps!)}` }
+            : {}),
           ...(f.remark ? { remark: f.remark } : {}),
           ...{ reason, period: f.period, published: DAY.test(r?.published ?? '') ? fullLabel(r!.published) : '–' },
           source: [`${r?.title ?? 'No source'}, page ${f.page}`, r?.url ?? ''],
@@ -189,7 +239,7 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
     const when = newer ? 'Newer results: ' : '';
     if (p && n && e && off(p / n, e) > 0.02)
       warnings.push(
-        `${when}Profit divided by shares gives ${(p / n).toFixed(2)}, but the report says ${e}. That is a difference of ${pct(off(p / n, e))}. A common reason: part of the profit goes to employees. The program uses the figure from the report.`,
+        `${when}Profit divided by shares gives ${(p / n).toFixed(2)}, but the report says ${e}. ${(!newer && file!.gap) || `That is a difference of ${pct(off(p / n, e))}. A common reason: part of the profit goes to employees. The program uses the figure from the report.`}`,
       );
     const b = raw('profitBefore', newer);
     if (p && b && off(p, b) > 1)
@@ -202,7 +252,7 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
         `${when}The report says ${big(n * splitFactor(s.day, events))} shares, your broker app gives ${big(cross)}. That is more than 5% apart.`,
       );
   }
-  if (raw('dps')! > raw('eps')!) warnings.push('The dividend is higher than the earnings per share.');
+  if (above(raw('dps')!, raw('eps')!)) warnings.push('The dividend is higher than the earnings per share.');
   if (raw('equity')! <= 0) warnings.push('The equity is not positive.');
 
   const year = find('profit') ?? find('equity');
@@ -211,20 +261,62 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
       ? `Old figures: ${year.period}. The calculations use them until the next full year is published. Newer results are listed below.`
       : '';
   const said = (key: FigureKey) => find(key)?.remark;
-  const pe = [said('eps'), said('profit')].filter((x) => x != null);
+  const pe = [
+    staffWaits
+      ? 'The earnings per share still contain the part of the profit for employees and the board, because that amount is not confirmed on the page “Check figures”.'
+      : undefined,
+    said('eps'),
+    said('profit'),
+  ].filter((x) => x != null);
+  // Exactly all of the profit: no warning, but the reader must know it
+  const allPaid =
+    dps && eps && !above(dps, eps) && !above(eps, dps)
+      ? `The company pays out all of its profit (dividend EGP ${dps.toFixed(2)}, earnings per share EGP ${eps.toFixed(2)}).`
+      : undefined;
+  const paidOut = [allPaid, said('dps')].filter((x) => x != null).join(' ');
+
+  const last12 = (): Stock['last12'] => {
+    const plan = file?.last12;
+    const now = later ? amount(later) * factor(later) : shares;
+    if (!plan || !now) return;
+    const pick = (ids: string[]) => ids.map((id) => list.find((f) => figureId(f) === id));
+    const [plus, minus] = [pick(plan.plus), pick(plan.minus)];
+    const parts = [...plus, ...minus];
+    if (!parts.every((f) => f && /^profit(Before)?$/.test(f.key))) return void warnings.push(NO_CHAIN);
+    const span = twelveMonths(plus as Figure[], minus as Figure[]);
+    if (!span) return void warnings.push(NO_CHAIN);
+    if (!parts.every((f) => usable(f!))) return;
+    const sum = (fs: typeof plus) => fs.reduce((x, f) => x + amount(f!), 0);
+    return {
+      eps: (sum(plus) - sum(minus)) / now,
+      period: `${fullLabel(span.from)} to ${fullLabel(span.to)}`,
+      basis: 'before the part of the profit for employees and the board',
+      ...(plan.note ? { note: plan.note } : {}),
+    };
+  };
+  const recent = last12();
   const remarks: Stock['remarks'] = {
     ...(old ? { old } : {}),
     ...(eps != null && pe.length ? { pe } : {}),
-    ...(dps != null && said('dps') ? { yield: said('dps') } : {}),
+    ...(dps != null && paidOut ? { yield: paidOut } : {}),
   };
 
   const stock: Partial<Stock> = file ? { report: { rows: rows(false), newer: rows(true) } } : {};
+  // A company that states a one-off gain itself: growth without it
+  const growth = (x?: number) => (x != null && before! > 0 ? (x / before! - 1) * 100 : undefined);
+  const plain = num('profitPlain');
+  const printed = {
+    ...(calculated ? { eps: ownEps, asPrinted: epsFigure ? amount(epsFigure) : ownEps } : {}),
+    ...(plain != null && growth(profit) != null ? { grow: growth(profit) } : {}),
+  };
   if (!missing)
     Object.assign(stock, {
       ...{ eps, dps, bv, remarks, ...source() },
       // Same definition as in the mockup: earnings per share divided by equity per share
       roe: eps != null && bv! > 0 ? (eps / bv!) * 100 : undefined,
-      grow: profit != null && before! > 0 ? (profit / before! - 1) * 100 : undefined,
+      grow: growth(plain ?? profit),
+      ...(Object.keys(printed).length ? { printed } : {}),
+      ...(recent ? { last12: recent } : {}),
       ...(file!.bank ? { bank: 1 } : { ocf, fcf, de: debt != null && equity! > 0 ? debt / equity! : undefined }),
       risk: 'Not assessed yet. It follows together with the growth rate.',
       wait: 'The growth rate for this company is not approved yet.',

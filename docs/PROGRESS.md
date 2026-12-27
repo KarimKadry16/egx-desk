@@ -54,7 +54,11 @@
 - The tab "Check figures" (local mode only) shows each figure beside a picture of its place in the company's report. Only figures the owner marks as correct are used. An answer counts only for exactly the figure that was shown.
 - Every figure has its document, page, period, date and currency. A figure found only in the press is shown as missing.
 - The calculations use the last full year. Newer results are shown beside it for information.
-- Earnings per share are taken from the report. Return on equity is earnings per share divided by equity per share, as in the mockup.
+- Earnings per share are used on the same basis for every company: after the part of the profit for employees and the board. If a report prints them before that part, the program deducts the printed amount. Such a figure is marked "calculated", and the printed one stays beside it.
+- If a company itself states its profit without a one-off item, the growth score uses that profit. The printed growth stays visible.
+- A second P/E covers the last 12 months. It is added up from printed profits only, says its period and that it is before the part for employees and the board, and is never used for scores or the model value. If the periods do not make exactly 12 months, it is not shown.
+- Differences of up to 1% between dividend and earnings or cash flow count as equal, in local mode and in the demo. If a company pays out all of its profit, the page still says so.
+- Return on equity is earnings per share divided by equity per share, as in the mockup.
 - Confirmed splits adjust the number of shares, profit, equity and dividend per share. Any other change of the number of shares above 5% stops the valuation.
 - No model value is shown before the owner has approved the growth rate of a company.
 - Published analyst ratings can be entered by hand with source, date and link. After three months they are marked as old. Nothing is estimated.

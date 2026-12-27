@@ -35,6 +35,9 @@
 | 3 | Medium | Wide tables opened later, and pictures of reports, could not be scrolled with the keyboard | `figures.spec.ts` |
 | 3 | High | A test build replaced the page of the running dashboard, which then stayed empty. Found by the owner. Tests have their own folder and ports, the running program keeps its page in memory, and a page that does not fit says "Please restart EGX Desk" | `local.test.ts`, `local.spec.ts` |
 | 3 | Medium | A one-off gain made P/E and profit easy to misread, and old yearly figures were not marked. Both now have a visible note | `figures.test.ts`, `figures.spec.ts` |
+| 3 | High | Earnings per share of some companies were before the part for employees and the board, of others after it, so P/E and scores could not be compared | `figures.test.ts`, `figures.spec.ts` |
+| 3 | Medium | A one-off gain that the company itself states still raised the growth score | `figures.test.ts` |
+| 3 | Medium | A rounding difference between dividend and earnings gave a warning and cost 30 points in the capital return score | `figures.test.ts` |
 | 3 | Low | A negative figure of a report was shown without its minus sign | `figures.test.ts` |
 | 3 | Low | A public test contained a figure from a real report. Replaced by an invented one | Search by hand |
 

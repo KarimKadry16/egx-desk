@@ -6,7 +6,10 @@ import { companyFigures, figureId, seal } from '../../local/figures.ts';
 import type { CompanyFigures, Figure } from '../../local/types.ts';
 import type { PriceEvent } from '../../src/calc/prices.ts';
 import { addRating, isOld, readRating } from '../../src/calc/ratings.ts';
+import { badDividend } from '../../src/calc/planner.ts';
+import { scores } from '../../src/calc/scores.ts';
 import { value } from '../../src/calc/valuation.ts';
+import type { Stock } from '../../src/data/types.ts';
 import { browserSettings, compare, saver } from '../../src/own-settings.ts';
 import { ASSUMPTIONS } from '../../src/settings.ts';
 import { figure, invented, world } from '../local/world.ts';
@@ -161,6 +164,139 @@ describe('figures from the reports', () => {
     expect(r.stock).toMatchObject({ dps: 0.3, bv: 20 });
     expect(r.check!.items.find((x) => x.id === 'dps')).toMatchObject({ unit: 'piasters', means: 'EGP 0.3' });
     expect(calc(invented({ equity: { printed: '15,000 + ' } })).stock.bv).toBeUndefined();
+  });
+  it('takes the part for employees and the board off the earnings per share, and keeps the printed figure', () => {
+    const file = invented();
+    file.figures.push(figure({ key: 'staff', printed: '400 + 100' }));
+    const { stock } = calc(file);
+    // (5,000 - 500) / 1,000 shares
+    expect(stock).toMatchObject({ eps: 4.5, printed: { eps: 5, asPrinted: 5 }, roe: 22.5, grow: 25 });
+    expect(stock.report!.rows.find((x) => x.name === 'Earnings per share')).toMatchObject({
+      value: 'EGP 5',
+      calculated: 'after the part for employees and the board: EGP 4.5',
+    });
+    expect(calc(file, { events: [SPLIT] }).stock).toMatchObject({ eps: 2.25, printed: { eps: 2.5, asPrinted: 5 } });
+    // Not confirmed: the printed figure, and the page says so
+    const checks = all(file);
+    checks.staff!.answer = 'unsure';
+    const open = calc(file, { checks }).stock;
+    expect(open.eps).toBe(5);
+    expect(open.printed).toBeUndefined();
+    expect(open.remarks!.pe!.join()).toContain('still contain the part of the profit for employees');
+    // Nothing replaces earnings per share that are not confirmed
+    checks.staff!.answer = 'correct';
+    checks.eps!.answer = 'wrong';
+    expect(calc(file, { checks }).stock.eps).toBeUndefined();
+  });
+  it('finds that part from the total paid out, also when the dividend was paid after a split', () => {
+    // 1,000 shares with 2 each, together 2,000; 300 are left for the employees
+    const file = (dps = {}) => {
+      const x = invented({ dps });
+      x.figures.push(figure({ key: 'paidOut', printed: '2,300' }));
+      return x;
+    };
+    expect(calc(file()).stock.eps).toBeCloseTo(4.7, 9);
+    expect(calc(file(), { events: [SPLIT] }).stock.eps).toBeCloseTo(2.35, 9);
+    const after = { printed: '1', day: '2026-08-01' };
+    expect(calc(file(after), { events: [SPLIT] }).stock.eps).toBeCloseTo(2.35, 9);
+    // More paid to shareholders than in total: not possible, so nothing is deducted
+    expect(calc(file({ printed: '3' })).stock).toMatchObject({ eps: 5 });
+  });
+  it('uses the growth without a one-off gain, if the company states it, and keeps the printed growth', () => {
+    const file = invented();
+    file.figures.push(figure({ key: 'profitPlain', printed: '0.0000044', unit: 1e9 }));
+    const { stock } = calc(file);
+    expect(stock.grow).toBeCloseTo(10, 9);
+    expect(stock.printed).toEqual({ grow: 25 });
+    expect(stock.eps).toBe(5);
+  });
+  describe('last 12 months', () => {
+    const file = (from = '2025-01-01') => {
+      const x = invented({ profit: { from: '2025-01-01' } });
+      const nine = { newer: true, currency: 'EGP' };
+      x.figures.push(
+        figure({ ...nine, key: 'profit', printed: '4,200', from: '2026-01-01', day: '2026-09-30' }),
+        figure({ ...nine, key: 'profitBefore', printed: '3,200', from, day: '2025-09-30' }),
+      );
+      x.last12 = { plus: ['profit', 'new-profit'], minus: ['new-profitBefore'] };
+      return x;
+    };
+    it('adds and subtracts printed profits, with period and basis', () => {
+      const r = calc(file());
+      expect(r.stock.last12).toEqual({
+        eps: 6,
+        period: '1 Oct 2025 to 30 Sep 2026',
+        basis: 'before the part of the profit for employees and the board',
+      });
+      expect(r.stock.eps).toBe(5);
+      expect(calc(file(), { events: [SPLIT] }).stock.last12!.eps).toBe(3);
+    });
+    it('changes neither scores nor model value', () => {
+      const { last12, ...without } = calc(file()).stock;
+      expect(last12).toBeDefined();
+      const p = { p: 50, wait: undefined };
+      const all = { ...calc(file()).stock, ...p };
+      expect(scores({ ...without, ...p })).toEqual(scores(all));
+      expect(value({ ...without, ...p }, ASSUMPTIONS)).toEqual(value(all, ASSUMPTIONS));
+    });
+    it('is missing when a figure is not confirmed', () => {
+      const x = file();
+      const checks = all(x);
+      checks['new-profitBefore']!.answer = 'unsure';
+      expect(calc(x, { checks }).stock.last12).toBeUndefined();
+    });
+    it('is refused when the periods do not make 12 months', () => {
+      for (const from of ['2025-02-01', '']) {
+        const r = calc(file(from));
+        expect(r.stock.last12).toBeUndefined();
+        expect(r.check!.warnings.join()).toContain('do not fit together');
+      }
+      const x = file();
+      x.last12!.minus = [];
+      expect(calc(x).stock.last12).toBeUndefined();
+    });
+    it('also after a change of the financial year', () => {
+      // Year to June, then six months to December, then calendar years
+      const x = invented({ profit: { from: '2024-07-01', day: '2025-06-30' } });
+      const n = { newer: true, currency: 'EGP' };
+      x.figures.push(
+        figure({ ...n, key: 'profit', printed: '4,000', from: '2026-01-01', day: '2026-09-30' }),
+        figure({ ...n, key: 'profitBefore', printed: '3,500', from: '2025-01-01', day: '2025-09-30' }),
+        figure({ ...n, part: 'half', key: 'profit', printed: '2,600', from: '2025-07-01', day: '2025-12-31' }),
+        figure({ ...n, part: 'half', key: 'profitBefore', printed: '2,400', from: '2024-07-01', day: '2024-12-31' }),
+      );
+      x.last12 = {
+        plus: ['new-profit', 'new-half-profit', 'profit'],
+        minus: ['new-profitBefore', 'new-half-profitBefore'],
+      };
+      expect(calc(x).stock.last12).toMatchObject({ eps: 5.7, period: '1 Oct 2025 to 30 Sep 2026' });
+    });
+  });
+  it('treats a difference of up to 1% as equal, and still says that all of the profit is paid out', () => {
+    const bank = calc(invented({ dps: { printed: '5.01' } }));
+    expect(bank.check!.warnings).toEqual([]);
+    expect(bank.stock).toMatchObject({ src: 'Operational' });
+    expect(bank.stock.remarks!.yield).toContain('pays out all of its profit');
+    expect(badDividend(bank.stock as Stock)).toBe(false);
+    const p = { ...bank.stock, p: 50 };
+    expect(scores(p).ret).toBe(scores({ ...p, dps: 5 }).ret);
+    const more = calc(invented({ dps: { printed: '5.06' } }));
+    expect(more.check!.warnings.join()).toContain('dividend is higher');
+    expect(more.stock.src).toBe('Reserves');
+    expect(more.stock.remarks!.yield).toBeUndefined();
+    expect(badDividend(more.stock as Stock)).toBe(true);
+    expect(calc(invented({ dps: { printed: '4.9' } })).stock.remarks!.yield).toBeUndefined();
+    const other = invented({ dps: { printed: '5.01' } });
+    other.bank = false;
+    other.figures.push(figure({ key: 'cash', printed: '5,000' }), figure({ key: 'invest', printed: '10' }));
+    expect(calc(other).stock).toMatchObject({ src: 'Operational', why: expect.stringContaining('practically equal') });
+  });
+  it('explains a difference in the words written for this company', () => {
+    const file = invented({ eps: { printed: '4' } });
+    file.gap = 'An invented reason.';
+    expect(calc(file).check!.warnings).toEqual([
+      'Profit divided by shares gives 5.00, but the report says 4. An invented reason.',
+    ]);
   });
   it('gives no model value before the growth rate is approved', () => {
     const { stock } = calc(invented());

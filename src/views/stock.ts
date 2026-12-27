@@ -21,7 +21,7 @@ export function stock(c: Context, t: string, inList = false) {
   const dps = s.dps ?? 0;
   const cover = (
     [
-      ['of earnings', s.eps],
+      [s.printed?.eps != null ? 'of earnings (calculated)' : 'of earnings', s.eps],
       ['of free cash flow', s.fcf],
       ['of operating cash', s.ocf],
     ] as const
@@ -54,11 +54,11 @@ export function stock(c: Context, t: string, inList = false) {
       <div>
         <span>With ${state.assume.mos}% safety margin</span><b>${f(v ? v * (1 - state.assume.mos / 100) : null)}</b>
       </div>
-      <div><span>P/E</span><b>${f(pe, 1)}</b></div>
+      <div><span>P/E${s.printed?.eps != null ? ', calculated' : ''}</span><b>${f(pe, 1)}</b></div>
+      ${s.last12 && s.last12.eps > 0 ? html`<div><span>P/E ${s.last12.period}, calculated, before the employees’ part</span><b>${f(s.p / s.last12.eps, 1)}</b></div>` : ''}
       <div><span>Dividend yield</span><b>${s.dps != null ? f((s.dps / s.p) * 100, 1) + '%' : '–'}</b></div>
     </div>
-    ${s.remarks ? remarkBox(s.remarks) : ''}${sigbox(c, t, s, v)}${s.report ? reportPanel(s.report) : ''}
-    ${levelBox(c, t)}
+    ${remarkBox(s)}${sigbox(c, t, s, v)}${s.report ? reportPanel(s.report) : ''} ${levelBox(c, t)}
     ${
       s.s && (state.read !== '30' || !data.DAILY[t])
         ? html`<h3 style="margin-top:26px">Longer price history and model value</h3>
@@ -103,8 +103,9 @@ export function stock(c: Context, t: string, inList = false) {
                     </div>`,
                 )}
                 <p class="small dim">
-                  Price divided by the last earnings per share${s.eps ? ', here EGP ' + f(s.eps) : ''}. A P/E of
-                  ${f(pe, 1)} equals an earnings yield of ${f(pe && 100 / pe, 1)}%.
+                  Price divided by the last earnings per
+                  share${s.eps ? ', here EGP ' + f(s.eps) : ''}${s.printed?.eps != null ? ' (calculated; the report prints ' + f(s.printed.asPrinted) + ')' : ''}.
+                  A P/E of ${f(pe, 1)} equals an earnings yield of ${f(pe && 100 / pe, 1)}%.
                 </p>
               </section>
             </div>
