@@ -14,7 +14,8 @@
     "allowJs": true,
     "checkJs": false,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests", "scripts", "*.config.ts"]
+  "include": ["src", "local", "tests", "scripts", "*.config.ts"]
 }

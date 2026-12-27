@@ -68,6 +68,12 @@ export function watchlistTerms(text) {
   return new Set(found);
 }
 
+/** Rare closing prices from the local files: three in one file mean that real prices were copied */
+export const localPrices = (files) =>
+  new Set(
+    files.flatMap((f) => f.rows.flatMap((r) => [...figures(r.slice(1, 5).join(' '))].filter((x) => x.length >= 6))),
+  );
+
 export function findProblems(file, text, terms, email) {
   const out = [];
   if (/^(private\/|\.env$|\.env\.(?!example$)|node_modules\/)/.test(file))
@@ -86,6 +92,8 @@ export function findProblems(file, text, terms, email) {
   const flat = text.replace(/\s+/g, ' ');
   for (const n of terms.names) if (flat.includes(n)) out.push(`${file}: real company name (${n.slice(0, 3)}…)`);
   for (const h of terms.hosts) if (text.includes(h)) out.push(`${file}: link to a source used in the mockup`);
+  if (terms.local && [...figures(text)].filter((x) => terms.local.has(x)).length >= 3)
+    out.push(`${file}: several prices from private/local`);
   const compact = text.replace(/\s+/g, '');
   for (const h of terms.holdings) if (compact.includes(`[${h}]`)) out.push(`${file}: holdings from the mockup`);
   for (const x of figures(text))

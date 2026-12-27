@@ -11,7 +11,7 @@ export const isSpike = (bar: readonly [string, number, number, number]) => bar[1
 
 /** Support and resistance from recent turning points, and the pivot levels for the next trading day */
 export function levels(d: DailyPrices | undefined) {
-  if (!d || d.r.length < MIN_DAYS) return null;
+  if (!d || d.stop || d.r.length < MIN_DAYS) return null;
   const R = d.r;
   const n = R.length;
   const [, H, L, C] = R[n - 1]!;

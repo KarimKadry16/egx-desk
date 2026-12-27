@@ -1,10 +1,11 @@
 import { levels } from '../calc/levels';
+import { priceEarnings } from '../calc/prices';
 import { scores } from '../calc/scores';
 import { signal, value } from '../calc/valuation';
 import type { Context } from '../state';
 import { f, longDay, pc } from '../ui/format';
 import { html } from '../ui/html';
-import { tooShort } from './levels';
+import { noLevels } from './levels';
 import { kindText, scoreCell, slide, tone } from './widgets';
 
 export function summary(c: Context) {
@@ -42,7 +43,7 @@ export function summary(c: Context) {
               html`<tr>
                 ${nm(x)}
                 <td style="text-align:left">${kindText(c, x.t)}</td>
-                <td>${f(x.s.p / x.s.eps, 1)}</td>
+                <td>${f(priceEarnings(x.s), 1)}</td>
                 <td>${x.s.feps ? f(x.s.p / x.s.feps, 1) : '–'}</td>
                 ${[x.c.value, x.c.growth, x.c.quality, x.c.safety, x.c.ret].map(scoreCell)}
                 <td class="sc" style="color:${tone(x.c.all)}">
@@ -125,7 +126,7 @@ export function summary(c: Context) {
                 : html`<tr>
                     ${nm(x)}
                     <td colspan="7" class="dim" style="text-align:left">
-                      ${data.DAILY[x.t] ? '– ' + tooShort(data.DAILY[x.t]!) : 'No daily prices yet'}
+                      ${data.DAILY[x.t] ? '– ' + noLevels(data.DAILY[x.t]!) : 'No daily prices yet'}
                     </td>
                   </tr>`;
             })}
@@ -168,7 +169,7 @@ export function summary(c: Context) {
           </tbody>
         </table>
       </div>
-      ${wait.length ? html`<p class="small dim">Waiting for data: ${wait.join(', ')}</p>` : ''}
+      ${data.META.noFigures ? html`<p class="small dim">– ${data.META.noFigures}</p>` : ''}${wait.length ? html`<p class="small dim">Waiting for data: ${wait.join(', ')}</p>` : ''}
     </section>
     <div class="note">
       Scores run from 0 to 100 and use draft formulas. A dash means the figure was not found. A star means that only

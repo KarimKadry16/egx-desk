@@ -23,10 +23,17 @@
 | 2 | Medium | The price chart assumed the year 2026 for dates without a year. The year now comes from the date of the data | `pages.test.ts` |
 | 2 | Medium | Damaged entries in the browser could stop the page. They are replaced by the defaults | `pages.test.ts` |
 | 2 | Medium | A share whose price did not move would have given an empty price chart | `pages.test.ts` |
+| 3 | High | The price provider shows a running value for the current day and repeats the index on holidays. Both are ignored | `local.test.ts` |
+| 3 | High | The TradingView chart covered the text below it, and then lost its height. It now has its own box | `local.spec.ts` |
+| 3 | Medium | A company without trading for days would have kept the others from loading | `local.test.ts` |
+| 3 | Medium | With more than 24 trading days the dates below the price chart would have overlapped | Screenshots |
+| 3 | Medium | The privacy guard did not know the locally stored prices, and the publishing check did not know local mode | `guard.test.ts`, `publish.test.ts` |
+| 3 | Low | Texts such as "sample holdings" are replaced in local mode, and its page allows the TradingView chart | `local.spec.ts` |
 
 ## Open
 
-| Level now | Finding                                                                                                                                                        | Planned   |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Low       | Some fixed texts call holdings, companies and settings "sample". The private version with real data needs its own wording                                      | Package 3 |
-| Low       | The security rule of the page does not allow the TradingView chart. The private version needs an exception, and TradingView then sees which symbols are opened | Package 6 |
+| Level now | Finding                                                                                                                            | Planned                    |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Low       | Public holidays are not known to the program. After a holiday it says that prices "are not loaded yet, or the exchange was closed" | Package 4                  |
+| Low       | A small bonus issue of less than 20% is only found by the button "Check for splits", offered every 30 days                         | Package 3, company figures |
+| Low       | The start file for Windows is not yet tried by double-click. The program itself is tested on Windows on GitHub                     | With the setup guide       |

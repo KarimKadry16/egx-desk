@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { figures, findProblems, privateTerms, watchlistTerms } from '../../scripts/guard-rules.mjs';
+import { figures, findProblems, localPrices, privateTerms, watchlistTerms } from '../../scripts/guard-rules.mjs';
 
 // An invented stand-in for the private files
 const letters = 'ABCDEFGHIJKLMNOPQRSTUVWX'.split('');
@@ -63,6 +63,12 @@ describe('privacy guard', () => {
       expect(look(text)).toEqual(['a: company from the private watchlist']);
     }
     expect(look('QZWXY aqzwx')).toEqual([]);
+  });
+  it('finds copied closing prices from the local files', () => {
+    const local = localPrices([{ rows: [['2026-01-01', 123.45, 234.56, 111.11, 12.5, 1000]] }]);
+    const look = (text: string) => findProblems('a', text, { ...terms, local }, '');
+    expect(look('123.45 234.56 111.11')).toEqual(['a: several prices from private/local']);
+    expect(look('123.45 and 234.56 can be chance')).toEqual([]);
   });
   it('stops if the watchlist is empty', () => {
     expect(() => watchlistTerms('# List')).toThrow();

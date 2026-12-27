@@ -1,0 +1,136 @@
+// Turns the stored files into the data of the page
+import { adjust, jumps, sharesChanged, turnover, type Row } from '../src/calc/prices.ts';
+import type { Data, Point } from '../src/data/types.ts';
+import { addDays, dueDay, fullLabel, label } from './calendar.ts';
+import type { Eodhd } from './eodhd.ts';
+import { splitsToCheck, waiting } from './load.ts';
+import { INDEX, LIMIT, type Store } from './store.ts';
+import type { Page, Question } from './types.ts';
+
+/** Trading days for support and resistance, and for the index chart */
+export const LEVEL_DAYS = 60;
+const INDEX_DAYS = 20;
+const NO_FIGURES = 'No checked company figures yet. They will come from the companies’ own reports.';
+const SOURCE: [string, string] = ['EODHD, closing prices', 'https://eodhd.com/'];
+
+const short = (day: string) => `${label(day)} ${day.slice(2, 4)}`;
+const number = (x: number, n = 2) => x.toLocaleString('en-GB', { minimumFractionDigits: n, maximumFractionDigits: n });
+const percent = (x: number) => `${x >= 0.05 ? '+' : ''}${number(Math.abs(x) < 0.05 ? 0 : x, 1)}%`;
+/** The last close of every month, and the last one of all */
+const monthly = (rows: Row[]): Point[] =>
+  rows.filter((r, i) => r[0].slice(0, 7) !== rows[i + 1]?.[0].slice(0, 7)).map((r) => [short(r[0]), r[4]]);
+
+export function compose(store: Store, api: Eodhd, now: Date): Page {
+  const watch = store.watchlist();
+  const names = store.symbols();
+  const companies = store.companies();
+  const due = dueDay(now);
+  const warnings: string[] = [];
+  const questions: Question[] = [];
+  const DAILY: Data['DAILY'] = {};
+  const STOCKS: Data['STOCKS'] = {};
+  const files = watch.flatMap((t) => {
+    const rows = store.prices(t)?.rows;
+    return rows?.length ? [{ t, rows }] : [];
+  });
+  const last = files.map((x) => x.rows.at(-1)![0]).reduce((a, b) => (a > b ? a : b), '');
+  const days = new Set(files.flatMap((x) => x.rows.map((r) => r[0])));
+  let firstDay = '';
+  let [up, moved] = [0, 0];
+
+  for (const { t, rows } of files) {
+    const c = companies[t] ?? {};
+    const events = c.events ?? [];
+    const name = names[t] ?? t;
+    const adjusted = adjust(rows, events);
+    const open = events.filter((e) => e.status === 'ask');
+    questions.push(...open.map((e) => ({ t, name, date: e.date, ...(e.ratio ? { ratio: e.ratio } : {}) })));
+    // A move that is still there after the adjustment, unless the owner said that it was real
+    const unexplained = jumps(adjusted).filter(
+      (d) => !events.some((e) => e.status === 'never' && Math.abs(Date.parse(e.date) - Date.parse(d)) <= 3 * 864e5),
+    );
+    const stop = open.length
+      ? 'Waiting for your decision about a large price move or split.'
+      : unexplained.length
+        ? `The price move on ${fullLabel(unexplained[0]!)} is not explained yet.`
+        : '';
+    const today = rows.at(-1)!;
+    const recent = adjusted.slice(-LEVEL_DAYS);
+    const year = adjusted.filter((r) => r[0] > addDays(today[0], -365));
+    if (today[0] === last && !firstDay) firstDay = label(recent[0]![0]);
+    DAILY[t] = {
+      u: SOURCE[1],
+      w: [Math.min(...year.map((r) => r[3])), Math.max(...year.map((r) => r[2]))],
+      r: recent.map((r) => [label(r[0]), r[2], r[3], r[4]]),
+      ...(stop ? { stop } : {}),
+    };
+    const changed = sharesChanged(c.shares ?? []);
+    STOCKS[t] = {
+      ...{ n: name, sec: 'EGX', p: today[4], g: 0, basis: '', src: '–', why: '', risk: '–' },
+      d: fullLabel(today[0]) + (today[0] < last ? ', outdated' : ''),
+      missing: changed
+        ? `Not reliable yet: the number of shares changed by ${number(changed.change, 0)}% on ${fullLabel(changed.date)}${changed.reason ? ` (${changed.reason})` : ''}. The company figures must include this first.`
+        : NO_FIGURES,
+      turnover: turnover(rows),
+      ...(stop ? {} : { s: monthly(adjusted) }),
+      links: [SOURCE],
+    };
+    const gaps = [...days].filter((d) => d > rows[0]![0] && d < today[0] && !rows.some((r) => r[0] === d));
+    if (gaps.length) warnings.push(`${t}: ${gaps.length} trading days are missing.`);
+    if (today[0] < last) warnings.push(`${t}: the last price is from ${fullLabel(today[0])}.`);
+    if (today[0] === last && rows.length > 1) {
+      moved++;
+      if (adjusted.at(-1)![4] > adjusted.at(-2)![4]) up++;
+    }
+  }
+
+  const index = store.prices(INDEX)?.rows ?? [];
+  const shown = index.slice(-INDEX_DAYS);
+  const end = index.at(-1);
+  const change = (a: Row[]) => (a.length > 1 ? percent((a.at(-1)![4] / a[0]![4] - 1) * 100) : '–');
+  const daily = watch.length + 1;
+  if (daily > LIMIT)
+    warnings.push(
+      `${watch.length} companies and the index need ${daily} requests a day, but only ${LIMIT} are free. The oldest prices are loaded first, so some prices will be older.`,
+    );
+  if (last && last < due)
+    warnings.push(`Prices for ${fullLabel(due)} are not loaded yet, or the exchange was closed on that day.`);
+  if (end && last && end[0] !== last) warnings.push(`${INDEX}: the last value is from ${fullLabel(end[0])}.`);
+
+  const jobs = waiting(store, now);
+  const noNames = !Object.keys(names).length;
+  return {
+    data: {
+      ...{ STOCKS, DAILY, ALL: [], YIELD2: {}, RATE: {}, DEFAULT: watch, ASKED: [], HOLD: {}, NEWS: [] },
+      INDEX: shown.map((r) => [short(r[0]), r[4]]),
+      BRIEF: {
+        a: end
+          ? [
+              `${INDEX} closed at ${number(end[4])}`,
+              `On ${fullLabel(end[0])} the index moved by ${change(index.slice(-2))}, and by ${change(shown)} since ${fullLabel(shown[0]![0])}. ${moved ? `${up} of ${moved} companies on the watchlist rose on the last trading day.` : ''}`,
+            ]
+          : ['Welcome', 'No prices are stored yet. Add companies to the watchlist and load the prices.'],
+        ...{ b: [], c: [], l: [SOURCE] },
+      },
+      META: {
+        ...{ demo: false, tradingView: true, noFigures: NO_FIGURES },
+        source: 'Your watchlist',
+        date: fullLabel(last || end?.[0] || now.toISOString().slice(0, 10)),
+        ...{ day: last && label(last), firstDay },
+        example: watch.slice(0, 2).join(', ') || 'ABCD',
+        exampleAdd: 'ABCD',
+        indexTitle: `${INDEX}, last ${INDEX_DAYS} trading days`,
+        indexNote: 'Closing values from EODHD.',
+        indexLevels: '',
+        newsNote: 'News comes in a later package.',
+        ...{ companies: 'companies', groupsHow: [], groupsNote: '', priceNote: '' },
+      },
+    },
+    status: {
+      ...{ key: !!store.key(), used: api.used(), limit: LIMIT },
+      load: jobs.shares.length + +jobs.index + +(noNames && jobs.shares.length > 0),
+      splits: splitsToCheck(store, now).length,
+      ...{ due: fullLabel(due), last: fullLabel(last), warnings, questions },
+    },
+  };
+}

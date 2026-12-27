@@ -22,8 +22,8 @@ export function analyse(c: Context) {
       /><button class="go">Analyse</button>
     </form>
     <p id="msg" class="small dim" style="margin-top:10px">
-      ${data.META.source} holds data for ${Object.keys(data.STOCKS).join(', ')}. For any other ticker you can enter the
-      figures yourself.
+      ${data.META.source} holds data for ${Object.keys(data.STOCKS).join(', ') || 'no company yet'}. For any other
+      ticker you can enter the figures yourself.
     </p>
-    ${state.asked.map((t) => (state.get(t) ? stock(c, t) : manual(t)))}`;
+    ${state.asked.map((t) => (state.get(t) ? stock(c, t) : manual(t, false, !data.META.demo)))}`;
 }

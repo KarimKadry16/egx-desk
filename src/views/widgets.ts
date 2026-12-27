@@ -50,6 +50,11 @@ export function kindText(c: Context, t: string) {
   return k.lean ? 'leans ' + k.k.toLowerCase() : k.k === 'Both' ? 'Growth and income' : k.k;
 }
 
+/** Pages that need company figures say why they are empty */
+export const emptyPage = (title: string, reason: string) =>
+  html`<div class="top"><h1>${title}</h1></div>
+    <section class="panel"><p style="margin:0">– ${reason}</p></section>`;
+
 export const percent = (x: number | null | undefined, n = 1) => (x == null ? '–' : f(x, n) + '%');
 export const dividendWarning = (s: Stock | undefined) =>
-  s && badDividend(s) ? ` Dividend above ${s.dps! > s.eps ? 'earnings' : 'free cash flow'}.` : '';
+  s && badDividend(s) ? ` Dividend above ${s.dps! > (s.eps ?? 0) ? 'earnings' : 'free cash flow'}.` : '';

@@ -1,0 +1,78 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+const TABS = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary'];
+
+// One story from the first start on, because every step changes the stored files
+test('load prices, decide about a split, change the watchlist', async ({ page }, info) => {
+  const bad: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
+  page.on('pageerror', (e) => bad.push(String(e)));
+  const charts: string[] = [];
+  await page.route(/tradingview/, (r) => {
+    charts.push(r.request().url());
+    return r.fulfill({ contentType: 'text/javascript', body: '' });
+  });
+  await page.goto('/');
+  await expect(page.locator('.demo')).toHaveText('Private: real data, only on this computer');
+  await expect(page.locator('main h1')).toHaveText('Welcome');
+  await page.getByRole('button', { name: 'Load new prices (up to 5 requests)' }).click();
+
+  await expect(page.locator('#own')).toContainText('New prices for XAAA, XBBB, XCCC, EGX30.');
+  await expect(page.locator('#own')).toContainText('6 of 20 free requests used today');
+  await expect(page.locator('#own')).toContainText('a share split of 2 for 1');
+  await page.goto('/#s-XBBB');
+  await expect(page.locator('#a-XBBB')).toContainText('– Waiting for your decision');
+  await page.getByRole('button', { name: 'Real split: adjust older prices' }).click();
+  await expect(page.locator('#own')).toContainText('Saved.');
+  await expect(page.locator('#a-XBBB #b-XBBB line').first()).toBeAttached();
+  await expect(page.locator('#a-XBBB')).toContainText('No checked company figures yet');
+  await expect(page.locator('#a-XAAA')).toContainText('Not reliable yet: the number of shares changed by 100%');
+  await expect(page.locator('#a-XCCC')).toContainText('Traded very little: typically EGP 0.2 million a day');
+
+  for (const width of [360, 768, 1300]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const tab of TABS) {
+      await page.goto('/#' + tab);
+      await expect(page.locator('main h1')).toBeVisible();
+      if (['overview', 'news', 'analyse', 'watchlist'].includes(tab))
+        await page.getByRole('button', { name: 'Full article', exact: true }).click();
+      expect(await page.locator('body').innerText()).not.toMatch(
+        /NaN|undefined|Infinity|\[object|\bnull\b|\bdemo\b|sample (compan|holding)/i,
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), tab).toBeLessThanOrEqual(0);
+      const axe = await new AxeBuilder({ page }).analyze();
+      expect(
+        axe.violations.filter((v) => /serious|critical/.test(v.impact ?? '')).map((v) => v.id + v.nodes[0]!.target),
+      ).toEqual([]);
+      await page.screenshot({ path: info.outputPath(`${tab}-${width}.png`), fullPage: true });
+    }
+  }
+  // TradingView sets the size of its own box; the place around it has to keep its height
+  await page.goto('/#watchlist');
+  await page.locator('.tv').first().scrollIntoViewIfNeeded();
+  await page
+    .locator('.tv > .tradingview-widget-container')
+    .first()
+    .evaluate((e) => (e.style.height = '10px'));
+  expect((await page.locator('.tv').first().boundingBox())!.height).toBe(480);
+  expect(charts[0]).toBe('https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js');
+
+  await page.goto('/#watchlist');
+  await page.fill('#nt', 'xzzz');
+  await page.click('#add .go');
+  await expect(page.locator('#own')).toContainText('XZZZ: EODHD has no such company');
+  await page.fill('#nt', 'xddd');
+  await page.click('#add .go');
+  await expect(page.locator('#own')).toContainText('XDDD added. Load the prices next.');
+  await page.getByRole('button', { name: 'Load new prices (up to 1 request)' }).click();
+  await expect(page.locator('#a-XDDD')).toContainText('– Only 4 trading days so far.');
+  await page.click('[data-rm="XDDD"]');
+  await expect(page.locator('#own')).toContainText('Watchlist saved.');
+  await page.reload();
+  await expect(page.locator('#a-XDDD')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Check for splits (2 requests)' }).click();
+  await expect(page.locator('#own')).toContainText('nothing new');
+  await expect(page.getByRole('button', { name: 'Prices are up to date' })).toBeDisabled();
+  expect(bad).toEqual([]);
+});

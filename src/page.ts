@@ -59,8 +59,10 @@ function charts({ data, state }: Context) {
 /** `keep`: the visitor changed something on this page, so the position and open parts stay */
 export type Render = (keep?: boolean) => void;
 
-export function start(data: Data) {
-  const context: Context = { data, state: createState(data) };
+type Local = { saveWatch: (list: string[]) => void; panel: () => Html };
+
+export function start(data: Data, local?: Local) {
+  const context: Context = { data, state: createState(data, local?.saveWatch), panel: local?.panel };
   const details = () => [...document.querySelectorAll<HTMLDetailsElement>('#view details')];
 
   const render: Render = (keep = false) => {

@@ -10,7 +10,8 @@ export type CaseName = 'weak' | 'mid' | 'strong';
 export const CASES: CaseName[] = ['weak', 'mid', 'strong'];
 
 /** Dividend above earnings or above free cash flow */
-export const badDividend = (s: Stock | undefined) => !!s && s.dps != null && (s.dps > s.eps || s.dps > (s.fcf ?? 1e9));
+export const badDividend = (s: Stock | undefined) =>
+  !!s && s.dps != null && (s.dps > (s.eps ?? 0) || s.dps > (s.fcf ?? 1e9));
 
 /** Companies that pass the owner's rules, sorted by them. Those that only lean to a group are left out. */
 export function planList(all: Company[], stocks: Record<string, Stock>, pl: PlanSettings, lines: GroupLines) {

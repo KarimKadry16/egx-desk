@@ -5,6 +5,8 @@ private/
 node_modules/
 .DS_Store
 dist/
+dist-local/
 test-results/
 playwright-report/
 test-results-live/
+test-results-local/

@@ -1,17 +1,17 @@
 # Progress
 
-| Package                              | Status                               |
-| ------------------------------------ | ------------------------------------ |
-| 0 Project setup                      | Done                                 |
-| 1 Demo online                        | Done                                 |
-| 2 Clean code with the same behaviour | In review                            |
-| 3 Data source                        | Open, needs decisions from the owner |
-| 4 Daily update                       | Open                                 |
-| 5 News and analyst agent             | Open                                 |
-| 6 Charts and levels                  | Open                                 |
-| 7 Watchlist and analysis on demand   | Open                                 |
-| 8 Whole market, groups and planner   | Open                                 |
-| 9 Quality and launch                 | Basic checks started in package 0    |
+| Package                              | Status                                                 |
+| ------------------------------------ | ------------------------------------------------------ |
+| 0 Project setup                      | Done                                                   |
+| 1 Demo online                        | Done                                                   |
+| 2 Clean code with the same behaviour | Done                                                   |
+| 3 Data source                        | Local mode with prices in review; company figures open |
+| 4 Daily update                       | Open                                                   |
+| 5 News and analyst agent             | Open                                                   |
+| 6 Charts and levels                  | Open                                                   |
+| 7 Watchlist and analysis on demand   | Open                                                   |
+| 8 Whole market, groups and planner   | Open                                                   |
+| 9 Quality and launch                 | Basic checks started in package 0                      |
 
 ## Package 0
 
@@ -38,12 +38,37 @@
 - Old and new version compared in a real browser at 360, 768 and 1300 px: all tabs, all reading lengths and the main operations. With the demo data and, only on the owner's computer, with the mockup's data: no lasting difference in 366 comparisons. Two single pictures differed once under load and were identical when repeated.
 - New: outside text is always shown as text, links open only https addresses, and a company with fewer than six trading days shows a dash with the reason.
 
+## Package 3, first part: local mode
+
+- `npm start`, or a double-click on `EGX Desk.command` (Mac) or `EGX Desk.cmd` (Windows), opens the dashboard with the user's own data. Only this computer can reach it.
+- Key, watchlist, prices and decisions of each user are in `.env` and `private/`, which Git ignores. `private/local/` holds the prices, the request counter and the decisions about splits.
+- Closing prices come from the free EODHD plan. All requests of a day are counted together, and the program stops at 20. If the first up-to-date company has no new price yet, the others are not asked.
+- Every delivery is checked before it replaces stored prices. A price counts only after the close in Cairo.
+- Support and resistance use the last 60 trading days, as planned in the handoff file. The formula is unchanged.
+- Test of the free plan: 242 trading days for every company, equal to independent prices wherever these were available.
+- Open: how soon after the close new prices arrive, and the first check for splits of all companies.
+
 ## Decisions of the owner, 27 December 2026
 
-Not built yet. They apply to the packages after package 2.
+These replace earlier plans, such as a private website with a login.
 
-- **Two versions from the same code.** The public site keeps invented figures. A private version gets real data and the owner's watchlist, in a separate private repository behind a login (for example Cloudflare). Code and data therefore stay separate.
-- **Charts:** TradingView widget. A test on the owner's computer showed that the free widget displays EGX shares and the EGX30 index, 15 minutes delayed. Data is never read out of it, and its TradingView name and link stay visible.
-- **Daily closing prices:** test the EODHD free plan first. Mubasher and egx.com.eg are only linked; their data is not copied.
+- **Everything stays free:** no paid plans, paid hosting, pay-per-use services or payment card. If something would cost money, work stops and a free alternative is proposed.
+- **Real data stays on the owner's own devices.** First on the computer. As a second step on the phone in the home Wi-Fi, reachable only from own devices and protected by a password. No private website.
+- **General local mode:** another person can run a copy with an own free key and watchlist. The setup guide and the exchange of company figures as a file come later.
+- **Splits:** prices are adjusted only for real splits that the user has confirmed. A merger or capital increase is never treated as a split, even if a source reports one.
+- **Number of shares:** after a change of more than 5% the valuation stops until the company figures include it.
+- **Little trading:** a warning below EGP 5 million a day (typical value over 20 trading days), a stronger one below EGP 1 million.
+- **Company figures** (profit, cash flow, debt, dividends) come from the companies' own public reports with source and date. The owner checks them before they are used. Missing figures are shown as missing.
+- **Charts:** free TradingView widget. Data is never read out of it, and its name and link stay visible.
 - **Links from outside data** may only open https addresses.
-- **Later: a new tab "Hidden gems".** A weekly filter in the style of Buffett, then an agent that reads the reports of the best five companies. A source for every claim, missing data shown as missing, no buy or sell orders, and a history of the results. Limits, data source and cost are proposed to the owner first, who decides.
+
+## Later
+
+Each of these gets its own plan first.
+
+- **"Hidden gems":** a filter in the style of Buffett, run by hand in Claude Code within the existing subscription. A source for every claim, missing data shown as missing, no buy or sell orders, and a history of the results.
+- **"Handbook"**, a new tab in the public demo and in local mode, after the local version and the company figures:
+  - A list of contents on the left and one card per topic, with a short introduction, numbered steps, a short video and a "Remember" box. It must also work well on a phone.
+  - Chapters: EGX Desk in 2 minutes; reading the overview; analysing a stock; support and resistance; watchlist; growth or income; finding stocks; portfolio planner; summary table and scores; entering holdings; loading real prices; warnings and missing figures; questions and word list.
+  - Videos of 20 to 40 seconds, silent, with captions, recorded automatically with Playwright and only with the invented demo data. Small files that load only on click and play in Safari and Chrome. One command records them all again.
+  - Simple English for beginners. Every financial term is explained, with what each figure cannot tell. No advice to buy or sell. Everything free.

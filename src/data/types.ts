@@ -19,7 +19,11 @@ export interface Stock {
   /** date of the price */
   d: string;
   /** earnings per share */
-  eps: number;
+  eps?: number;
+  /** why there are no company figures. Then nothing that needs them is calculated. */
+  missing?: string;
+  /** typical value traded a day, EGP */
+  turnover?: number | null;
   /** forecast earnings per share */
   feps?: number;
   /** dividend per share */
@@ -52,7 +56,16 @@ export interface Stock {
   risk: string;
 }
 
+/** Number of shares from a given day on */
+export interface SharesCount {
+  date: string;
+  shares: number;
+  reason?: string;
+}
+
 export interface DailyPrices {
+  /** why the prices cannot be used for levels at the moment */
+  stop?: string;
   u: string;
   /** 52-week low and high */
   w: number[];
@@ -92,6 +105,8 @@ export interface NewsItem {
 /** Dated or version-specific texts, so that none are written into the program */
 export interface Meta {
   demo: boolean;
+  /** why groups, planner and search are empty */
+  noFigures?: string;
   tradingView: boolean;
   source: string;
   date: string;
