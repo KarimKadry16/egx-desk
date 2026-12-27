@@ -6,7 +6,7 @@ import { f, pc } from '../ui/format';
 import { html } from '../ui/html';
 import { showsTradingView } from '../ui/tradingview';
 import { levelBox } from './levels';
-import { chartPlace, priceLabel, ratingPanel, reportPanel } from './own';
+import { chartPlace, priceLabel, ratingPanel, remarkBox, reportPanel } from './own';
 import { kindOf, kindText, sources } from './widgets';
 
 export function stock(c: Context, t: string, inList = false) {
@@ -57,7 +57,8 @@ export function stock(c: Context, t: string, inList = false) {
       <div><span>P/E</span><b>${f(pe, 1)}</b></div>
       <div><span>Dividend yield</span><b>${s.dps != null ? f((s.dps / s.p) * 100, 1) + '%' : '–'}</b></div>
     </div>
-    ${sigbox(c, t, s, v)}${s.report ? reportPanel(s.report) : ''} ${levelBox(c, t)}
+    ${s.remarks ? remarkBox(s.remarks) : ''}${sigbox(c, t, s, v)}${s.report ? reportPanel(s.report) : ''}
+    ${levelBox(c, t)}
     ${
       s.s && (state.read !== '30' || !data.DAILY[t])
         ? html`<h3 style="margin-top:26px">Longer price history and model value</h3>

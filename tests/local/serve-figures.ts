@@ -25,7 +25,7 @@ for (const [t, split] of [
 w.store.changeCompany('XAAA', (c) => {
   c.events = [{ date: SPLIT, ratio: 2, status: 'adjust' }];
 });
-const file = invented({ eps: { picture: 'eps.png' }, dps: { report: 'news' } });
+const file = invented({ eps: { picture: 'eps.png', remark: 'Invented one-off gain.' }, dps: { report: 'news' } });
 w.setFigures({ XAAA: file });
 const picture = w.store.picture('XAAA', 'eps.png');
 mkdirSync(dirname(picture), { recursive: true });

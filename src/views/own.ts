@@ -20,15 +20,24 @@ const table = (rows: ReportRow[]) =>
         ${rows.map(
           (r) =>
             html`<tr>
-              <td class="name" style="white-space:normal;min-width:120px">${r.name}</td>
-              <td>
-                ${r.value ?? '–'}${r.adjusted ? html`<br /><span class="small dim">after the split: ${r.adjusted}</span>` : ''}${r.reason ? html`<br /><span class="small dim">${r.reason}</span>` : ''}
-              </td>
-              <td style="text-align:left">${r.period}</td>
-              <td class="small" style="text-align:left;white-space:normal;min-width:200px">
-                ${link(...r.source)}, ${r.published}
-              </td>
-            </tr>`,
+                <td class="name" style="white-space:normal;min-width:120px">${r.name}</td>
+                <td>
+                  ${r.value ?? '–'}${r.adjusted ? html`<br /><span class="small dim">after the split: ${r.adjusted}</span>` : ''}${r.reason ? html`<br /><span class="small dim">${r.reason}</span>` : ''}
+                </td>
+                <td style="text-align:left;white-space:normal;min-width:150px">${r.period}</td>
+                <td class="small" style="text-align:left;white-space:normal;min-width:200px">
+                  ${link(...r.source)}, ${r.published}
+                </td>
+              </tr>
+              ${
+                r.remark
+                  ? html`<tr>
+                      <td colspan="4" class="small" style="text-align:left;white-space:normal;color:var(--mid)">
+                        <div style="max-width:min(70ch,68vw)">${r.name}: ${r.remark}</div>
+                      </td>
+                    </tr>`
+                  : ''
+              }`,
         )}
       </tbody>
     </table>
@@ -45,6 +54,16 @@ export const chartPlace = (t: string) =>
     ${t === 'EGX30' ? '' : html`<p class="small dim" style="margin:4px 0 0">The official Egyptian closing price is an average price. It can differ from the last trade shown in a broker app, especially for shares that trade little.</p>`}
     <div class="tv" data-tv="${t}"></div>
   </div>`;
+
+/** Beside P/E and dividend yield: what these two figures do not say themselves */
+export const remarkBox = ({ old, pe = [], yield: paid }: NonNullable<Stock['remarks']>) =>
+  old || pe.length || paid
+    ? html`<div class="note" data-remarks style="margin:12px 0 0">
+        ${old ? html`<p style="margin:0 0 6px"><b>${old}</b></p>` : ''}
+        ${pe.map((x) => html`<p style="margin:0 0 6px"><b>P/E and profit:</b> ${x}</p>`)}
+        ${paid ? html`<p style="margin:0"><b>Dividend yield:</b> ${paid}</p>` : ''}
+      </div>`
+    : '';
 
 export const reportPanel = ({ rows, newer }: NonNullable<Stock['report']>) =>
   html`<section class="panel" style="margin:18px 0">

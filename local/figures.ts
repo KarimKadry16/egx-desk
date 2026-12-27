@@ -19,14 +19,19 @@ const NAMES: Record<FigureKey, [name: string, meaning: string]> = {
   debt: ['Debt', 'Loans and other borrowed money.'],
   liquid: ['Cash and bank deposits', 'Money the company can use at once.'],
 };
-const UNITS: Record<number, string> = { 1: '', 1000: 'thousand', 1e6: 'million' };
+const UNITS: Record<number, string> = { 0.01: 'piasters', 1: '', 1000: 'thousand', 1e6: 'million' };
 const DAY = /^\d{4}-\d\d-\d\d$/;
 
-export const figureId = (f: Figure) => (f.newer ? 'new-' : '') + f.key;
+/** A yearly report comes two to four months after the end of the year. Later than this, a newer one is due. */
+const OLD_MONTHS = 15;
+const months = (from: string, to: string) =>
+  (+to.slice(0, 4) - +from.slice(0, 4)) * 12 + +to.slice(5, 7) - +from.slice(5, 7);
+
+export const figureId = (f: Figure) => (f.newer ? 'new-' : '') + (f.part ? f.part + '-' : '') + f.key;
 /** An answer counts only for exactly what the owner saw */
 export const seal = (c: CompanyFigures, f: Figure) =>
   [f.printed, f.unit, f.currency ?? '', f.day, f.page, c.reports[f.report]?.url].join('|');
-const amount = (f: Figure) => +f.printed.replace(/,/g, '') * f.unit;
+const amount = (f: Figure) => f.printed.split(' + ').reduce((sum, x) => sum + +x.replace(/,/g, ''), 0) * f.unit;
 
 /** Why a figure must not be used, whatever the owner answered */
 export function unusable(c: CompanyFigures, f: Figure): string {
@@ -36,7 +41,11 @@ export function unusable(c: CompanyFigures, f: Figure): string {
   if (!['statement', 'decision'].includes(r.kind)) return 'The source is not an official document.';
   if (!/^https:\/\//.test(r.url) || !DAY.test(r.published) || !DAY.test(f.day) || !(f.page > 0))
     return 'Source, page or date is missing.';
-  if (!/^-?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(f.printed) || !(f.unit in UNITS) || !(f.key in NAMES))
+  if (
+    !f.printed.split(' + ').every((x) => /^-?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(x)) ||
+    !(f.unit in UNITS) ||
+    !(f.key in NAMES)
+  )
     return 'The figure cannot be read.';
   if (f.key !== 'shares' && !f.currency) return 'The currency is missing.';
   return '';
@@ -44,7 +53,7 @@ export function unusable(c: CompanyFigures, f: Figure): string {
 
 const big = (x: number) => {
   const [n, word] = Math.abs(x) >= 1e9 ? [x / 1e9, ' billion'] : Math.abs(x) >= 1e6 ? [x / 1e6, ' million'] : [x, ''];
-  return n.toLocaleString('en-GB', { maximumFractionDigits: word ? 3 : 2 }) + word;
+  return (x < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-GB', { maximumFractionDigits: word ? 3 : 2 }) + word;
 };
 const show = (f: Figure) => `${f.currency ? f.currency + ' ' : ''}${big(amount(f))}`;
 const off = (a: number, b: number) => Math.abs(a / b - 1);
@@ -59,6 +68,8 @@ type Input = {
   stop?: string;
   /** number of shares from another place, only to compare */
   cross?: number;
+  /** to mark old figures */
+  today?: string;
 };
 type Result = {
   /** figures per share, adjusted for splits, so that they fit today's price */
@@ -68,14 +79,14 @@ type Result = {
   check?: Omit<CompanyCheck, 't' | 'name'>;
 };
 
-export function companyFigures({ file, checks = {}, events, counts, stop, cross }: Input): Result {
+export function companyFigures({ file, checks = {}, events, counts, stop, cross, today = '' }: Input): Result {
   const answer = (f: Figure): Answer | undefined => {
     const a = checks[figureId(f)];
     return file && a?.seal === seal(file, f) ? a.answer : undefined;
   };
   const list = file?.figures ?? [];
   const usable = (f: Figure) => !unusable(file!, f) && answer(f) === 'correct';
-  const find = (key: FigureKey, newer = false) => list.find((f) => f.key === key && !!f.newer === newer);
+  const find = (key: FigureKey, newer = false) => list.find((f) => f.key === key && !!f.newer === newer && !f.part);
   const good = (key: FigureKey, newer = false) => {
     const f = find(key, newer);
     return f && usable(f) ? f : undefined;
@@ -162,6 +173,7 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross 
                 adjusted: `${f.currency ? f.currency + ' ' : ''}${big(perShare ? amount(f) / k : amount(f) * k)}`,
               }
             : {}),
+          ...(f.remark ? { remark: f.remark } : {}),
           ...{ reason, period: f.period, published: DAY.test(r?.published ?? '') ? fullLabel(r!.published) : '–' },
           source: [`${r?.title ?? 'No source'}, page ${f.page}`, r?.url ?? ''],
         };
@@ -193,10 +205,23 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross 
   if (raw('dps')! > raw('eps')!) warnings.push('The dividend is higher than the earnings per share.');
   if (raw('equity')! <= 0) warnings.push('The equity is not positive.');
 
+  const year = find('profit') ?? find('equity');
+  const old =
+    year && today && months(year.day, today) > OLD_MONTHS
+      ? `Old figures: ${year.period}. The calculations use them until the next full year is published. Newer results are listed below.`
+      : '';
+  const said = (key: FigureKey) => find(key)?.remark;
+  const pe = [said('eps'), said('profit')].filter((x) => x != null);
+  const remarks: Stock['remarks'] = {
+    ...(old ? { old } : {}),
+    ...(eps != null && pe.length ? { pe } : {}),
+    ...(dps != null && said('dps') ? { yield: said('dps') } : {}),
+  };
+
   const stock: Partial<Stock> = file ? { report: { rows: rows(false), newer: rows(true) } } : {};
   if (!missing)
     Object.assign(stock, {
-      ...{ eps, dps, bv, ...source() },
+      ...{ eps, dps, bv, remarks, ...source() },
       // Same definition as in the mockup: earnings per share divided by equity per share
       roe: eps != null && bv! > 0 ? (eps / bv!) * 100 : undefined,
       grow: profit != null && before! > 0 ? (profit / before! - 1) * 100 : undefined,
@@ -215,9 +240,16 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross 
           ...{ id: figureId(f), seal: seal(file, f), newer: !!f.newer, printed: f.printed },
           name: NAMES[f.key]?.[0] ?? f.key,
           meaning: NAMES[f.key]?.[1] ?? '',
-          unit: [UNITS[f.unit], f.currency ?? (f.key === 'shares' ? 'shares' : '')].filter(Boolean).join(' '),
+          unit: [UNITS[f.unit], f.unit < 1 ? '' : (f.currency ?? (f.key === 'shares' ? 'shares' : ''))]
+            .filter(Boolean)
+            .join(' '),
           means: show(f),
-          ...{ period: f.period, page: f.page, note: f.note ?? '', problem: unusable(file, f) },
+          ...{
+            period: f.period,
+            page: f.page,
+            note: [f.remark, f.note].filter(Boolean).join(' '),
+            problem: unusable(file, f),
+          },
           report: r?.title ?? 'No source',
           url: r ? `${r.url}#page=${f.page}` : '',
           ...{ published: DAY.test(r?.published ?? '') ? fullLabel(r!.published) : '–', reportNote: r?.note ?? '' },

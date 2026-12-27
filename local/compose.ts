@@ -1,7 +1,7 @@
 // Turns the stored files into the data of the page
 import { adjust, jumps, turnover, type Row } from '../src/calc/prices.ts';
 import type { Data, Point } from '../src/data/types.ts';
-import { addDays, dueDay, fullLabel, label } from './calendar.ts';
+import { addDays, cairo, dueDay, fullLabel, label } from './calendar.ts';
 import type { Eodhd } from './eodhd.ts';
 import { companyFigures } from './figures.ts';
 import { splitsToCheck, waiting } from './load.ts';
@@ -69,6 +69,7 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
     };
     const own = companyFigures({
       ...{ file: allFigures[t], checks: checks[t], events, counts: c.shares ?? [], stop, cross: cross[t]?.shares },
+      today: cairo(now).day,
     });
     if (own.check) figures.push({ t, name, ...own.check });
     STOCKS[t] = {

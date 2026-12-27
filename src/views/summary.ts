@@ -52,7 +52,9 @@ export function summary(c: Context) {
               html`<tr>
                 ${nm(x)}
                 <td style="text-align:left">${kindText(c, x.t)}</td>
-                <td>${f(priceEarnings(x.s), 1)}</td>
+                <td>
+                  ${f(priceEarnings(x.s), 1)}${x.s.eps != null && x.s.remarks?.old ? html` <span class="small" style="color:var(--mid)">old</span>` : ''}
+                </td>
                 <td>${x.s.feps ? f(x.s.p / x.s.feps, 1) : '–'}</td>
                 ${[x.c.value, x.c.growth, x.c.quality, x.c.safety, x.c.ret].map(scoreCell)}
                 <td class="sc" style="color:${tone(x.c.all)}">
@@ -64,6 +66,7 @@ export function summary(c: Context) {
           )}
         </tbody>
       </table>
+      ${k.flatMap((x) => (x.s.remarks?.pe ?? []).map((r) => html`<p class="small dim" style="margin:8px 0 0"><b>${x.t}:</b> ${r}</p>`))}
     </section>
     <section class="sec">
       <h2>Signals and ratings</h2>

@@ -28,6 +28,8 @@ export interface Stock {
   wait?: string;
   /** figures from the company's reports, as shown on the page */
   report?: { rows: ReportRow[]; newer: ReportRow[] };
+  /** what the reader must know about P/E, dividend yield and the age of the figures */
+  remarks?: { old?: string; pe?: string[]; yield?: string };
   /** confirmed splits, to compare older price targets with today's price */
   splits?: PriceEvent[];
   /** typical value traded a day, EGP */
@@ -71,6 +73,8 @@ export interface ReportRow {
   /** the same figure in today's shares, after a split */
   adjusted?: string;
   reason: string;
+  /** a fact that belongs to the figure, for example a one-off gain */
+  remark?: string;
   period: string;
   published: string;
   source: Source;
