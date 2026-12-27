@@ -8,5 +8,8 @@ export default defineConfig({
   timeout: 90_000,
   reporter: 'list',
   use: { baseURL: 'http://localhost:4190' },
-  webServer: { command: 'node tests/local/serve.ts 4190', url: 'http://localhost:4190', reuseExistingServer: false },
+  webServer: [
+    { command: 'node tests/local/serve.ts 4190', url: 'http://localhost:4190', reuseExistingServer: false },
+    { command: 'node tests/local/serve-figures.ts 4191', url: 'http://localhost:4191', reuseExistingServer: false },
+  ],
 });

@@ -1,7 +1,7 @@
 // Draws the current tab and the menu
 import { value } from './calc/valuation';
 import type { Data } from './data/types';
-import { createState, type Context } from './state';
+import { createState, type Context, type Files } from './state';
 import { priceBars, priceLine, scatter, show } from './ui/charts';
 import { html, type Html } from './ui/html';
 import { loadTradingView } from './ui/tradingview';
@@ -30,8 +30,8 @@ const TABS: Tab[] = [
 ];
 const at = (id: string) => document.getElementById(id)!;
 
-function menu({ state }: Context, tab: Tab) {
-  at('links').innerHTML = html`${TABS.map(
+function menu({ state }: Context, tabs: Tab[], tab: Tab) {
+  at('links').innerHTML = html`${tabs.map(
     (x) =>
       html`<a href="#${x.id}" ${x === tab ? html`aria-current="page"` : ''}>${x.title}</a
         >${x === tab && x.reading ? html`<div class="sub">${readButtons(state)}</div>` : ''}`,
@@ -56,13 +56,21 @@ function charts({ data, state }: Context) {
   document.querySelectorAll<HTMLElement>('[data-tv]').forEach(loadTradingView);
 }
 
+/** Wide tables can also be scrolled with the keyboard */
+const scrollable = () =>
+  document.querySelectorAll<HTMLElement>('.scroll:not(.shot)').forEach((d) => {
+    if (d.scrollWidth > d.clientWidth) d.tabIndex = 0;
+    else d.removeAttribute('tabindex');
+  });
+
 /** `keep`: the visitor changed something on this page, so the position and open parts stay */
 export type Render = (keep?: boolean) => void;
 
-type Local = { saveWatch: (list: string[]) => void; panel: () => Html };
+type Local = { files: Files; panel: () => Html; tabs: Tab[] };
 
 export function start(data: Data, local?: Local) {
-  const context: Context = { data, state: createState(data, local?.saveWatch), panel: local?.panel };
+  const context: Context = { data, state: createState(data, local?.files), panel: local?.panel };
+  const tabs = [...TABS, ...(local?.tabs ?? [])];
   const details = () => [...document.querySelectorAll<HTMLDetailsElement>('#view details')];
 
   const render: Render = (keep = false) => {
@@ -71,20 +79,21 @@ export function start(data: Data, local?: Local) {
     const hash = location.hash.slice(1);
     const jump = hash.startsWith('s-') ? hash.slice(2) : '';
     const id = jump ? (context.state.watch.includes(jump) ? 'watchlist' : 'analyse') : hash;
-    const tab = TABS.find((x) => x.id === id) ?? TABS[0]!;
+    const tab = tabs.find((x) => x.id === id) ?? tabs[0]!;
     const open = details().map((d) => d.open);
     at('view').innerHTML = tab.view(context).text;
     if (keep) details().forEach((d, i) => (d.open = !!open[i]));
-    menu(context, tab);
+    menu(context, tabs, tab);
     charts(context);
-    // Wide tables can also be scrolled with the keyboard
-    document.querySelectorAll<HTMLElement>('.scroll').forEach((d) => {
-      if (d.scrollWidth > d.clientWidth) d.tabIndex = 0;
-    });
+    scrollable();
     if (keep) scrollTo(0, y);
     else if (jump) document.getElementById('a-' + jump)?.scrollIntoView();
     else scrollTo(0, 0);
   };
   listen(context, render);
+  // Tables also become wide when a closed part is opened or the window gets smaller
+  document.addEventListener('toggle', scrollable, true);
+  addEventListener('resize', scrollable);
   render();
+  return render;
 }

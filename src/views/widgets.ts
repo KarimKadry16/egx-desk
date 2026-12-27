@@ -1,6 +1,8 @@
 // Small pieces that several tabs use
 import { kind } from '../calc/groups';
 import { badDividend } from '../calc/planner';
+import { splitFactor } from '../calc/prices';
+import { isOld } from '../calc/ratings';
 import type { Source, Stock } from '../data/types';
 import type { Context, State } from '../state';
 import { f } from '../ui/format';
@@ -49,6 +51,18 @@ export function kindText(c: Context, t: string) {
   if (!k) return '–';
   return k.lean ? 'leans ' + k.k.toLowerCase() : k.k === 'Both' ? 'Growth and income' : k.k;
 }
+
+/** Ratings the owner entered, newest first. Targets from before a confirmed split are adjusted. */
+export const ownRatings = ({ state }: Context, t: string) =>
+  (state.ratings[t] ?? []).map((r) => {
+    const k = splitFactor(r.date, state.get(t)?.splits ?? []);
+    return {
+      ...r,
+      ...{ now: r.target == null ? null : r.target / k, split: k !== 1 },
+      old: isOld(r.date, new Date().toLocaleDateString('sv')),
+    };
+  });
+export const NO_COVERAGE = 'No analyst coverage found';
 
 /** Pages that need company figures say why they are empty */
 export const emptyPage = (title: string, reason: string) =>

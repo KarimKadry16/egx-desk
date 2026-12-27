@@ -9,11 +9,17 @@ export type Row = [date: string, open: number, high: number, low: number, close:
  */
 export type PriceEvent = { date: string; ratio?: number; status: 'adjust' | 'never' | 'ask'; reason?: string };
 
+const real = (events: PriceEvent[]) => events.filter((e) => e.status === 'adjust' && e.ratio);
+/** How many of today's shares one share of that day has become through confirmed splits */
+export const splitFactor = (date: string, events: PriceEvent[]) =>
+  real(events)
+    .filter((e) => date < e.date)
+    .reduce((a, e) => a * e.ratio!, 1);
+
 /** Divides the prices before each confirmed split by its ratio. Nothing else changes a price. */
 export function adjust(rows: Row[], events: PriceEvent[]): Row[] {
-  const splits = events.filter((e) => e.status === 'adjust' && e.ratio);
   return rows.map(([date, o, h, l, c, v]) => {
-    const k = splits.filter((e) => date < e.date).reduce((a, e) => a * e.ratio!, 1);
+    const k = splitFactor(date, events);
     return [date, o / k, h / k, l / k, c / k, v * k];
   });
 }
@@ -40,10 +46,20 @@ export const thin = (x: number | null | undefined) =>
 
 /**
  * The valuation stops when the number of shares has changed by more than 5% since the company figures.
+ * Confirmed splits do not count as a change.
  * `counts`: known numbers of shares, oldest first. Without figures the first known number counts.
  */
-export function sharesChanged(counts: SharesCount[], figures?: { date: string; shares: number }) {
-  const base = figures?.shares ?? counts[0]?.shares;
+export function sharesChanged(
+  known: SharesCount[],
+  figures?: { date: string; shares: number },
+  events: PriceEvent[] = [],
+) {
+  const today = <T extends { date: string; shares: number }>(c: T): T => ({
+    ...c,
+    shares: c.shares * splitFactor(c.date, events),
+  });
+  const counts = known.map(today);
+  const base = (figures && today(figures).shares) ?? counts[0]?.shares;
   const from = figures?.date ?? '';
   // The small addition only covers rounding, so that exactly 5% is still allowed
   const large = (x: number) => Math.abs(x / base! - 1) > 0.05 + 1e-9;

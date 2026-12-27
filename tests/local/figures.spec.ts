@@ -1,0 +1,138 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+test.use({ baseURL: 'http://localhost:4191' });
+
+const settings = (page: Page) => page.evaluate(async () => (await (await fetch('/api/page')).json()).settings);
+
+// One story, because every step changes the stored files
+test('settings move into a file, figures are checked, ratings are entered', async ({ page, browser }, info) => {
+  const bad: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
+  page.on('pageerror', (e) => bad.push(String(e)));
+  await page.route(/tradingview/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  // What an earlier version left in the browser
+  await page.addInitScript(() => {
+    if (localStorage.length) return;
+    localStorage.setItem('egx.hold', '{"XAAA":[10,40]}');
+    localStorage.setItem('egx.assume', '{"mos":30}');
+    localStorage.setItem('egx.plan', '{damaged');
+  });
+  await page.goto('/');
+  await expect(page.locator('#own')).toContainText('Your settings from this browser are now also saved in a file');
+  expect(await settings(page)).toEqual({ hold: { XAAA: [10, 40] }, assume: { mos: 30 } });
+  expect(await page.evaluate(() => localStorage.getItem('egx.hold'))).toBe('{"XAAA":[10,40]}');
+  await page.reload();
+  await expect(page.locator('#own')).not.toContainText('now also saved');
+
+  // A changed holding is in the file, and there after the browser data is gone
+  await page.locator('#hd summary').click();
+  await page.fill('[data-h="XAAA"][data-i="0"]', '25');
+  await page.press('[data-h="XAAA"][data-i="0"]', 'Tab');
+  await expect.poll(async () => (await settings(page)).hold.XAAA).toEqual([25, 40]);
+  const other = await (await browser.newContext()).newPage();
+  await other.route(/tradingview/, (r) => r.abort());
+  await other.goto('http://localhost:4191/');
+  await expect(other.locator('[data-h="XAAA"][data-i="0"]')).toHaveValue('25');
+
+  // Another browser with other entries is asked and changes nothing before the answer
+  await other.evaluate(() => localStorage.setItem('egx.hold', '{"XAAA":[7,7]}'));
+  await other.reload();
+  await expect(other.locator('#differ')).toContainText('holdings and purchase prices');
+  expect((await settings(other)).hold.XAAA).toEqual([25, 40]);
+  await other.click('[data-settle="file"]');
+  await expect(other.locator('#own')).toBeVisible();
+  await expect(other.locator('#differ')).toHaveCount(0);
+  await expect(other.locator('[data-h="XAAA"][data-i="0"]')).toHaveValue('25');
+
+  // A failed save is shown on the page and repeated
+  await other.route('**/api/settings', (r) => r.abort());
+  await other.locator('#hd summary').click();
+  await other.fill('[data-h="XAAA"][data-i="1"]', '41');
+  await other.press('[data-h="XAAA"][data-i="1"]', 'Tab');
+  await expect(other.locator('#unsaved')).toContainText('not saved yet');
+  await other.unroute('**/api/settings');
+  await expect(other.locator('#unsaved')).toHaveCount(0);
+  expect((await settings(other)).hold.XAAA).toEqual([25, 41]);
+
+  // Figures: nothing counts before the check
+  await page.goto('/#s-XAAA');
+  await expect(page.locator('#a-XAAA')).toContainText('No model value. The company figures wait for your check');
+  await expect(page.locator('#a-XAAA')).toContainText('No analyst coverage found.');
+  await page.goto('/#figures');
+  await expect(page.locator('#k-XAAA')).toContainText('0 of 5 checked');
+  await expect(page.locator('#f-XAAA-dps')).toContainText('Only found in a press report, so it is not used.');
+  await expect(page.locator('#f-XAAA-dps button')).toHaveCount(0);
+  await expect
+    .poll(() => page.locator('#f-XAAA-eps img').evaluate((i: HTMLImageElement) => i.naturalWidth))
+    .toBeGreaterThan(0);
+  for (const id of ['profit', 'profitBefore', 'eps', 'equity', 'shares']) {
+    await page.locator(`#f-XAAA-${id}`).getByRole('button', { name: 'Correct' }).click();
+    await expect(page.locator(`#f-XAAA-${id}`).getByRole('button', { name: 'Correct' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  }
+  await expect(page.locator('#k-XAAA')).toContainText('5 of 5 checked');
+  await page.locator('#f-XAAA-equity').getByRole('button', { name: 'Not sure' }).click();
+  await expect(page.locator('#k-XAAA')).toContainText('4 correct');
+  await page.locator('#f-XAAA-equity').getByRole('button', { name: 'Correct' }).click();
+  await expect(page.locator('#k-XAAA')).toContainText('5 correct');
+
+  // After a confirmed 2-for-1 split the figures fit today's price
+  await page.goto('/#s-XAAA');
+  const stock = page.locator('#a-XAAA');
+  await expect(stock).toContainText('The growth rate for this company is not approved yet');
+  await expect(stock).toContainText('after the split: EGP 2.5');
+  const shown = await stock.locator('.facts').innerText();
+  const price = +shown.match(/Closing price\s+([\d.]+)/)![1]!;
+  await expect(stock).toContainText('Closing price of 24 December 2026, used for all calculations');
+  await expect(stock).toContainText('TradingView: today, about 15 minutes delayed, only for viewing');
+  await expect(stock).toContainText('The official Egyptian closing price is an average price');
+  expect(shown).toContain((price / 2.5).toFixed(1));
+
+  // Ratings
+  await stock.getByText('Enter a published rating').click();
+  await stock.getByRole('button', { name: 'Save rating' }).click();
+  await expect(stock.locator('.rate [role=status]')).toHaveText('Enter the rating as it was published.');
+  const rate = async (rating: string, target: string, date: string, source: string) => {
+    if (!(await stock.locator('.rate').isVisible())) await stock.getByText('Enter a published rating').click();
+    const fields = { rating, target, date, source, link: 'https://example.com/rating' };
+    for (const [k, v] of Object.entries(fields)) await stock.locator(`.rate [name=${k}]`).fill(v);
+    await stock.getByRole('button', { name: 'Save rating' }).click();
+  };
+  const today = new Date();
+  await rate('Hold', '', '2026-01-05', 'Invented <b>Broker</b>');
+  await rate('Buy', '30', today.toLocaleDateString('sv'), 'Invented Bank');
+  await expect(stock.locator('.rated')).toHaveCount(2);
+  await expect(stock.locator('.rated').first()).toContainText('Buy');
+  await expect(stock.locator('.rated').first()).not.toContainText('Old');
+  await expect(stock.locator('.rated').last()).toContainText('Old: more than 3 months');
+  await expect(stock.locator('.rated').last()).toContainText('Invented <b>Broker</b>');
+  await page.reload();
+  await expect(stock.locator('.rated')).toHaveCount(2);
+  await page.goto('/#summary');
+  await expect(page.locator('main')).toContainText('Buy, Invented Bank');
+  await expect(page.locator('main')).toContainText('No analyst coverage found');
+
+  for (const width of [360, 768, 1300]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const tab of ['figures', 'watchlist', 'summary', 'groups', 'overview']) {
+      await page.goto('/#' + tab);
+      await expect(page.locator('main h1')).toBeVisible();
+      if (tab === 'watchlist') await page.getByRole('button', { name: 'Full article', exact: true }).click();
+      expect(await page.locator('body').innerText()).not.toMatch(/NaN|undefined|Infinity|\[object|\bnull\b/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), tab).toBeLessThanOrEqual(0);
+      const axe = await new AxeBuilder({ page }).analyze();
+      expect(
+        axe.violations.filter((v) => /serious|critical/.test(v.impact ?? '')).map((v) => v.id + v.nodes[0]!.target),
+        tab + width,
+      ).toEqual([]);
+      await page.screenshot({ path: info.outputPath(`${tab}-${width}.png`), fullPage: true });
+    }
+  }
+  await page.goto('/#s-XAAA');
+  await stock.getByRole('button', { name: /Remove rating by Invented Bank/ }).click();
+  await expect(stock.locator('.rated')).toHaveCount(1);
+  expect(bad).toEqual([]);
+});

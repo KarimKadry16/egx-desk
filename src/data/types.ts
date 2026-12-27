@@ -1,3 +1,5 @@
+import type { PriceEvent } from '../calc/prices';
+
 // The shape of the data file. The public site uses demo/data.json.
 // Dates are written as "24 Dec 2026", "24 Dec 26" or "24 Dec".
 
@@ -22,6 +24,12 @@ export interface Stock {
   eps?: number;
   /** why there are no company figures. Then nothing that needs them is calculated. */
   missing?: string;
+  /** why there is no model value although there are company figures */
+  wait?: string;
+  /** figures from the company's reports, as shown on the page */
+  report?: { rows: ReportRow[]; newer: ReportRow[] };
+  /** confirmed splits, to compare older price targets with today's price */
+  splits?: PriceEvent[];
   /** typical value traded a day, EGP */
   turnover?: number | null;
   /** forecast earnings per share */
@@ -54,6 +62,18 @@ export interface Stock {
   s?: Point[];
   links?: Source[];
   risk: string;
+}
+
+/** One figure from a report. Without a value the reason says why. */
+export interface ReportRow {
+  name: string;
+  value: string | null;
+  /** the same figure in today's shares, after a split */
+  adjusted?: string;
+  reason: string;
+  period: string;
+  published: string;
+  source: Source;
 }
 
 /** Number of shares from a given day on */

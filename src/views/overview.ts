@@ -1,6 +1,7 @@
 import type { Context } from '../state';
 import { html } from '../ui/html';
 import { showsTradingView } from '../ui/tradingview';
+import { chartPlace } from './own';
 import { ring } from './ring';
 import { readChoice, sources } from './widgets';
 
@@ -113,7 +114,7 @@ export function overview(c: Context) {
         <p class="small dim" style="margin:8px 0 0">${data.META.indexLevels}</p>
       </section>
     </div>
-    ${showsTradingView(data) ? html`<div class="tv" data-tv="EGX30"></div>` : ''}
+    ${showsTradingView(data) ? chartPlace('EGX30') : ''}
     <section class="sec">
       <h2>Latest news</h2>
       ${data.NEWS.length ? '' : html`<p class="dim">${data.META.newsNote}</p>`}${data.NEWS.slice(0, 3).map(

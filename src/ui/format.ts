@@ -5,6 +5,10 @@ const MONTHS: Record<string, string> = {
 /** "24 Dec" becomes "24 December" */
 export const longDay = (d: string) => d.replace(/[A-Z][a-z]{2}/, (m) => MONTHS[m] ?? m);
 
+/** "2026-12-24" as "24 December 2026" */
+export const dayText = (d: string) =>
+  new Date(d + 'T00:00Z').toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+
 /** A number with n decimals. Missing figures become a dash. */
 export const f = (x: number | null | undefined, n = 2) =>
   x == null || !isFinite(x) ? '–' : x.toLocaleString('en-GB', { minimumFractionDigits: n, maximumFractionDigits: n });

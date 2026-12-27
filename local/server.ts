@@ -1,19 +1,46 @@
 // Serves the page and the owner's data on this computer only
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { extname, join, normalize, sep } from 'node:path';
+import { extname, join, relative, sep } from 'node:path';
 import { compose } from './compose.ts';
 import type { Eodhd } from './eodhd.ts';
 import { checkSplits, decide, loadPrices } from './load.ts';
+import { cairo } from './calendar.ts';
+import { figureId, seal, unusable } from './figures.ts';
 import { TICKER, type Store } from './store.ts';
 
 const TYPES: Record<string, string> = {
   ...{ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' },
   ...{ '.svg': 'image/svg+xml', '.woff2': 'font/woff2' },
 };
+/** Settings the page may save, and their kind */
+const SETTINGS: Record<string, 'text' | 'list' | 'object'> = {
+  ...{ read: 'text', asked: 'list', mine: 'object', hold: 'object', assume: 'object' },
+  ...{ type: 'object', plan: 'object', filter: 'object', ratings: 'object' },
+};
+const kind = (x: unknown) =>
+  typeof x === 'string' ? 'text' : Array.isArray(x) ? 'list' : x && typeof x === 'object' ? 'object' : '';
 type Options = { store: Store; api: Eodhd; pages: string; now?: () => Date };
 
+/** All files of the page, read once: a later build cannot change a running dashboard */
+function readPages(dir: string) {
+  const files = new Map<string, Buffer>();
+  if (!existsSync(dir)) return files;
+  for (const f of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    const path = join(f.parentPath, f.name);
+    if (f.isFile()) files.set('/' + relative(dir, path).split(sep).join('/'), readFileSync(path));
+  }
+  return files;
+}
+
 export function localServer({ store, api, pages, now = () => new Date() }: Options) {
+  const files = readPages(pages);
+  const version =
+    files
+      .get('/index.html')
+      ?.toString()
+      .match(/name="version" content="([^"]*)"/)?.[1] ?? '';
   let busy = false;
 
   /** Answers a request that changes something. Returns the messages for the page. */
@@ -34,6 +61,26 @@ export function localServer({ store, api, pages, now = () => new Date() }: Optio
     return added.length ? [`${added.join(', ')} added. Load the prices next.`] : ['Watchlist saved.'];
   }
 
+  /** What the owner entered. Works also while prices are loading. */
+  function keep(path: string, body: any): boolean {
+    const { day, time } = cairo(now());
+    if (path === '/api/settings') {
+      const all = Object.entries(body?.changes ?? {});
+      if (!all.length || !all.every(([k, x]) => Object.hasOwn(SETTINGS, k) && kind(x) === SETTINGS[k])) return false;
+      store.changeSettings(body.changes, day, body.replace === true ? time.replace(':', '') : '');
+      return true;
+    }
+    const { t, id, answer } = body ?? {};
+    const all = store.figures();
+    const file = typeof t === 'string' && Object.hasOwn(all, t) ? all[t] : undefined;
+    const figure = file?.figures.find((f) => figureId(f) === id);
+    // The figure must still be the one the owner saw
+    if (!file || !figure || unusable(file, figure) || seal(file, figure) !== body.seal) return false;
+    if (!['correct', 'wrong', 'unsure'].includes(answer)) return false;
+    store.saveCheck(t, id, { answer, seal: body.seal, at: day }, day);
+    return true;
+  }
+
   async function answer(req: IncomingMessage, res: ServerResponse) {
     const port = (server.address() as { port: number }).port;
     const send = (code: number, body: string | Buffer, type = 'application/json') => {
@@ -47,12 +94,21 @@ export function localServer({ store, api, pages, now = () => new Date() }: Optio
     // Other websites in the same browser must neither read nor change anything
     if (!hosts.includes(req.headers.host ?? '')) return send(403, '{}');
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
-    if (path === '/api/page' && req.method === 'GET') return send(200, JSON.stringify(compose(store, api, now())));
-    if (['/api/load', '/api/splits', '/api/decide', '/api/watchlist'].includes(path)) {
+    if (path === '/api/page' && req.method === 'GET')
+      return send(200, JSON.stringify({ version, ...compose(store, api, now()) }));
+    if (['/api/load', '/api/splits', '/api/decide', '/api/watchlist', '/api/settings', '/api/check'].includes(path)) {
       const own = hosts.some((h) => req.headers.origin === 'http://' + h);
       if (req.method !== 'POST' || !own || req.headers['content-type'] !== 'application/json') return send(403, '{}');
+      // A page that was still open when a newer version was started
+      const other = req.headers['x-egx-version'];
+      if (other !== undefined && other !== version)
+        return send(409, JSON.stringify({ messages: ['EGX Desk was updated. Please reload this page.'] }));
       let text = '';
       for await (const part of req) if ((text += part).length > 1e5) return send(413, '{}');
+      if (path === '/api/settings' || path === '/api/check') {
+        const ok = keep(path, JSON.parse(text || '{}'));
+        return send(ok ? 200 : 400, JSON.stringify({ messages: [ok ? 'Saved.' : 'Not saved.'] }));
+      }
       if (busy) return send(200, JSON.stringify({ messages: ['Still working on the last step.'] }));
       busy = true;
       try {
@@ -62,13 +118,16 @@ export function localServer({ store, api, pages, now = () => new Date() }: Optio
       }
     }
     if (req.method !== 'GET') return send(405, '{}');
-    const file = normalize(join(pages, path === '/' ? 'index.html' : decodeURIComponent(path)));
-    if (!file.startsWith(normalize(pages) + sep)) return send(404, '{}');
-    try {
-      return send(200, await readFile(file), TYPES[extname(file)] ?? 'application/octet-stream');
-    } catch {
-      return send(404, '{}');
-    }
+    const picture = path.match(/^\/api\/picture\/([A-Z0-9]{2,8})\/([\w-]+\.png)$/);
+    if (picture)
+      try {
+        return send(200, await readFile(store.picture(picture[1]!, picture[2]!)), 'image/png');
+      } catch {
+        return send(404, '{}');
+      }
+    const file = path === '/' ? '/index.html' : path;
+    const content = files.get(file);
+    return content ? send(200, content, TYPES[extname(file)] ?? 'application/octet-stream') : send(404, '{}');
   }
 
   const server = createServer((req, res) => {

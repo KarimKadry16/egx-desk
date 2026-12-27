@@ -6,12 +6,15 @@ import { f, pc } from '../ui/format';
 import { html } from '../ui/html';
 import { showsTradingView } from '../ui/tradingview';
 import { levelBox } from './levels';
+import { chartPlace, priceLabel, ratingPanel, reportPanel } from './own';
 import { kindOf, kindText, sources } from './widgets';
 
 export function stock(c: Context, t: string, inList = false) {
   const { data, state } = c;
   const s = state.get(t)!;
   const m = value(s, state.assume);
+  /** a loaded closing price, not one entered by hand */
+  const own = !data.META.demo && !!data.STOCKS[t];
   const v = m.v;
   const gap = v ? (s.p / v - 1) * 100 : 0;
   const pe = priceEarnings(s);
@@ -41,11 +44,12 @@ export function stock(c: Context, t: string, inList = false) {
       </div>
     </div>
     <p style="font-size:18px">
-      ${v ? `The price is ${Math.abs(gap) < 3 ? 'close to' : f(Math.abs(gap), 0) + '% ' + (gap > 0 ? 'above' : 'below')} the model value of EGP ${f(v)}.` : s.missing ? `No model value. ${s.missing}` : 'No model value, because owner earnings are missing or negative.'}
+      ${v ? `The price is ${Math.abs(gap) < 3 ? 'close to' : f(Math.abs(gap), 0) + '% ' + (gap > 0 ? 'above' : 'below')} the model value of EGP ${f(v)}.` : (s.missing ?? s.wait) ? `No model value. ${s.missing ?? s.wait}` : 'No model value, because owner earnings are missing or negative.'}
       ${s.missing ? '' : `The dividend source is: ${s.src.toLowerCase()}.`}
     </p>
+    ${own ? priceLabel(s) : ''}
     <div class="facts num">
-      <div><span>Price, ${s.d}</span><b>${f(s.p)}</b></div>
+      <div><span>${own ? 'Closing price' : `Price, ${s.d}`}</span><b>${f(s.p)}</b></div>
       <div><span>Model value</span><b style="color:var(--gold)">${f(v)}</b></div>
       <div>
         <span>With ${state.assume.mos}% safety margin</span><b>${f(v ? v * (1 - state.assume.mos / 100) : null)}</b>
@@ -53,7 +57,7 @@ export function stock(c: Context, t: string, inList = false) {
       <div><span>P/E</span><b>${f(pe, 1)}</b></div>
       <div><span>Dividend yield</span><b>${s.dps != null ? f((s.dps / s.p) * 100, 1) + '%' : '–'}</b></div>
     </div>
-    ${sigbox(c, t, s, v)} ${levelBox(c, t)}
+    ${sigbox(c, t, s, v)}${s.report ? reportPanel(s.report) : ''} ${levelBox(c, t)}
     ${
       s.s && (state.read !== '30' || !data.DAILY[t])
         ? html`<h3 style="margin-top:26px">Longer price history and model value</h3>
@@ -63,7 +67,7 @@ export function stock(c: Context, t: string, inList = false) {
               ${data.META.demo ? 'not adjusted for share issues' : 'adjusted only for confirmed splits'}.${data.META.tradingView ? html` <a href="https://www.tradingview.com/symbols/EGX-${t}/" target="_blank" rel="noopener">Open the live chart on TradingView</a>` : ''}
             </p>`
         : ''
-    }${showsTradingView(data) ? html`<div class="tv" data-tv="${t}"></div>` : ''}
+    }${showsTradingView(data) ? chartPlace(t) : ''}
     ${
       state.read === '30' || s.missing
         ? ''
@@ -106,14 +110,15 @@ export function stock(c: Context, t: string, inList = false) {
             <h3>Main risk</h3>
             <p>${s.risk}</p>`
     }
-    ${state.read === 'full' && !s.missing ? full(state, s, m) : ''}${s.links ? sources(s.links) : ''}
+    ${state.read === 'full' && !s.missing && !s.wait ? full(state, s, m) : ''}${s.links ? sources(s.links) : ''}
     <p class="small dim">
-      Information, not investment advice.${s.missing ? '' : ' Growth and return assumptions are samples.'}
+      Information, not investment advice.${s.missing || s.wait ? '' : ' Growth and return assumptions are samples.'}
     </p>
   </article>`;
 }
 
-function sigbox({ data, state }: Context, t: string, s: Stock, v: number | null) {
+function sigbox(c: Context, t: string, s: Stock, v: number | null) {
+  const { data, state } = c;
   const g = signal(s, v, state.assume),
     a = data.RATE[t];
   return html`<div class="two">
@@ -125,13 +130,15 @@ function sigbox({ data, state }: Context, t: string, s: Stock, v: number | null)
     <section class="panel">
       <h3 style="margin-top:0">Published analyst rating</h3>
       ${
-        a
-          ? html`<p style="font-size:20px;font-weight:700;margin:0 0 6px">${a[0]}</p>
-              <p class="small dim" style="margin:0">
-                ${a[2]} analysts, read for ${a[3]}. Average target EGP ${f(a[1])}, ${pc((a[1] / s.p - 1) * 100)} against
-                the price shown.
-              </p>`
-          : html`<p class="dim" style="margin:0">No rating found.</p>`
+        !data.META.demo
+          ? ratingPanel(c, t, s)
+          : a
+            ? html`<p style="font-size:20px;font-weight:700;margin:0 0 6px">${a[0]}</p>
+                <p class="small dim" style="margin:0">
+                  ${a[2]} analysts, read for ${a[3]}. Average target EGP ${f(a[1])}, ${pc((a[1] / s.p - 1) * 100)}
+                  against the price shown.
+                </p>`
+            : html`<p class="dim" style="margin:0">No rating found.</p>`
       }
     </section>
   </div>`;

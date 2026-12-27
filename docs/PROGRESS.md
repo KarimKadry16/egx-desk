@@ -1,17 +1,17 @@
 # Progress
 
-| Package                              | Status                                                 |
-| ------------------------------------ | ------------------------------------------------------ |
-| 0 Project setup                      | Done                                                   |
-| 1 Demo online                        | Done                                                   |
-| 2 Clean code with the same behaviour | Done                                                   |
-| 3 Data source                        | Local mode with prices in review; company figures open |
-| 4 Daily update                       | Open                                                   |
-| 5 News and analyst agent             | Open                                                   |
-| 6 Charts and levels                  | Open                                                   |
-| 7 Watchlist and analysis on demand   | Open                                                   |
-| 8 Whole market, groups and planner   | Open                                                   |
-| 9 Quality and launch                 | Basic checks started in package 0                      |
+| Package                              | Status                                                       |
+| ------------------------------------ | ------------------------------------------------------------ |
+| 0 Project setup                      | Done                                                         |
+| 1 Demo online                        | Done                                                         |
+| 2 Clean code with the same behaviour | Done                                                         |
+| 3 Data source                        | Local mode with prices done; first company figures in review |
+| 4 Daily update                       | Open                                                         |
+| 5 News and analyst agent             | Open                                                         |
+| 6 Charts and levels                  | Open                                                         |
+| 7 Watchlist and analysis on demand   | Open                                                         |
+| 8 Whole market, groups and planner   | Open                                                         |
+| 9 Quality and launch                 | Basic checks started in package 0                            |
 
 ## Package 0
 
@@ -48,6 +48,18 @@
 - Test of the free plan: 242 trading days for every company, equal to independent prices wherever these were available.
 - Open: how soon after the close new prices arrive, and the first check for splits of all companies.
 
+## Package 3, second part: settings file and company figures
+
+- Holdings, purchase prices, limits, planner, filters, own figures and ratings are saved in `private/local/settings.json`. Settings from the browser are taken over once. If another browser has different ones, the page asks. `private/local/backup/` keeps one copy a day, 30 in all.
+- The tab "Check figures" (local mode only) shows each figure beside a picture of its place in the company's report. Only figures the owner marks as correct are used. An answer counts only for exactly the figure that was shown.
+- Every figure has its document, page, period, date and currency. A figure found only in the press is shown as missing.
+- The calculations use the last full year. Newer results are shown beside it for information.
+- Earnings per share are taken from the report. Return on equity is earnings per share divided by equity per share, as in the mockup.
+- Confirmed splits adjust the number of shares, profit, equity and dividend per share. Any other change of the number of shares above 5% stops the valuation.
+- No model value is shown before the owner has approved the growth rate of a company.
+- Published analyst ratings can be entered by hand with source, date and link. After three months they are marked as old. Nothing is estimated.
+- Open: the figures of the other companies, their growth rates and main risks.
+
 ## Decisions of the owner, 27 December 2026
 
 These replace earlier plans, such as a private website with a login.
@@ -59,6 +71,8 @@ These replace earlier plans, such as a private website with a login.
 - **Number of shares:** after a change of more than 5% the valuation stops until the company figures include it.
 - **Little trading:** a warning below EGP 5 million a day (typical value over 20 trading days), a stronger one below EGP 1 million.
 - **Company figures** (profit, cash flow, debt, dividends) come from the companies' own public reports with source and date. The owner checks them before they are used. Missing figures are shown as missing.
+- **Basis:** the last full year. Newer results are shown beside it.
+- **Press reports** are never the source of a company figure.
 - **Charts:** free TradingView widget. Data is never read out of it, and its name and link stay visible.
 - **Links from outside data** may only open https addresses.
 
@@ -69,6 +83,6 @@ Each of these gets its own plan first.
 - **"Hidden gems":** a filter in the style of Buffett, run by hand in Claude Code within the existing subscription. A source for every claim, missing data shown as missing, no buy or sell orders, and a history of the results.
 - **"Handbook"**, a new tab in the public demo and in local mode, after the local version and the company figures:
   - A list of contents on the left and one card per topic, with a short introduction, numbered steps, a short video and a "Remember" box. It must also work well on a phone.
-  - Chapters: EGX Desk in 2 minutes; reading the overview; analysing a stock; support and resistance; watchlist; growth or income; finding stocks; portfolio planner; summary table and scores; entering holdings; loading real prices; warnings and missing figures; questions and word list.
+  - Chapters: EGX Desk in 2 minutes; reading the overview; analysing a stock; support and resistance; watchlist; growth or income; finding stocks; portfolio planner; summary table and scores; entering holdings; loading real prices (also why the page shows two prices: the closing price used for all calculations, and TradingView's delayed price only for viewing; the official Egyptian close is an average price and can differ from the last trade in a broker app, especially for shares that trade little); warnings and missing figures; questions and word list.
   - Videos of 20 to 40 seconds, silent, with captions, recorded automatically with Playwright and only with the invented demo data. Small files that load only on click and play in Safari and Chrome. One command records them all again.
   - Simple English for beginners. Every financial term is explained, with what each figure cannot tell. No advice to buy or sell. Everything free.

@@ -68,6 +68,13 @@ export function watchlistTerms(text) {
   return new Set(found);
 }
 
+/** Holdings and figures from the files of local mode */
+export function localEntries(settings, figuresFile) {
+  const pairs = Object.values(settings?.hold ?? {}).filter((x) => x?.[0] > 0 && x?.[1] > 0);
+  const printed = Object.values(figuresFile ?? {}).flatMap((c) => c.figures.map((f) => f.printed));
+  return { holdings: pairs.map((x) => x.slice(0, 2).join(',')), figures: figures(printed.join(' ; ')) };
+}
+
 /** Rare closing prices from the local files: three in one file mean that real prices were copied */
 export const localPrices = (files) =>
   new Set(

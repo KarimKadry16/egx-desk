@@ -1,5 +1,6 @@
 // What happens when the visitor clicks, types or moves a slider
 import { planFill, planList } from './calc/planner';
+import { addRating, readRating } from './calc/ratings';
 import type { Stock } from './data/types';
 import type { PlanSettings, Side } from './settings';
 import type { Context, ReadLength } from './state';
@@ -92,6 +93,10 @@ export function listen({ data, state }: Context, render: Render) {
     } else if (d.an) {
       ask([d.an]);
       location.hash = 's-' + d.an;
+    } else if (d.unrate) {
+      state.ratings[d.unrate] = (state.ratings[d.unrate] ?? []).filter((_, i) => i !== +d.i!);
+      state.save('ratings');
+      render(true);
     } else if (d.close) {
       state.asked = state.asked.filter((t) => t !== d.close);
       state.save('asked');
@@ -146,6 +151,17 @@ export function listen({ data, state }: Context, render: Render) {
       state.mine[t] = stockFromForm(t, (k) => (form.elements.namedItem(k) as HTMLInputElement).value);
       state.save('mine');
       render(true);
+    } else if (form.matches('.rate')) {
+      const t = form.dataset.t!;
+      const today = new Date().toLocaleDateString('sv');
+      const r = readRating((k) => (form.elements.namedItem(k) as HTMLInputElement).value, today);
+      const place = form.querySelector<HTMLElement>('[role=status]')!;
+      if (typeof r === 'string') place.textContent = r;
+      else {
+        state.ratings[t] = addRating(state.ratings[t] ?? [], r);
+        state.save('ratings');
+        render(true);
+      }
     }
   });
 

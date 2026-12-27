@@ -21,7 +21,7 @@ You need [Node.js](https://nodejs.org) 24 or newer.
 
 ## Local mode
 
-The dashboard with real closing prices runs only on your computer. Double-click `EGX Desk.command` (Mac) or `EGX Desk.cmd` (Windows), or run `npm start`. You need your own free key from [EODHD](https://eodhd.com) in the file `.env`; copy `.env.example` for that. Your key, watchlist and prices stay in `.env` and `private/`, which Git ignores. Check the provider's terms: a personal plan is for your own use only.
+The dashboard with real closing prices runs only on your computer. Double-click `EGX Desk.command` (Mac) or `EGX Desk.cmd` (Windows), or run `npm start`. You need your own free key from [EODHD](https://eodhd.com) in the file `.env`; copy `.env.example` for that. Your key, watchlist, holdings, prices and company figures stay in `.env` and `private/`, which Git ignores. Check the provider's terms: a personal plan is for your own use only.
 
 ## Where things are
 

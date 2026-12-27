@@ -1,11 +1,12 @@
 // Turns the stored files into the data of the page
-import { adjust, jumps, sharesChanged, turnover, type Row } from '../src/calc/prices.ts';
+import { adjust, jumps, turnover, type Row } from '../src/calc/prices.ts';
 import type { Data, Point } from '../src/data/types.ts';
 import { addDays, dueDay, fullLabel, label } from './calendar.ts';
 import type { Eodhd } from './eodhd.ts';
+import { companyFigures } from './figures.ts';
 import { splitsToCheck, waiting } from './load.ts';
 import { INDEX, LIMIT, type Store } from './store.ts';
-import type { Page, Question } from './types.ts';
+import type { CompanyCheck, Page, Question } from './types.ts';
 
 /** Trading days for support and resistance, and for the index chart */
 export const LEVEL_DAYS = 60;
@@ -24,6 +25,8 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
   const watch = store.watchlist();
   const names = store.symbols();
   const companies = store.companies();
+  const [allFigures, checks, cross] = [store.figures(), store.checks(), store.cross()];
+  const figures: CompanyCheck[] = [];
   const due = dueDay(now);
   const warnings: string[] = [];
   const questions: Question[] = [];
@@ -64,13 +67,16 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
       r: recent.map((r) => [label(r[0]), r[2], r[3], r[4]]),
       ...(stop ? { stop } : {}),
     };
-    const changed = sharesChanged(c.shares ?? []);
+    const own = companyFigures({
+      ...{ file: allFigures[t], checks: checks[t], events, counts: c.shares ?? [], stop, cross: cross[t]?.shares },
+    });
+    if (own.check) figures.push({ t, name, ...own.check });
     STOCKS[t] = {
       ...{ n: name, sec: 'EGX', p: today[4], g: 0, basis: '', src: '–', why: '', risk: '–' },
       d: fullLabel(today[0]) + (today[0] < last ? ', outdated' : ''),
-      missing: changed
-        ? `Not reliable yet: the number of shares changed by ${number(changed.change, 0)}% on ${fullLabel(changed.date)}${changed.reason ? ` (${changed.reason})` : ''}. The company figures must include this first.`
-        : NO_FIGURES,
+      ...own.stock,
+      ...(own.missing ? { missing: own.missing } : {}),
+      splits: events.filter((e) => e.status === 'adjust'),
       turnover: turnover(rows),
       ...(stop ? {} : { s: monthly(adjusted) }),
       links: [SOURCE],
@@ -97,9 +103,13 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
     warnings.push(`Prices for ${fullLabel(due)} are not loaded yet, or the exchange was closed on that day.`);
   if (end && last && end[0] !== last) warnings.push(`${INDEX}: the last value is from ${fullLabel(end[0])}.`);
 
+  const noFigures = Object.values(STOCKS).some((s) => !s.missing)
+    ? 'This page needs growth rates. They come after the company figures.'
+    : NO_FIGURES;
   const jobs = waiting(store, now);
   const noNames = !Object.keys(names).length;
   return {
+    ...{ settings: store.settings(), figures },
     data: {
       ...{ STOCKS, DAILY, ALL: [], YIELD2: {}, RATE: {}, DEFAULT: watch, ASKED: [], HOLD: {}, NEWS: [] },
       INDEX: shown.map((r) => [short(r[0]), r[4]]),
@@ -113,7 +123,7 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
         ...{ b: [], c: [], l: [SOURCE] },
       },
       META: {
-        ...{ demo: false, tradingView: true, noFigures: NO_FIGURES },
+        ...{ demo: false, tradingView: true, noFigures },
         source: 'Your watchlist',
         date: fullLabel(last || end?.[0] || now.toISOString().slice(0, 10)),
         ...{ day: last && label(last), firstDay },
