@@ -6,6 +6,7 @@ node_modules/
 .DS_Store
 dist/
 dist-local/
+dist-test/
 test-results/
 playwright-report/
 test-results-live/

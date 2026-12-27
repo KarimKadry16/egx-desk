@@ -1,0 +1,230 @@
+// Figures from the companies' own reports. Only figures the owner has marked as correct are used.
+import { sharesChanged, splitFactor, type PriceEvent } from '../src/calc/prices.ts';
+import type { ReportRow, SharesCount, Stock } from '../src/data/types.ts';
+import { fullLabel } from './calendar.ts';
+import type { Answer, Checks, CompanyCheck, CompanyFigures, Figure, FigureKey } from './types.ts';
+
+/** What each figure is called and what it means, in simple words */
+const NAMES: Record<FigureKey, [name: string, meaning: string]> = {
+  profit: ['Profit', 'What was left for the owners of the company after all costs and taxes.'],
+  profitBefore: ['Profit, one year earlier', 'The same figure for the same period one year earlier.'],
+  eps: ['Earnings per share', 'The part of the profit that belongs to one share, as the company reports it.'],
+  epsBefore: ['Earnings per share, one year earlier', 'The same figure for the same period one year earlier.'],
+  equity: ['Equity', 'What belongs to the owners: everything the company has minus everything it owes.'],
+  shares: ['Number of shares', 'How many shares the company has issued.'],
+  dps: ['Dividend per share', 'Cash paid to the owner of one share.'],
+  revenue: ['Revenue', 'What the company sold in the period, before any costs.'],
+  cash: ['Cash from operations', 'Cash that the daily business brought in.'],
+  invest: ['Investments', 'Cash spent on machines, buildings and software. Enter it without a minus sign.'],
+  debt: ['Debt', 'Loans and other borrowed money.'],
+  liquid: ['Cash and bank deposits', 'Money the company can use at once.'],
+};
+const UNITS: Record<number, string> = { 1: '', 1000: 'thousand', 1e6: 'million' };
+const DAY = /^\d{4}-\d\d-\d\d$/;
+
+export const figureId = (f: Figure) => (f.newer ? 'new-' : '') + f.key;
+/** An answer counts only for exactly what the owner saw */
+export const seal = (c: CompanyFigures, f: Figure) =>
+  [f.printed, f.unit, f.currency ?? '', f.day, f.page, c.reports[f.report]?.url].join('|');
+const amount = (f: Figure) => +f.printed.replace(/,/g, '') * f.unit;
+
+/** Why a figure must not be used, whatever the owner answered */
+export function unusable(c: CompanyFigures, f: Figure): string {
+  const r = c.reports[f.report];
+  if (!r) return 'No source is given.';
+  if (r.kind === 'press') return 'Only found in a press report, so it is not used.';
+  if (!['statement', 'decision'].includes(r.kind)) return 'The source is not an official document.';
+  if (!/^https:\/\//.test(r.url) || !DAY.test(r.published) || !DAY.test(f.day) || !(f.page > 0))
+    return 'Source, page or date is missing.';
+  if (!/^-?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(f.printed) || !(f.unit in UNITS) || !(f.key in NAMES))
+    return 'The figure cannot be read.';
+  if (f.key !== 'shares' && !f.currency) return 'The currency is missing.';
+  return '';
+}
+
+const big = (x: number) => {
+  const [n, word] = Math.abs(x) >= 1e9 ? [x / 1e9, ' billion'] : Math.abs(x) >= 1e6 ? [x / 1e6, ' million'] : [x, ''];
+  return n.toLocaleString('en-GB', { maximumFractionDigits: word ? 3 : 2 }) + word;
+};
+const show = (f: Figure) => `${f.currency ? f.currency + ' ' : ''}${big(amount(f))}`;
+const off = (a: number, b: number) => Math.abs(a / b - 1);
+const pct = (x: number) => (x * 100).toFixed(1) + '%';
+
+type Input = {
+  file?: CompanyFigures;
+  checks?: Checks[string];
+  events: PriceEvent[];
+  counts: SharesCount[];
+  /** why prices and figures cannot be compared at the moment */
+  stop?: string;
+  /** number of shares from another place, only to compare */
+  cross?: number;
+};
+type Result = {
+  /** figures per share, adjusted for splits, so that they fit today's price */
+  stock: Partial<Stock>;
+  /** why nothing is calculated */
+  missing: string;
+  check?: Omit<CompanyCheck, 't' | 'name'>;
+};
+
+export function companyFigures({ file, checks = {}, events, counts, stop, cross }: Input): Result {
+  const answer = (f: Figure): Answer | undefined => {
+    const a = checks[figureId(f)];
+    return file && a?.seal === seal(file, f) ? a.answer : undefined;
+  };
+  const list = file?.figures ?? [];
+  const usable = (f: Figure) => !unusable(file!, f) && answer(f) === 'correct';
+  const find = (key: FigureKey, newer = false) => list.find((f) => f.key === key && !!f.newer === newer);
+  const good = (key: FigureKey, newer = false) => {
+    const f = find(key, newer);
+    return f && usable(f) ? f : undefined;
+  };
+  const num = (key: FigureKey) => {
+    const f = good(key);
+    return f && amount(f);
+  };
+  /** Shares after a split, for a figure from before it */
+  const factor = (f: Figure) => splitFactor(f.day, events);
+
+  // A real split is taken into account; any other change above 5% stops the valuation
+  const base = good('shares');
+  const later = good('shares', true);
+  const all = [...counts, ...(later ? [{ date: later.day, shares: amount(later) }] : [])].sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
+  const changed = sharesChanged(all, base && { date: base.day, shares: amount(base) }, events);
+
+  const shares = base && amount(base) * factor(base);
+  const epsFigure = good('eps');
+  const profit = num('profit');
+  const equity = num('equity');
+  const before = num('profitBefore');
+  const paid = good('dps');
+  const per = (x?: number) => (x != null && shares ? x / shares : undefined);
+  // The company's own figure comes first. If it exists but is not confirmed, nothing replaces it.
+  const eps = epsFigure ? amount(epsFigure) / factor(epsFigure) : find('eps') ? undefined : per(profit);
+  const dps = paid && amount(paid) / factor(paid);
+  const bv = per(equity);
+  const [cash, invest, debt] = [num('cash'), num('invest'), num('debt')];
+  const ocf = per(cash);
+  const fcf = cash != null && invest != null ? per(cash - invest) : undefined;
+  const foreign = list.find((f) => usable(f) && f.currency && f.currency !== 'EGP');
+
+  const missing = changed
+    ? `Not reliable yet: the number of shares changed by ${changed.change.toFixed(0)}% on ${fullLabel(changed.date)}${changed.reason ? ` (${changed.reason})` : ''}. The company figures must include this first.`
+    : !list.length
+      ? 'No checked company figures yet. They will come from the companies’ own reports.'
+      : foreign
+        ? `The company reports in ${foreign.currency}. An exchange rate with a source is needed first.`
+        : eps == null && bv == null && dps == null
+          ? 'The company figures wait for your check on the page “Check figures”.'
+          : stop
+            ? `${stop} Until then the figures per share may not fit the price.`
+            : '';
+
+  const source = (): Pick<Stock, 'src' | 'why'> => {
+    const facts = (x?: number) => (dps && x && x > 0 ? `${((dps / x) * 100).toFixed(0)}%` : '');
+    if (dps == null) return { src: 'Not known yet', why: 'No confirmed dividend.' };
+    if (dps === 0) return { src: 'No dividend', why: 'The company paid no dividend.' };
+    if (file!.bank)
+      return eps == null
+        ? { src: 'Not known yet', why: 'The earnings are not confirmed.' }
+        : dps <= eps
+          ? { src: 'Operational', why: `The dividend is ${facts(eps)} of the earnings per share of the year.` }
+          : { src: 'Reserves', why: 'The dividend is higher than the earnings of the year.' };
+    if (fcf != null && fcf >= dps) return { src: 'Operational', why: 'Free cash flow covers the dividend.' };
+    if (ocf != null && ocf >= dps)
+      return {
+        src: 'Operational, but not covered after investment',
+        why: 'Cash from operations covers the dividend, but not together with the investments.',
+      };
+    if (ocf == null) return { src: 'Not known yet', why: 'The cash flow is not confirmed.' };
+    return {
+      src: 'Not covered by cash flow',
+      why: 'Asset sales, debt or reserves may have filled the gap. The reports show which.',
+    };
+  };
+
+  const rows = (newer: boolean): ReportRow[] =>
+    list
+      .filter((f) => !!f.newer === newer)
+      .map((f) => {
+        const r = file!.reports[f.report];
+        const k = splitFactor(f.day, events);
+        const perShare = ['eps', 'epsBefore', 'dps'].includes(f.key);
+        const reason = unusable(file!, f) || (usable(f) ? '' : answer(f) ? 'Not confirmed by you' : 'Not checked yet');
+        return {
+          name: NAMES[f.key]?.[0] ?? f.key,
+          value: reason ? null : show(f),
+          ...(!reason && k !== 1 && (perShare || f.key === 'shares')
+            ? {
+                adjusted: `${f.currency ? f.currency + ' ' : ''}${big(perShare ? amount(f) / k : amount(f) * k)}`,
+              }
+            : {}),
+          ...{ reason, period: f.period, published: DAY.test(r?.published ?? '') ? fullLabel(r!.published) : '–' },
+          source: [`${r?.title ?? 'No source'}, page ${f.page}`, r?.url ?? ''],
+        };
+      });
+
+  const warnings: string[] = [];
+  const raw = (key: FigureKey, newer = false) => {
+    const f = find(key, newer);
+    return f && !unusable(file!, f) ? amount(f) : undefined;
+  };
+  for (const newer of [false, true]) {
+    const [p, n, e] = [raw('profit', newer), raw('shares', newer), raw('eps', newer)];
+    const when = newer ? 'Newer results: ' : '';
+    if (p && n && e && off(p / n, e) > 0.02)
+      warnings.push(
+        `${when}Profit divided by shares gives ${(p / n).toFixed(2)}, but the report says ${e}. That is a difference of ${pct(off(p / n, e))}. A common reason: part of the profit goes to employees. The program uses the figure from the report.`,
+      );
+    const b = raw('profitBefore', newer);
+    if (p && b && off(p, b) > 1)
+      warnings.push(
+        `${when}Profit more than doubled or turned into a loss. Please check the unit (thousand, million).`,
+      );
+    const s = find('shares', newer);
+    if (s && n && cross && off(n * splitFactor(s.day, events), cross) > 0.05)
+      warnings.push(
+        `${when}The report says ${big(n * splitFactor(s.day, events))} shares, your broker app gives ${big(cross)}. That is more than 5% apart.`,
+      );
+  }
+  if (raw('dps')! > raw('eps')!) warnings.push('The dividend is higher than the earnings per share.');
+  if (raw('equity')! <= 0) warnings.push('The equity is not positive.');
+
+  const stock: Partial<Stock> = file ? { report: { rows: rows(false), newer: rows(true) } } : {};
+  if (!missing)
+    Object.assign(stock, {
+      ...{ eps, dps, bv, ...source() },
+      // Same definition as in the mockup: earnings per share divided by equity per share
+      roe: eps != null && bv! > 0 ? (eps / bv!) * 100 : undefined,
+      grow: profit != null && before! > 0 ? (profit / before! - 1) * 100 : undefined,
+      ...(file!.bank ? { bank: 1 } : { ocf, fcf, de: debt != null && equity! > 0 ? debt / equity! : undefined }),
+      risk: 'Not assessed yet. It follows together with the growth rate.',
+      wait: 'The growth rate for this company is not approved yet.',
+    });
+  if (!file) return { stock, missing };
+  return {
+    ...{ stock, missing },
+    check: {
+      warnings,
+      items: list.map((f) => {
+        const r = file.reports[f.report];
+        return {
+          ...{ id: figureId(f), seal: seal(file, f), newer: !!f.newer, printed: f.printed },
+          name: NAMES[f.key]?.[0] ?? f.key,
+          meaning: NAMES[f.key]?.[1] ?? '',
+          unit: [UNITS[f.unit], f.currency ?? (f.key === 'shares' ? 'shares' : '')].filter(Boolean).join(' '),
+          means: show(f),
+          ...{ period: f.period, page: f.page, note: f.note ?? '', problem: unusable(file, f) },
+          report: r?.title ?? 'No source',
+          url: r ? `${r.url}#page=${f.page}` : '',
+          ...{ published: DAY.test(r?.published ?? '') ? fullLabel(r!.published) : '–', reportNote: r?.note ?? '' },
+          picture: f.picture ?? '',
+          answer: answer(f) ?? '',
+        };
+      }),
+    },
+  };
+}

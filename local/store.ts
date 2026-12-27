@@ -1,8 +1,9 @@
 // All files of one user. They are in private/, which Git ignores.
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
-import type { CompanyFile, PriceFile, RequestEntry } from './types.ts';
+import type { Settings } from '../src/state.ts';
+import type { Checks, CompanyFigures, CompanyFile, PriceFile, RequestEntry } from './types.ts';
 
 export const TICKER = /^[A-Z0-9]{2,8}$/;
 export const INDEX = 'EGX30';
@@ -27,7 +28,9 @@ export class Store {
     try {
       return JSON.parse(readFileSync(path, 'utf8'));
     } catch {
-      throw new Error(`The file private/local/${name} is damaged. Nothing was changed.`);
+      throw new Error(
+        `The file private/local/${name} is damaged. Nothing was changed. Earlier copies of your settings are in private/local/backup.`,
+      );
     }
   }
   /** First writes a second file, so that a crash cannot leave half a file */
@@ -73,6 +76,40 @@ export class Store {
     change((all[t] ??= {}));
     this.write('companies.json', all);
   }
+
+  /** One copy a day of what the owner entered, from before the first change of that day. 30 are kept. */
+  private backup(name: string, day: string, extra = '') {
+    const path = this.path(name + '.json');
+    if (!existsSync(path)) return;
+    const dir = this.path('backup');
+    mkdirSync(dir, { recursive: true });
+    const copy = join(dir, `${name}-${day}${extra}.json`);
+    if (existsSync(copy)) return;
+    this.replace(copy, readFileSync(path, 'utf8'));
+    const daily = readdirSync(dir).filter((f) => f.startsWith(name + '-') && /^[a-z]+-\d{4}-\d\d-\d\d\.json$/.test(f));
+    for (const f of daily.sort().slice(0, -30)) rmSync(join(dir, f));
+  }
+
+  settings = () => this.read<Partial<Settings> | null>('settings.json', null);
+  /** `time`: set when another browser replaces the settings, which needs its own copy */
+  changeSettings(changes: Partial<Settings>, day: string, time = '') {
+    const all = { ...this.settings(), ...changes };
+    this.backup('settings', day);
+    if (time) this.backup('settings', day, '-' + time);
+    this.write('settings.json', all);
+  }
+
+  figures = () => this.read<Record<string, CompanyFigures>>('figures.json', {});
+  /** numbers of shares from another place. Only for comparing, never used as a figure. */
+  cross = () => this.read<Record<string, { shares: number }>>('cross.json', {});
+  checks = () => this.read<Checks>('checks.json', {});
+  saveCheck(t: string, id: string, check: Checks[string][string], day: string) {
+    const all = this.checks();
+    (all[t] ??= {})[id] = check;
+    this.backup('checks', day);
+    this.write('checks.json', all);
+  }
+  picture = (t: string, name: string) => this.path(join('pictures', t, name));
 
   /** ticker: name, from the provider's list of the exchange */
   symbols = () => this.read<Record<string, string>>('symbols.json', {});

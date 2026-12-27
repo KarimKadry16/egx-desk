@@ -16,5 +16,5 @@ w.store.changeCompany('XAAA', (c) => {
     { date: '2026-06-01', shares: 200, reason: 'merger' },
   ];
 });
-const pages = fileURLToPath(new URL('../../dist-local', import.meta.url));
+const pages = fileURLToPath(new URL('../../dist-test', import.meta.url));
 localServer({ store: w.store, api: w.api, pages, now: () => w.clock.now }).listen(+process.argv[2]!, '127.0.0.1');

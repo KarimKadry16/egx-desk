@@ -4,6 +4,26 @@ import { expect, test } from '@playwright/test';
 const TABS = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary'];
 
 // One story from the first start on, because every step changes the stored files
+test('page and program that do not fit together give a clear message', async ({ page }) => {
+  await page.route(/tradingview/, (r) => r.abort());
+  const answers = [
+    '{"data":{},"status":{}}', // the version of 27 December 2026, without a version number
+    '{"version":"older","data":{},"status":{},"figures":[],"settings":null}',
+    'not readable',
+  ];
+  let posts = 0;
+  page.on('request', (r) => (posts += +(r.method() === 'POST')));
+  await page.addInitScript(() => localStorage.setItem('egx.hold', '{"XAAA":[1,2]}'));
+  for (const body of answers) {
+    await page.route('**/api/page', (r) => r.fulfill({ contentType: 'application/json', body }));
+    await page.goto('/');
+    await page.reload();
+    await expect(page.locator('main h1')).toHaveText('Please restart EGX Desk');
+    await page.unroute('**/api/page');
+  }
+  expect(posts).toBe(0); // nothing is sent to a program that does not fit
+});
+
 test('load prices, decide about a split, change the watchlist', async ({ page }, info) => {
   const bad: string[] = [];
   page.on('console', (m) => m.type() === 'error' && bad.push(m.text()));

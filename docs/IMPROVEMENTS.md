@@ -29,11 +29,18 @@
 | 3 | Medium | With more than 24 trading days the dates below the price chart would have overlapped | Screenshots |
 | 3 | Medium | The privacy guard did not know the locally stored prices, and the publishing check did not know local mode | `guard.test.ts`, `publish.test.ts` |
 | 3 | Low | Texts such as "sample holdings" are replaced in local mode, and its page allows the TradingView chart | `local.spec.ts` |
+| 3 | High | Safari can delete holdings, purchase prices and settings saved in the browser. Local mode keeps them in a file with daily copies | `figures.test.ts`, `figures.spec.ts` |
+| 3 | High | Figures from before a split would not have fitted today's price, and the split would have stopped the valuation | `figures.test.ts` |
+| 3 | Medium | The privacy guard did not know the holdings and report figures of local mode | `guard.test.ts` |
+| 3 | Medium | Wide tables opened later, and pictures of reports, could not be scrolled with the keyboard | `figures.spec.ts` |
+| 3 | High | A test build replaced the page of the running dashboard, which then stayed empty. Found by the owner. Tests have their own folder and ports, the running program keeps its page in memory, and a page that does not fit says "Please restart EGX Desk" | `local.test.ts`, `local.spec.ts` |
 
 ## Open
 
-| Level now | Finding                                                                                                                            | Planned                    |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Low       | Public holidays are not known to the program. After a holiday it says that prices "are not loaded yet, or the exchange was closed" | Package 4                  |
-| Low       | A small bonus issue of less than 20% is only found by the button "Check for splits", offered every 30 days                         | Package 3, company figures |
-| Low       | The start file for Windows is not yet tried by double-click. The program itself is tested on Windows on GitHub                     | With the setup guide       |
+| Level now | Finding                                                                                                                            | Planned                              |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Low       | Public holidays are not known to the program. After a holiday it says that prices "are not loaded yet, or the exchange was closed" | Package 4                            |
+| Low       | A small bonus issue of less than 20% is only found by the button "Check for splits", offered every 30 days                         | Package 3, company figures           |
+| Low       | The start file for Windows is not yet tried by double-click. The program itself is tested on Windows on GitHub                     | With the setup guide                 |
+| Low       | On a phone the marked place in a report picture must be scrolled into sight                                                        | With the phone version               |
+| Low       | The pictures of the reports are made with a Mac program outside the repository                                                     | With the exchange of company figures |

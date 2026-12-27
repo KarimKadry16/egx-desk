@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { figures, findProblems, localPrices, privateTerms, watchlistTerms } from '../../scripts/guard-rules.mjs';
+import {
+  figures,
+  findProblems,
+  localEntries,
+  localPrices,
+  privateTerms,
+  watchlistTerms,
+} from '../../scripts/guard-rules.mjs';
 
 // An invented stand-in for the private files
 const letters = 'ABCDEFGHIJKLMNOPQRSTUVWX'.split('');
@@ -35,6 +42,18 @@ describe('privacy guard', () => {
   });
   it.each(['private/index.html', '.env', '.env.local', 'node_modules/a.js'])('blocks the file %s', (file) => {
     expect(find('', file)).toHaveLength(1);
+  });
+  it('finds holdings and report figures from local mode', () => {
+    const own = localEntries(
+      { hold: { XAAA: [120, 33.5], XBBB: [0, 0] } },
+      { XAAA: { figures: [{ printed: '7,654,321' }, { printed: '4.96' }] } },
+    );
+    expect(own.holdings).toEqual(['120,33.5']);
+    const all = { ...terms, holdings: own.holdings, figures: own.figures };
+    expect(findProblems('a', 'hold: [120, 33.5]', all, '')).toHaveLength(1);
+    expect(findProblems('a', 'profit 7,654,321 or 7654321', all, '')).toHaveLength(1);
+    expect(findProblems('a', 'version 4.96', all, '')).toEqual([]);
+    expect(localEntries(null, null).holdings).toEqual([]);
   });
   it('allows the example settings file', () => {
     expect(find('', '.env.example')).toEqual([]);

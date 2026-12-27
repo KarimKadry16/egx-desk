@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -24,12 +27,22 @@ const OWN: [string, string][] = [
     "default-src 'self'; script-src 'self' https://s3.tradingview.com; frame-src https://*.tradingview.com https://*.tradingview-widget.com;",
   ],
 ];
+/** Changes with every change of the program, so that page and program can compare it */
+function programVersion() {
+  const root = fileURLToPath(new URL('.', import.meta.url));
+  const hash = createHash('sha256').update(readFileSync(join(root, 'index.html')));
+  for (const folder of ['local', 'src']) {
+    const files = readdirSync(join(root, folder), { recursive: true, withFileTypes: true }).filter((f) => f.isFile());
+    for (const path of files.map((f) => join(f.parentPath, f.name)).sort()) hash.update(readFileSync(path));
+  }
+  return hash.digest('hex').slice(0, 12);
+}
 const ownPage: Plugin = {
   name: 'own-page',
   transformIndexHtml: {
     order: 'pre',
     handler: (page) =>
-      OWN.reduce((text, [a, b]) => {
+      [...OWN, ['%VITE_VERSION%', programVersion()] as const].reduce((text, [a, b]) => {
         if (!text.includes(a)) throw new Error('index.html has changed, please adapt OWN in vite.config.ts: ' + a);
         return text.replace(a, b);
       }, page),

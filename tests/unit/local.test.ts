@@ -1,14 +1,15 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cairo, dueDay } from '../../local/calendar.ts';
 import { merge, problem, withoutRepeats } from '../../local/check.ts';
 import { compose } from '../../local/compose.ts';
+import { seal } from '../../local/figures.ts';
 import { checkSplits, decide, loadPrices } from '../../local/load.ts';
 import { localServer } from '../../local/server.ts';
 import { adjust, sharesChanged, thin, turnover, type Row } from '../../src/calc/prices.ts';
-import { bars, KEY, world } from '../local/world.ts';
+import { bars, invented, KEY, world } from '../local/world.ts';
 
 const DAY = '2026-12-27'; // a Sunday
 type World = ReturnType<typeof world>;
@@ -329,5 +330,60 @@ describe('the program on this computer', () => {
     expect(await send(['../x'])).toContain('not saved');
     expect(await send('XAAA')).toContain('not saved');
     expect(w.store.watchlist()).toEqual(['XBBB', 'XAAA']);
+  });
+  it('saves settings and answers only from its own page and only in the right shape', async () => {
+    const w = world(['XAAA']);
+    const file = invented();
+    w.setFigures({ XAAA: file });
+    const ask = await open(w);
+    const { own } = await ask('/api/page');
+    const send = async (path: string, body: unknown, headers: Record<string, string> = own) =>
+      (await ask('/api/' + path, headers, JSON.stringify(body))).code;
+    expect(await send('settings', { changes: { hold: { XAAA: [5, 10] } } })).toBe(200);
+    expect(await send('settings', { changes: { hold: {} } }, { ...own, origin: 'https://other.invalid' })).toBe(403);
+    for (const changes of [{}, null, { hold: [] }, { hold: null }, { other: {} }, { watch: ['X'] }, { read: 3 }])
+      expect(await send('settings', { changes }), JSON.stringify(changes)).toBe(400);
+    expect(w.store.settings()).toEqual({ hold: { XAAA: [5, 10] } });
+    const right = { t: 'XAAA', id: 'eps', answer: 'correct', seal: seal(file, file.figures[2]!) };
+    for (const wrong of [{ seal: 'x' }, { answer: 'maybe' }, { id: 'none' }, { t: '__proto__' }, { t: 'XBBB' }])
+      expect(await send('check', { ...right, ...wrong }), JSON.stringify(wrong)).toBe(400);
+    expect(w.store.checks()).toEqual({});
+    expect(await send('check', right)).toBe(200);
+    expect(w.store.checks().XAAA!.eps!.answer).toBe('correct');
+  });
+  it('hands out only pictures of reports', async () => {
+    const w = world(['XAAA']);
+    mkdirSync(join(w.dir, 'local', 'pictures', 'XAAA'), { recursive: true });
+    writeFileSync(w.store.picture('XAAA', 'eps.png'), 'picture');
+    const ask = await open(w);
+    expect(await ask('/api/picture/XAAA/eps.png')).toMatchObject({ code: 200, text: 'picture' });
+    for (const p of ['XAAA/none.png', 'XAAA/..%2f..%2frequests.json', 'XAAA/../../settings.json', '../x.png'])
+      expect((await ask('/api/picture/' + p)).code, p).not.toBe(200);
+  });
+  // Found by the owner on 27 December 2026: a test build had emptied the page of the running dashboard
+  it('a later build cannot change or empty a running dashboard', async () => {
+    const w = world(['XAAA']);
+    const dir = join(w.dir, 'pages');
+    mkdirSync(join(dir, 'assets'), { recursive: true });
+    writeFileSync(join(dir, 'index.html'), '<meta name="version" content="one" />');
+    writeFileSync(join(dir, 'assets', 'a.js'), 'first');
+    const ask = await open(w);
+    writeFileSync(join(dir, 'index.html'), '<meta name="version" content="two" />');
+    rmSync(join(dir, 'assets'), { recursive: true });
+    expect((await ask('/')).text).toContain('one');
+    expect((await ask('/assets/a.js')).text).toBe('first');
+    const { own, text } = await ask('/api/page');
+    expect(JSON.parse(text).version).toBe('one');
+    const save = (version: string) =>
+      ask('/api/settings', { ...own, 'x-egx-version': version }, '{"changes":{"read":"3"}}');
+    expect(await save('two')).toMatchObject({ code: 409, text: expect.stringContaining('reload this page') });
+    expect(w.store.settings()).toBeNull();
+    expect((await save('one')).code).toBe(200);
+  });
+  it('tests never use the folder or port of the dashboard', () => {
+    const read = (f: string) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
+    expect(JSON.parse(read('package.json')).scripts['test:local']).toContain('--outDir dist-test');
+    for (const f of ['tests/local/serve.ts', 'tests/local/serve-figures.ts', 'playwright.local.config.ts'])
+      expect(read(f), f).not.toMatch(/dist-local|4180|private\//);
   });
 });

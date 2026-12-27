@@ -3,7 +3,7 @@ import type { Assumptions } from '../settings';
 
 /** [year, growth or return on equity, owner earnings or excess profit, required return, worth today] */
 export type ValueRow = [year: number, rate: number, amount: number, required: number, today: number];
-type Figures = Partial<Pick<Stock, 'bank' | 'bv' | 'roe' | 'b'>> & { g?: number };
+type Figures = Partial<Pick<Stock, 'bank' | 'bv' | 'roe' | 'b' | 'wait'>> & { g?: number };
 
 /**
  * Discounted owner earnings, or for banks book value plus excess return.
@@ -20,6 +20,8 @@ export function value(s: Figures, settings: Assumptions, change: Partial<Assumpt
   const rows: ValueRow[] = [];
   let d = 1;
   let v = 0;
+  // The growth rate of this company is not approved yet
+  if (s.wait) return { v: null, rows };
   if (s.bank) {
     // A bank without book value or return on equity has no model value
     if (s.bv == null || s.roe == null) return { v: null, rows };

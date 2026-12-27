@@ -1,4 +1,5 @@
 import type { PriceEvent, Row } from '../src/calc/prices.ts';
+import type { Settings } from '../src/state.ts';
 import type { Data, SharesCount } from '../src/data/types.ts';
 
 /** private/local/prices/TICKER.json */
@@ -33,4 +34,83 @@ export interface Status {
   warnings: string[];
   questions: Question[];
 }
-export type Page = { data: Data; status: Status };
+export type Page = {
+  /** of the running program; the page compares it with its own */
+  version?: string;
+  data: Data;
+  status: Status;
+  /** private/local/settings.json; null before the first save */
+  settings: Partial<Settings> | null;
+  figures: CompanyCheck[];
+};
+
+export type FigureKey =
+  | 'profit'
+  | 'profitBefore'
+  | 'eps'
+  | 'epsBefore'
+  | 'equity'
+  | 'shares'
+  | 'dps'
+  | 'revenue'
+  | 'cash'
+  | 'invest'
+  | 'debt'
+  | 'liquid';
+/** private/local/figures.json, one entry per ticker */
+export interface CompanyFigures {
+  bank?: boolean;
+  /** press: found only in the press, never used */
+  reports: Record<
+    string,
+    { title: string; kind: 'statement' | 'decision' | 'press'; url: string; published: string; note?: string }
+  >;
+  figures: Figure[];
+}
+export interface Figure {
+  key: FigureKey;
+  /** from newer results: shown beside the last full year, not used for the valuation */
+  newer?: boolean;
+  /** exactly as printed, for example "1,234,000" */
+  printed: string;
+  /** 1, 1000 or 1000000, as the report says */
+  unit: number;
+  currency?: string;
+  /** the day whose number of shares the figure is based on: end of the period, or the day of the dividend */
+  day: string;
+  period: string;
+  report: string;
+  page: number;
+  /** in private/local/pictures/ */
+  picture?: string;
+  note?: string;
+}
+export type Answer = 'correct' | 'wrong' | 'unsure';
+/** private/local/checks.json: ticker, figure, answer of the owner */
+export type Checks = Record<string, Record<string, { answer: Answer; seal: string; at: string }>>;
+/** What the page "Check figures" shows */
+export interface CompanyCheck {
+  t: string;
+  name: string;
+  warnings: string[];
+  items: {
+    id: string;
+    seal: string;
+    newer: boolean;
+    name: string;
+    meaning: string;
+    printed: string;
+    unit: string;
+    means: string;
+    period: string;
+    report: string;
+    reportNote: string;
+    url: string;
+    page: number;
+    published: string;
+    picture: string;
+    note: string;
+    problem: string;
+    answer: Answer | '';
+  }[];
+}

@@ -1,40 +1,79 @@
+import type { OwnRating } from './calc/ratings';
 import type { Data, Holdings, Stock } from './data/types';
 import type { Html } from './ui/html';
-import { ASSUMPTIONS, GROUP_LINES, PLAN, SEARCH } from './settings';
+import {
+  ASSUMPTIONS,
+  GROUP_LINES,
+  PLAN,
+  SEARCH,
+  type Assumptions,
+  type GroupLines,
+  type PlanSettings,
+  type SearchFilter,
+} from './settings';
 
 export type ReadLength = '30' | '3' | 'full';
 
-// Everything the visitor enters stays in this browser. The keys start with "egx." and must not change.
-function load<T>(key: string, fallback: T): T {
+/** What the visitor enters. Local mode keeps it in private/local/settings.json. */
+export interface Settings {
+  read: ReadLength;
+  asked: string[];
+  /** companies entered by hand */
+  mine: Record<string, Stock>;
+  hold: Holdings;
+  assume: Assumptions;
+  type: GroupLines;
+  plan: PlanSettings;
+  filter: SearchFilter;
+  /** published analyst ratings entered by hand, local mode only */
+  ratings: Record<string, OwnRating[]>;
+}
+
+/** Damaged entries must not stop the page: the shape has to match the default */
+function accept<T>(saved: unknown, fallback: T): T {
+  return saved == null || typeof saved !== typeof fallback || Array.isArray(saved) !== Array.isArray(fallback)
+    ? structuredClone(fallback)
+    : (saved as T);
+}
+// In the demo everything the visitor enters stays in this browser.
+// The keys start with "egx." and must not change.
+function fromBrowser(key: string): unknown {
   try {
-    const saved = JSON.parse(localStorage.getItem('egx.' + key) ?? 'null');
-    // Damaged entries must not stop the page
-    if (saved == null || typeof saved !== typeof fallback || Array.isArray(saved) !== Array.isArray(fallback))
-      return structuredClone(fallback);
-    return saved;
+    return JSON.parse(localStorage.getItem('egx.' + key) ?? 'null');
   } catch {
-    return structuredClone(fallback);
+    return null;
   }
 }
 
-/** `saveWatch`: local mode keeps the watchlist in a file instead of the browser */
-export function createState(data: Data, saveWatch?: (list: string[]) => void) {
-  const state = {
+/** Local mode keeps the watchlist and the settings in files instead of the browser */
+export type Files = {
+  saveWatch: (list: string[]) => void;
+  saved: Partial<Settings>;
+  save: (changes: Partial<Settings>) => void;
+};
+
+export function createState(data: Data, files?: Files) {
+  const load = <T>(key: string, fallback: T) =>
+    accept(files ? files.saved[key as keyof Settings] : fromBrowser(key), fallback);
+  const settings: Settings = {
     read: load<ReadLength>('read', '30'),
-    watch: saveWatch ? [...data.DEFAULT] : load<string[]>('watch', data.DEFAULT),
     asked: load<string[]>('asked', data.ASKED),
-    /** companies entered by hand */
     mine: load<Record<string, Stock>>('mine', {}),
     hold: load<Holdings>('hold', data.HOLD),
     assume: { ...ASSUMPTIONS, ...load('assume', {}) },
     type: { ...GROUP_LINES, ...load('type', {}) },
     plan: { ...structuredClone(PLAN), ...load('plan', {}) },
     filter: { ...SEARCH, ...load('filter', {}) },
+    ratings: load<Record<string, OwnRating[]>>('ratings', {}),
+  };
+  const state = {
+    ...settings,
+    watch: files ? [...data.DEFAULT] : load<string[]>('watch', data.DEFAULT),
     /** chosen ticker on the news page, not saved */
     news: 'All',
   };
   const save = (key: Exclude<keyof typeof state, 'news'>) => {
-    if (key === 'watch' && saveWatch) return saveWatch(state.watch);
+    if (files) return key === 'watch' ? files.saveWatch(state.watch) : files.save({ [key]: state[key] });
     try {
       localStorage.setItem('egx.' + key, JSON.stringify(state[key]));
     } catch {

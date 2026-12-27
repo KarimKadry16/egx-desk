@@ -3,10 +3,10 @@ import { priceEarnings } from '../calc/prices';
 import { scores } from '../calc/scores';
 import { signal, value } from '../calc/valuation';
 import type { Context } from '../state';
-import { f, longDay, pc } from '../ui/format';
+import { dayText, f, longDay, pc } from '../ui/format';
 import { html } from '../ui/html';
 import { noLevels } from './levels';
-import { kindText, scoreCell, slide, tone } from './widgets';
+import { kindText, NO_COVERAGE, ownRatings, scoreCell, slide, tone } from './widgets';
 
 export function summary(c: Context) {
   const { data, state } = c;
@@ -16,6 +16,15 @@ export function summary(c: Context) {
       .map((t) => ({ t, s: state.get(t)!, v: value(state.get(t)!, state.assume).v, c: scores(state.get(t)!) }))
       .sort((a, b) => (b.c.all ?? -1) - (a.c.all ?? -1)),
     wait = all.filter((t) => !state.get(t));
+  /** newest rating: text and price target */
+  const rated = (t: string): { text: string; target: number | null } => {
+    const a = data.RATE[t];
+    if (data.META.demo) return a ? { text: `${a[0]} (${a[2]})`, target: a[1] } : { text: '–', target: null };
+    const r = ownRatings(c, t)[0];
+    return r
+      ? { text: `${r.rating}, ${r.source}, ${dayText(r.date)}${r.old ? ' (old)' : ''}`, target: r.now }
+      : { text: NO_COVERAGE, target: null };
+  };
   const nm = (x: { t: string }) => html`<td class="name"><a href="#s-${x.t}">${x.t}</a></td>`;
   return html`<div class="top">
       <h1>Summary table</h1>
@@ -70,21 +79,21 @@ export function summary(c: Context) {
                 <th>Price against value</th>
                 <th style="text-align:left">Signal from my limits</th>
                 <th style="text-align:left">Analyst rating</th>
-                <th>Average target</th>
+                <th>${data.META.demo ? 'Average target' : 'Price target'}</th>
                 <th>Target against price</th>
               </tr>
             </thead>
             <tbody>
               ${k.map((x) => {
                 const g = signal(x.s, x.v, state.assume),
-                  a = data.RATE[x.t];
+                  a = rated(x.t);
                 return html`<tr>
                   ${nm(x)}
                   <td>${x.v ? pc((x.s.p / x.v - 1) * 100) : '–'}</td>
                   <td style="text-align:left;color:${g[1]};font-weight:700">${g[0]}</td>
-                  <td style="text-align:left">${a ? a[0] + ' (' + a[2] + ')' : '–'}</td>
-                  <td>${a ? f(a[1]) : '–'}</td>
-                  <td>${a ? pc((a[1] / x.s.p - 1) * 100) : '–'}</td>
+                  <td style="text-align:left">${a.text}</td>
+                  <td>${f(a.target)}</td>
+                  <td>${a.target ? pc((a.target / x.s.p - 1) * 100) : '–'}</td>
                 </tr>`;
               })}
             </tbody>
@@ -92,7 +101,8 @@ export function summary(c: Context) {
         </div>
         <p class="small dim" style="margin:12px 0 0">
           The limits are sample settings until you change them. The signal compares two numbers and knows nothing about
-          your situation. The number of analysts is in brackets.
+          your situation.
+          ${data.META.demo ? 'The number of analysts is in brackets.' : 'Ratings are the published ones you entered, the newest for each company.'}
         </p>
       </div>
     </section>
