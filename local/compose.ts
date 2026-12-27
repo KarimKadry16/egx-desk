@@ -1,12 +1,12 @@
 // Turns the stored files into the data of the page
 import { adjust, jumps, turnover, type Row } from '../src/calc/prices.ts';
-import type { Data, Point } from '../src/data/types.ts';
+import type { Data, Point, Source } from '../src/data/types.ts';
 import { addDays, cairo, dueDay, fullLabel, label } from './calendar.ts';
 import type { Eodhd } from './eodhd.ts';
 import { companyFigures } from './figures.ts';
 import { splitsToCheck, waiting } from './load.ts';
 import { INDEX, LIMIT, type Store } from './store.ts';
-import type { CompanyCheck, Page, Question } from './types.ts';
+import type { CompanyCheck, CompanyFigures, Page, Question } from './types.ts';
 
 /** Trading days for support and resistance, and for the index chart */
 export const LEVEL_DAYS = 60;
@@ -21,11 +21,18 @@ const percent = (x: number) => `${x >= 0.05 ? '+' : ''}${number(Math.abs(x) < 0.
 const monthly = (rows: Row[]): Point[] =>
   rows.filter((r, i) => r[0].slice(0, 7) !== rows[i + 1]?.[0].slice(0, 7)).map((r) => [short(r[0]), r[4]]);
 
+/** Every report that a figure of the page comes from, once */
+const reportLinks = (file?: CompanyFigures): Source[] =>
+  [...new Set(file?.figures.map((f) => f.report))].flatMap((id) => {
+    const r = file!.reports[id];
+    return r ? [[`${r.title}, published ${fullLabel(r.published)}`, r.url] as Source] : [];
+  });
+
 export function compose(store: Store, api: Eodhd, now: Date): Page {
   const watch = store.watchlist();
   const names = store.symbols();
   const companies = store.companies();
-  const [allFigures, checks, cross] = [store.figures(), store.checks(), store.cross()];
+  const [allFigures, checks, cross, growth] = [store.figures(), store.checks(), store.cross(), store.growth()];
   const figures: CompanyCheck[] = [];
   const due = dueDay(now);
   const warnings: string[] = [];
@@ -69,7 +76,7 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
     };
     const own = companyFigures({
       ...{ file: allFigures[t], checks: checks[t], events, counts: c.shares ?? [], stop, cross: cross[t]?.shares },
-      today: cairo(now).day,
+      ...{ today: cairo(now).day, growth: growth[t] },
     });
     if (own.check) figures.push({ t, name, ...own.check });
     STOCKS[t] = {
@@ -80,7 +87,7 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
       splits: events.filter((e) => e.status === 'adjust'),
       turnover: turnover(rows),
       ...(stop ? {} : { s: monthly(adjusted) }),
-      links: [SOURCE],
+      links: [SOURCE, ...reportLinks(allFigures[t])],
     };
     const gaps = [...days].filter((d) => d > rows[0]![0] && d < today[0] && !rows.some((r) => r[0] === d));
     if (gaps.length) warnings.push(`${t}: ${gaps.length} trading days are missing.`);
@@ -105,7 +112,7 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
   if (end && last && end[0] !== last) warnings.push(`${INDEX}: the last value is from ${fullLabel(end[0])}.`);
 
   const noFigures = Object.values(STOCKS).some((s) => !s.missing)
-    ? 'This page needs growth rates. They come after the company figures.'
+    ? 'This page does not use your companies yet. It follows in a later step.'
     : NO_FIGURES;
   const jobs = waiting(store, now);
   const noNames = !Object.keys(names).length;

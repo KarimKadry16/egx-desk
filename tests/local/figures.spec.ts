@@ -111,7 +111,33 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(notes).toContainText(`calculated: ${(price / 3).toFixed(1)}. Period: 1 Oct 2025 to 30 Sep 2026.`);
   await expect(notes).toContainText('before the part of the profit for employees and the board. Only for information');
 
+  // An approved growth rate: all values, the reasons, and "Uncertain" because the full year is old
+  await page.goto('/#s-XBBB');
+  const mill = page.locator('#a-XBBB');
+  await expect(mill).toContainText('This value is uncertain, see the warning below.');
+  await expect(mill.locator('.two').first()).toContainText('Uncertain');
+  const values = mill.locator('[data-values]');
+  await expect(values).toContainText('Warning: the starting year is old.');
+  await expect(values.locator('tbody tr')).toHaveCount(5);
+  for (const text of ['Growth 0%, lower', 'Growth 5%, approved', 'Growth 10%, higher'])
+    await expect(values).toContainText(text);
+  await expect(values).toContainText('Other starting figure: earnings per share, EGP 5.00');
+  await expect(values).toContainText('Only for information: earnings of the last 12 months');
+  await expect(mill.getByText(/^\s*Sources:/)).toContainText('EODHD, closing prices');
+  await expect(mill.getByText(/^\s*Sources:/).getByRole('link')).not.toHaveCount(1);
+  await expect(values.getByRole('link', { name: 'Invented Paper' })).toHaveAttribute('href', /example\.com\/budget/);
+  // Also on a phone nothing of the table is cut off
+  await page.setViewportSize({ width: 360, height: 900 });
+  expect(await values.locator('.scroll').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/#summary');
+  await expect(page.locator('main')).toContainText('Uncertain: the last full year gives');
+  await expect(page.locator('main')).toContainText('with earnings per share: ');
+  await expect(page.locator('main')).not.toContainText('This page does not use your companies yet');
+  await expect(page.locator('main')).toContainText('XBBB, risk for the model value, lower budget:');
+
   // Ratings
+  await page.goto('/#s-XAAA');
   await stock.getByText('Enter a published rating').click();
   await stock.getByRole('button', { name: 'Save rating' }).click();
   await expect(stock.locator('.rate [role=status]')).toHaveText('Enter the rating as it was published.');

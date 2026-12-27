@@ -44,6 +44,19 @@ export type Page = {
   figures: CompanyCheck[];
 };
 
+/** private/local/growth.json, one entry per ticker: rates the owner has approved */
+export interface GrowthFile {
+  /** % a year, for years 1 to 5 */
+  rate: number;
+  /** day of the approval */
+  approved: string;
+  reason: string;
+  /** the main risk of the company */
+  risk: string;
+  /** the company's own budget, if it is lower than the last profit */
+  budget?: { text: string; source: [name: string, url: string] };
+}
+
 export type FigureKey =
   | 'profit'
   | 'profitBefore'
@@ -55,6 +68,7 @@ export type FigureKey =
   | 'revenue'
   | 'cash'
   | 'invest'
+  | 'interest'
   | 'debt'
   | 'liquid'
   | 'staff'

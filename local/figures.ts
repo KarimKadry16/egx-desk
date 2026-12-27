@@ -3,7 +3,7 @@ import { sharesChanged, splitFactor, type PriceEvent } from '../src/calc/prices.
 import { above } from '../src/calc/scores.ts';
 import type { ReportRow, SharesCount, Stock } from '../src/data/types.ts';
 import { fullLabel } from './calendar.ts';
-import type { Answer, Checks, CompanyCheck, CompanyFigures, Figure, FigureKey } from './types.ts';
+import type { Answer, Checks, CompanyCheck, CompanyFigures, Figure, FigureKey, GrowthFile } from './types.ts';
 
 /** What each figure is called and what it means, in simple words */
 const NAMES: Record<FigureKey, [name: string, meaning: string]> = {
@@ -17,6 +17,10 @@ const NAMES: Record<FigureKey, [name: string, meaning: string]> = {
   revenue: ['Revenue', 'What the company sold in the period, before any costs.'],
   cash: ['Cash from operations', 'Cash that the daily business brought in.'],
   invest: ['Investments', 'Cash spent on machines, buildings and software. Enter it without a minus sign.'],
+  interest: [
+    'Interest received',
+    'Cash from deposits and treasury bills. The report counts it under investments. It is added to the free cash flow.',
+  ],
   debt: ['Debt', 'Loans and other borrowed money.'],
   liquid: ['Cash and bank deposits', 'Money the company can use at once.'],
   staff: [
@@ -90,10 +94,16 @@ const big = (x: number) => {
   const [n, word] = Math.abs(x) >= 1e9 ? [x / 1e9, ' billion'] : Math.abs(x) >= 1e6 ? [x / 1e6, ' million'] : [x, ''];
   return (x < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-GB', { maximumFractionDigits: word ? 3 : 2 }) + word;
 };
-const show = (f: Figure) => `${f.currency ? f.currency + ' ' : ''}${big(amount(f))}`;
+/** Figures per share: two decimals, or three if the report prints them */
+const digits = (f: Figure) =>
+  Math.max(2, Math.min(3, (f.printed.split('.')[1]?.length ?? 0) + (f.unit === 0.01 ? 2 : 0)));
+const PER_SHARE: FigureKey[] = ['eps', 'epsBefore', 'dps'];
+const show = (f: Figure) => (PER_SHARE.includes(f.key) ? `${f.currency} ${amount(f).toFixed(digits(f))}` : total(f));
+const total = (f: Figure) => `${f.currency ? f.currency + ' ' : ''}${big(amount(f))}`;
 const off = (a: number, b: number) => Math.abs(a / b - 1);
 const pct = (x: number) => (x * 100).toFixed(1) + '%';
 
+const RISK_LATER = 'Not assessed yet. It follows together with the growth rate.';
 const NO_CHAIN = 'The periods for the last 12 months do not fit together, so this P/E is not shown.';
 
 type Input = {
@@ -105,6 +115,8 @@ type Input = {
   stop?: string;
   /** number of shares from another place, only to compare */
   cross?: number;
+  /** the growth rate the owner has approved */
+  growth?: GrowthFile;
   /** to mark old figures */
   today?: string;
 };
@@ -116,7 +128,7 @@ type Result = {
   check?: Omit<CompanyCheck, 't' | 'name'>;
 };
 
-export function companyFigures({ file, checks = {}, events, counts, stop, cross, today = '' }: Input): Result {
+export function companyFigures({ file, checks = {}, events, counts, stop, cross, today = '', growth }: Input): Result {
   const answer = (f: Figure): Answer | undefined => {
     const a = checks[figureId(f)];
     return file && a?.seal === seal(file, f) ? a.answer : undefined;
@@ -158,8 +170,8 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
   const ownEps = epsFigure ? amount(epsFigure) / factor(epsFigure) : find('eps') ? undefined : per(profit);
   const dps = paid && amount(paid) / factor(paid);
   // All companies on the same basis: without the part of the profit for employees and the board
-  const total = num('paidOut');
-  const staff = num('staff') ?? (total != null && dps != null && shares ? total - dps * shares : undefined);
+  const allPaidOut = num('paidOut');
+  const staff = num('staff') ?? (allPaidOut != null && dps != null && shares ? allPaidOut - dps * shares : undefined);
   const deduct = staff != null && profit != null && staff > 0 && staff < profit;
   const eps = ownEps != null && deduct ? per(profit - staff) : ownEps;
   const calculated = eps !== ownEps;
@@ -167,7 +179,14 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
   const bv = per(equity);
   const [cash, invest, debt] = [num('cash'), num('invest'), num('debt')];
   const ocf = per(cash);
-  const fcf = cash != null && invest != null ? per(cash - invest) : undefined;
+  const interest = num('interest');
+  // One definition everywhere: with interest received, without the part for employees and the board
+  const fcf =
+    cash != null && invest != null && interest != null && !staffWaits
+      ? per(cash + interest - invest - (deduct ? staff : 0))
+      : undefined;
+  const epsDigits = epsFigure && !calculated ? digits(epsFigure) : 2;
+  const dpsDigits = paid ? digits(paid) : 2;
   const foreign = list.find((f) => usable(f) && f.currency && f.currency !== 'EGP');
 
   const missing = changed
@@ -196,16 +215,20 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
       return {
         src: 'Operational',
         why:
-          dps > fcf
+          (dps > fcf
             ? `Free cash flow is practically equal to the dividend (${((fcf / dps) * 100).toFixed(1)}% of it).`
-            : 'Free cash flow covers the dividend.',
+            : 'Free cash flow covers the dividend.') +
+          (above(dps, fcf - per(interest)!)
+            ? ` It does so only together with the interest received (EGP ${per(interest)!.toFixed(2)} a share).`
+            : ''),
       };
-    if (ocf != null && !above(dps, ocf))
+    if (ocf == null || fcf == null)
+      return { src: 'Not known yet', why: 'The cash flow, with investments and interest received, is not confirmed.' };
+    if (!above(dps, ocf))
       return {
         src: 'Operational, but not covered after investment',
-        why: 'Cash from operations covers the dividend, but not together with the investments.',
+        why: `Cash from operations covers the dividend, but free cash flow does not${fcf > 0 ? `: it is ${((fcf / dps) * 100).toFixed(0)}% of the dividend` : ''}. Investments${deduct ? ' and the part of the profit for employees and the board are' : ' are'} deducted from it.`,
       };
-    if (ocf == null) return { src: 'Not known yet', why: 'The cash flow is not confirmed.' };
     return {
       src: 'Not covered by cash flow',
       why: 'Asset sales, debt or reserves may have filled the gap. The reports show which.',
@@ -218,18 +241,18 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
       .map((f) => {
         const r = file!.reports[f.report];
         const k = splitFactor(f.day, events);
-        const perShare = ['eps', 'epsBefore', 'dps'].includes(f.key);
+        const perShare = PER_SHARE.includes(f.key);
         const reason = unusable(file!, f) || (usable(f) ? '' : answer(f) ? 'Not confirmed by you' : 'Not checked yet');
         return {
           name: NAMES[f.key]?.[0] ?? f.key,
           value: reason ? null : show(f),
           ...(!reason && k !== 1 && (perShare || f.key === 'shares')
             ? {
-                adjusted: `${f.currency ? f.currency + ' ' : ''}${big(perShare ? amount(f) / k : amount(f) * k)}`,
+                adjusted: `${f.currency ? f.currency + ' ' : ''}${perShare ? (amount(f) / k).toFixed(digits(f)) : big(amount(f) * k)}`,
               }
             : {}),
           ...(f.key === 'eps' && !newer && calculated && !reason
-            ? { calculated: `after the part for employees and the board: ${f.currency} ${big(eps!)}` }
+            ? { calculated: `after the part for employees and the board: ${f.currency} ${eps!.toFixed(2)}` }
             : {}),
           ...(f.key === 'equity' && !newer && addBack && !reason
             ? { calculated: `before the payout: ${f.currency} ${big(equity!)}. This one is used, not the printed one` }
@@ -282,7 +305,7 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
   // Exactly all of the profit: no warning, but the reader must know it
   const allPaid =
     dps && eps && !above(dps, eps) && !above(eps, dps)
-      ? `The company pays out all of its profit (dividend EGP ${dps.toFixed(2)}, earnings per share EGP ${eps.toFixed(2)}).`
+      ? `The company pays out all of its profit (dividend EGP ${dps.toFixed(dpsDigits)}, earnings per share EGP ${eps.toFixed(epsDigits)}).`
       : undefined;
   const equityNotes = [
     ownEquity != null && !addBack && find('deducted')
@@ -319,26 +342,65 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
     ...(dps != null && paidOut ? { yield: paidOut } : {}),
   };
 
+  /** What the approved growth rate needs: starting figure, or for banks the part of the profit that is kept */
+  const valuation = (): Partial<Stock> => {
+    const none = (wait: string) => ({ risk: growth?.risk ?? RISK_LATER, wait });
+    if (!growth || !DAY.test(growth.approved) || !(Math.abs(growth.rate) <= 50))
+      return none('The growth rate for this company is not approved yet.');
+    const g = growth.rate / 100;
+    const approved = {
+      ...{ day: growth.approved, reason: growth.reason },
+      ...(growth.budget ? { budget: growth.budget } : {}),
+      ...(old
+        ? { recent: recent && !file!.bank ? { b: recent.eps, period: recent.period, basis: recent.basis } : {} }
+        : {}),
+    };
+    const open = (what: string) => none(`${what} must first be confirmed on the page “Check figures”.`);
+    if (staffWaits) return open('The part of the profit for employees and the board');
+    if (eps == null) return open('The earnings per share');
+    if (file!.bank) {
+      if (bv == null || (find('deducted') && !addBack)) return open('The equity');
+      if (dps == null) return open('The dividend');
+      if (!(eps > 0)) return none('The bank made a loss, so the formula for banks does not fit.');
+      const keep = Math.max(0, Math.min(1, 1 - dps / eps));
+      const basis = `Bank formula: equity of EGP ${bv.toFixed(2)} a share, plus the profit above the required return. The approved growth rate is not used in this formula. The bank kept ${(keep * 100).toFixed(0)}% of its profit in the last full year (${epsFigure?.period ?? year!.period}: earnings EGP ${eps.toFixed(epsDigits)}, dividend EGP ${dps.toFixed(dpsDigits)} a share). The formula assumes the same share for every year.`;
+      return { g, keep, basis, approved, risk: growth.risk };
+    }
+    if (fcf == null) return open('Cash from operations, investments and interest received');
+    const names = ['earnings per share', 'free cash flow per share'] as const;
+    const [b, other] = eps <= fcf ? [eps, fcf] : [fcf, eps];
+    const [bDigits, otherDigits] = eps <= fcf ? [epsDigits, 2] : [2, epsDigits];
+    const [used, left] = eps <= fcf ? names : [names[1], names[0]];
+    const basis = `Starting figure: ${used}, EGP ${b.toFixed(bDigits)}. It is the lower one; ${left} would be EGP ${other.toFixed(otherDigits)}. Free cash flow is cash from operations plus interest received minus investments${deduct ? ', and minus the part of the profit for employees and the board' : ''}.`;
+    return {
+      g,
+      b,
+      basis,
+      approved: { ...approved, other: { name: left, b: other, digits: otherDigits } },
+      risk: growth.risk,
+    };
+  };
+
   const stock: Partial<Stock> = file ? { report: { rows: rows(false), newer: rows(true) } } : {};
   // A company that states a one-off gain itself: growth without it
-  const growth = (x?: number) => (x != null && before! > 0 ? (x / before! - 1) * 100 : undefined);
+  const change = (x?: number) => (x != null && before! > 0 ? (x / before! - 1) * 100 : undefined);
   const plain = num('profitPlain');
   const printed = {
     ...(calculated ? { eps: ownEps, ...(epsFigure ? { asPrinted: amount(epsFigure) } : {}) } : {}),
     ...(addBack ? { equity: ownEquity, equityUsed: equity } : {}),
-    ...(plain != null && growth(profit) != null ? { grow: growth(profit) } : {}),
+    ...(plain != null && change(profit) != null ? { grow: change(profit) } : {}),
   };
   if (!missing)
     Object.assign(stock, {
       ...{ eps, dps, bv, remarks, ...source() },
+      digits: { eps: epsDigits, dps: dpsDigits, printed: epsFigure ? digits(epsFigure) : 2 },
       // Same definition as in the mockup: earnings per share divided by equity per share
       roe: eps != null && bv! > 0 ? (eps / bv!) * 100 : undefined,
-      grow: growth(plain ?? profit),
+      grow: change(plain ?? profit),
       ...(Object.keys(printed).length ? { printed } : {}),
       ...(recent ? { last12: recent } : {}),
       ...(file!.bank ? { bank: 1 } : { ocf, fcf, de: debt != null && equity! > 0 ? debt / equity! : undefined }),
-      risk: 'Not assessed yet. It follows together with the growth rate.',
-      wait: 'The growth rate for this company is not approved yet.',
+      ...valuation(),
     });
   if (!file) return { stock, missing };
   return {

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import type { Settings } from '../src/state.ts';
-import type { Checks, CompanyFigures, CompanyFile, PriceFile, RequestEntry } from './types.ts';
+import type { Checks, CompanyFigures, CompanyFile, GrowthFile, PriceFile, RequestEntry } from './types.ts';
 
 export const TICKER = /^[A-Z0-9]{2,8}$/;
 export const INDEX = 'EGX30';
@@ -102,6 +102,8 @@ export class Store {
   figures = () => this.read<Record<string, CompanyFigures>>('figures.json', {});
   /** numbers of shares from another place. Only for comparing, never used as a figure. */
   cross = () => this.read<Record<string, { shares: number }>>('cross.json', {});
+  /** growth rates the owner has approved */
+  growth = () => this.read<Record<string, GrowthFile>>('growth.json', {});
   checks = () => this.read<Checks>('checks.json', {});
   saveCheck(t: string, id: string, check: Checks[string][string], day: string) {
     const all = this.checks();

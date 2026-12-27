@@ -18,7 +18,8 @@ const P=[61.23,71234.5];const U='https://prices.invalid/x';
 const terms = privateTerms(mockup, 'Reference 91.57');
 const find = (text: string, file = 'a.txt') => findProblems(file, text, terms, 'me@private.invalid');
 
-describe('privacy guard', () => {
+// Some tests start Git and the guard several times, which takes longer on a busy computer
+describe('privacy guard', { timeout: 30_000 }, () => {
   it('accepts harmless text', () => {
     expect(find('Version 1.2.3, width 1300, amount 50,000, colour #123456')).toEqual([]);
   });

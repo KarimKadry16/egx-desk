@@ -1,9 +1,9 @@
-import type { Stock } from '../data/types';
+import type { Approved, Stock } from '../data/types';
 import type { Assumptions } from '../settings';
 
 /** [year, growth or return on equity, owner earnings or excess profit, required return, worth today] */
 export type ValueRow = [year: number, rate: number, amount: number, required: number, today: number];
-type Figures = Partial<Pick<Stock, 'bank' | 'bv' | 'roe' | 'b' | 'wait'>> & { g?: number };
+type Figures = Partial<Pick<Stock, 'bank' | 'bv' | 'roe' | 'b' | 'wait' | 'keep'>> & { g?: number };
 
 /**
  * Discounted owner earnings, or for banks book value plus excess return.
@@ -34,7 +34,7 @@ export function value(s: Figures, settings: Assumptions, change: Partial<Assumpt
       const e = (q - r) * b;
       v += e / d;
       rows.push([y, q, e, r, e / d]);
-      b *= 1 + q * 0.66;
+      b *= 1 + q * (s.keep ?? 0.66);
     }
     return { v: v + ((0.2 + dg / 2 - r1) * b) / (r1 - gt) / d, rows };
   }
@@ -63,4 +63,50 @@ export function signal(
   if (s.p <= lo) return ['At or below my lower limit', 'var(--good)', lo, hi];
   if (s.p >= hi) return ['At or above my upper limit', 'var(--low)', lo, hi];
   return ['Between my limits', 'var(--mid)', lo, hi];
+}
+
+/** The lower and the higher growth rate are this far from the approved one. Banks: half of it, on return on equity. */
+export const STEP = 0.05;
+export type Signal = ReturnType<typeof signal>;
+export type Line = { v: number | null; signal: Signal };
+interface Outlook {
+  main: Line;
+  /** what the page shows */
+  signal: Signal;
+  /** the last 12 months lead to another signal, or cannot be calculated */
+  uncertain: boolean;
+  /** the lower or the higher rate leads to another signal */
+  changes: boolean;
+  /** the other starting figure leads to another signal */
+  otherChanges?: boolean;
+  low?: Line;
+  high?: Line;
+  second?: Line;
+  last?: Line;
+}
+
+/**
+ * The signal together with the values that test it: lower and higher rate, the other starting figure and,
+ * if the full year is old, the last 12 months. If the last 12 months lead to another signal, there is none.
+ */
+export function outlook(s: Figures & { p: number; approved?: Approved }, a: Assumptions): Outlook {
+  const line = (x: Figures, dg = 0): Line => {
+    const { v } = value(x, a, { dg });
+    return { v, signal: signal(s, v, a) };
+  };
+  const main = line(s);
+  const { other, recent } = s.approved ?? {};
+  if (!s.approved || !main.v) return { main, signal: main.signal, uncertain: false, changes: false };
+  const low = line(s, -STEP);
+  const high = line(s, STEP);
+  const second = other ? line({ ...s, b: other.b }) : undefined;
+  const last = recent?.b != null ? line({ ...s, b: recent.b }) : undefined;
+  const differs = (x?: Line) => !!x && x.signal[0] !== main.signal[0];
+  const uncertain = !!recent && (!last || differs(last));
+  return {
+    ...{ main, low, high, second, last, uncertain },
+    signal: uncertain ? (['Uncertain', 'var(--mid)', main.signal[2], main.signal[3]] as Signal) : main.signal,
+    changes: differs(low) || differs(high),
+    otherChanges: differs(second),
+  };
 }

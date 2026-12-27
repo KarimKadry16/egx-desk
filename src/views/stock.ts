@@ -1,4 +1,4 @@
-import { signal, value } from '../calc/valuation';
+import { outlook, value } from '../calc/valuation';
 import { priceEarnings } from '../calc/prices';
 import type { Stock } from '../data/types';
 import type { Context, State } from '../state';
@@ -6,7 +6,7 @@ import { f, pc } from '../ui/format';
 import { html } from '../ui/html';
 import { showsTradingView } from '../ui/tradingview';
 import { levelBox } from './levels';
-import { chartPlace, priceLabel, ratingPanel, remarkBox, reportPanel } from './own';
+import { chartPlace, priceLabel, ratingPanel, remarkBox, reportPanel, signalNotes, valuePanel } from './own';
 import { kindOf, kindText, sources } from './widgets';
 
 export function stock(c: Context, t: string, inList = false) {
@@ -44,13 +44,16 @@ export function stock(c: Context, t: string, inList = false) {
       </div>
     </div>
     <p style="font-size:18px">
-      ${v ? `The price is ${Math.abs(gap) < 3 ? 'close to' : f(Math.abs(gap), 0) + '% ' + (gap > 0 ? 'above' : 'below')} the model value of EGP ${f(v)}.` : (s.missing ?? s.wait) ? `No model value. ${s.missing ?? s.wait}` : 'No model value, because owner earnings are missing or negative.'}
+      ${v ? `The price is ${Math.abs(gap) < 3 ? 'close to' : f(Math.abs(gap), 0) + '% ' + (gap > 0 ? 'above' : 'below')} the model value of EGP ${f(v)}.${outlook(s, state.assume).uncertain ? ' This value is uncertain, see the warning below.' : ''}` : (s.missing ?? s.wait) ? `No model value. ${s.missing ?? s.wait}` : 'No model value, because owner earnings are missing or negative.'}
       ${s.missing ? '' : `The dividend source is: ${s.src.toLowerCase()}.`}
     </p>
     ${own ? priceLabel(s) : ''}
     <div class="facts num">
       <div><span>${own ? 'Closing price' : `Price, ${s.d}`}</span><b>${f(s.p)}</b></div>
-      <div><span>Model value</span><b style="color:var(--gold)">${f(v)}</b></div>
+      <div>
+        <span>Model value${outlook(s, state.assume).uncertain ? ', uncertain' : ''}</span
+        ><b style="color:var(--gold)">${f(v)}</b>
+      </div>
       <div>
         <span>With ${state.assume.mos}% safety margin</span><b>${f(v ? v * (1 - state.assume.mos / 100) : null)}</b>
       </div>
@@ -58,7 +61,8 @@ export function stock(c: Context, t: string, inList = false) {
       ${s.last12 && s.last12.eps > 0 ? html`<div><span>P/E ${s.last12.period}, calculated, before the employees’ part</span><b>${f(s.p / s.last12.eps, 1)}</b></div>` : ''}
       <div><span>Dividend yield</span><b>${s.dps != null ? f((s.dps / s.p) * 100, 1) + '%' : '–'}</b></div>
     </div>
-    ${remarkBox(s)}${sigbox(c, t, s, v)}${s.report ? reportPanel(s.report) : ''} ${levelBox(c, t)}
+    ${remarkBox(s)}${sigbox(c, t, s)}${valuePanel(s, state.assume)}${s.report ? reportPanel(s.report) : ''}
+    ${levelBox(c, t)}
     ${
       s.s && (state.read !== '30' || !data.DAILY[t])
         ? html`<h3 style="margin-top:26px">Longer price history and model value</h3>
@@ -78,7 +82,7 @@ export function stock(c: Context, t: string, inList = false) {
                 <p><b>${s.src}.</b> ${s.why}</p>
                 ${
                   cover.length && dps > 0
-                    ? html`<p class="small dim">Dividend of EGP ${f(dps)} a share as a part…</p>
+                    ? html`<p class="small dim">Dividend of EGP ${f(dps, s.digits?.dps)} a share as a part…</p>
                         ${cover.map(({ l, x }) => {
                           const q = x > 0 ? (dps / x) * 100 : null;
                           return html`<div class="bar">
@@ -86,7 +90,15 @@ export function stock(c: Context, t: string, inList = false) {
                             <div class="trk"><i style="width:${q == null ? 0 : Math.min(q, 100)}%"></i></div>
                             <em>${q == null ? 'negative' : f(q, 0) + '%'}</em>
                           </div>`;
-                        })}`
+                        })}${
+                          own && s.fcf != null
+                            ? html`<p class="small dim">
+                                Free cash flow, EGP ${f(s.fcf)} a share, is the same figure as in the model value: cash
+                                from operations plus interest received minus
+                                investments${s.printed?.eps != null ? ', and minus the part of the profit for employees and the board' : ''}.
+                              </p>`
+                            : ''
+                        }`
                     : ''
                 }
               </section>
@@ -104,7 +116,7 @@ export function stock(c: Context, t: string, inList = false) {
                 )}
                 <p class="small dim">
                   Price divided by the last earnings per
-                  share${s.eps ? ', here EGP ' + f(s.eps) : ''}${s.printed?.eps != null ? ' (calculated' + (s.printed.asPrinted == null ? '' : '; the report prints ' + f(s.printed.asPrinted)) + ')' : ''}.
+                  share${s.eps ? ', here EGP ' + f(s.eps, s.digits?.eps) : ''}${s.printed?.eps != null ? ' (calculated' + (s.printed.asPrinted == null ? '' : '; the report prints ' + f(s.printed.asPrinted, s.digits?.printed)) + ')' : ''}.
                   A P/E of ${f(pe, 1)} equals an earnings yield of ${f(pe && 100 / pe, 1)}%.
                 </p>
               </section>
@@ -114,20 +126,21 @@ export function stock(c: Context, t: string, inList = false) {
     }
     ${state.read === 'full' && !s.missing && !s.wait ? full(state, s, m) : ''}${s.links ? sources(s.links) : ''}
     <p class="small dim">
-      Information, not investment advice.${s.missing || s.wait ? '' : ' Growth and return assumptions are samples.'}
+      Information, not investment
+      advice.${s.missing || s.wait ? '' : s.approved ? ' The required return is a sample setting until you change it.' : ' Growth and return assumptions are samples.'}
     </p>
   </article>`;
 }
 
-function sigbox(c: Context, t: string, s: Stock, v: number | null) {
+function sigbox(c: Context, t: string, s: Stock) {
   const { data, state } = c;
-  const g = signal(s, v, state.assume),
+  const g = outlook(s, state.assume).signal,
     a = data.RATE[t];
   return html`<div class="two">
     <section class="panel">
       <h3 style="margin-top:0">Signal from my limits</h3>
       <p style="font-size:20px;font-weight:700;margin:0 0 6px;color:${g[1]}">${g[0]}</p>
-      ${g[2] ? html`<p class="small dim" style="margin:0">Lower limit EGP ${f(g[2])}, upper limit EGP ${f(g[3])}. <a href="#summary">Change my limits</a></p>` : ''}
+      ${g[2] ? html`<p class="small dim" style="margin:0">Lower limit EGP ${f(g[2])}, upper limit EGP ${f(g[3])}. <a href="#summary">Change my limits</a></p>` : ''}${signalNotes(s, state.assume).map((x) => html`<p class="small" style="margin:8px 0 0;color:var(--mid)">${x}</p>`)}
     </section>
     <section class="panel">
       <h3 style="margin-top:0">Published analyst rating</h3>
@@ -146,6 +159,10 @@ function sigbox(c: Context, t: string, s: Stock, v: number | null) {
   </div>`;
 }
 
+/** From the growth of the first five years to the long-term rate */
+export const toLongRate = (g: number, long: number) =>
+  Math.abs(g - long) < 0.05 ? 'stays at' : g < long ? 'rises to' : 'slows to';
+
 function full(state: State, s: Stock, m: ReturnType<typeof value>) {
   const lab = s.bank ? ['Return on equity', 'Excess profit'] : ['Growth', 'Owner earnings'];
   return html`<section class="panel" style="margin:20px 0">
@@ -153,7 +170,7 @@ function full(state: State, s: Stock, m: ReturnType<typeof value>) {
     <p>${s.basis}</p>
     <p>
       Ten years are forecast.
-      ${s.bank ? '' : `Growth starts at ${f(s.g * 100, 0)}% a year for five years and then slows to ${state.assume.gt}%. `}The
+      ${s.bank ? (s.approved ? 'The growth rate is not used for banks. ' : '') : `Growth starts at ${f(s.g * 100, 0)}% a year for five years and then ${toLongRate(s.g * 100, state.assume.gt)} ${state.assume.gt}%. `}The
       required return starts at ${state.assume.r0}% and falls to ${state.assume.r1}%, on the assumption that Egyptian
       interest rates come down over the decade.
     </p>
