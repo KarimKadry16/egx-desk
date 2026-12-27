@@ -60,7 +60,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(page.locator('#a-XAAA')).toContainText('No model value. The company figures wait for your check');
   await expect(page.locator('#a-XAAA')).toContainText('No analyst coverage found.');
   await page.goto('/#figures');
-  await expect(page.locator('#k-XAAA')).toContainText('0 of 5 checked');
+  await expect(page.locator('#k-XAAA')).toContainText('0 of 8 checked');
   await expect(page.locator('#f-XAAA-dps')).toContainText('Only found in a press report, so it is not used.');
   await expect(page.locator('#f-XAAA-dps button')).toHaveCount(0);
   await expect
@@ -73,7 +73,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
       'true',
     );
   }
-  await expect(page.locator('#k-XAAA')).toContainText('5 of 5 checked');
+  await expect(page.locator('#k-XAAA')).toContainText('5 of 8 checked');
   await page.locator('#f-XAAA-equity').getByRole('button', { name: 'Not sure' }).click();
   await expect(page.locator('#k-XAAA')).toContainText('4 correct');
   await page.locator('#f-XAAA-equity').getByRole('button', { name: 'Correct' }).click();
@@ -90,8 +90,26 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(stock).toContainText('TradingView: today, about 15 minutes delayed, only for viewing');
   await expect(stock).toContainText('The official Egyptian closing price is an average price');
   expect(shown).toContain((price / 2.5).toFixed(1));
-  await expect(stock.locator('[data-remarks]')).toHaveText('P/E and profit: Invented one-off gain.');
+  await expect(stock.locator('[data-remarks]')).toContainText('P/E and profit: Invented one-off gain.');
+  await expect(stock.locator('[data-remarks]')).toContainText('amount is not confirmed');
   await expect(stock.locator('table').first()).toContainText('Invented one-off gain.');
+
+  // Calculated earnings stand beside the printed ones; the last 12 months say period and basis
+  await page.goto('/#figures');
+  for (const id of ['staff', 'new-profit', 'new-profitBefore'])
+    await page.locator(`#f-XAAA-${id}`).getByRole('button', { name: 'Correct' }).click();
+  await expect(page.locator('#k-XAAA')).toContainText('8 of 8 checked');
+  await page.goto('/#s-XAAA');
+  await expect(stock.locator('.facts')).toContainText('P/E, calculated');
+  await expect(stock.locator('.facts')).toContainText(
+    'P/E 1 Oct 2025 to 30 Sep 2026, calculated, before the employees’ part',
+  );
+  await expect(stock.locator('.facts')).toContainText((price / 2.25).toFixed(1));
+  const notes = stock.locator('[data-remarks]');
+  await expect(notes).toContainText(`The report prints EGP 5.00 before this part (EGP 2.50 after the split)`);
+  await expect(notes).toContainText(`the P/E would be ${(price / 2.5).toFixed(1)}`);
+  await expect(notes).toContainText(`calculated: ${(price / 3).toFixed(1)}. Period: 1 Oct 2025 to 30 Sep 2026.`);
+  await expect(notes).toContainText('before the part of the profit for employees and the board. Only for information');
 
   // Ratings
   await stock.getByText('Enter a published rating').click();
@@ -116,6 +134,8 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await page.goto('/#summary');
   await expect(page.locator('main')).toContainText('Buy, Invented Bank');
   await expect(page.locator('main')).toContainText('XAAA: Invented one-off gain.');
+  await expect(page.locator('main')).toContainText(`printed: ${(price / 2.5).toFixed(1)}`);
+  await expect(page.locator('main')).toContainText('XAAA: P/E of the last 12 months, calculated');
   await expect(page.locator('main')).toContainText('No analyst coverage found');
 
   for (const width of [360, 768, 1300]) {

@@ -1,6 +1,7 @@
 import type { Company, Stock } from '../data/types';
 import type { GroupLines, PlanSettings, Side } from '../settings';
 import { kind, type Group } from './groups';
+import { above } from './scores';
 
 export type Listed = Company & { p: number };
 export type Chosen = Listed & { G: Side };
@@ -11,7 +12,7 @@ export const CASES: CaseName[] = ['weak', 'mid', 'strong'];
 
 /** Dividend above earnings or above free cash flow */
 export const badDividend = (s: Stock | undefined) =>
-  !!s && s.dps != null && (s.dps > (s.eps ?? 0) || s.dps > (s.fcf ?? 1e9));
+  !!s && s.dps != null && (above(s.dps, s.eps ?? 0) || above(s.dps, s.fcf ?? 1e9));
 
 /** Companies that pass the owner's rules, sorted by them. Those that only lean to a group are left out. */
 export function planList(all: Company[], stocks: Record<string, Stock>, pl: PlanSettings, lines: GroupLines) {

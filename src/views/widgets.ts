@@ -1,6 +1,7 @@
 // Small pieces that several tabs use
 import { kind } from '../calc/groups';
 import { badDividend } from '../calc/planner';
+import { above } from '../calc/scores';
 import { splitFactor } from '../calc/prices';
 import { isOld } from '../calc/ratings';
 import type { Source, Stock } from '../data/types';
@@ -71,4 +72,4 @@ export const emptyPage = (title: string, reason: string) =>
 
 export const percent = (x: number | null | undefined, n = 1) => (x == null ? '–' : f(x, n) + '%');
 export const dividendWarning = (s: Stock | undefined) =>
-  s && badDividend(s) ? ` Dividend above ${s.dps! > (s.eps ?? 0) ? 'earnings' : 'free cash flow'}.` : '';
+  s && badDividend(s) ? ` Dividend above ${above(s.dps!, s.eps ?? 0) ? 'earnings' : 'free cash flow'}.` : '';

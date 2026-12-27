@@ -1,4 +1,5 @@
 // Parts of a stock page that only local mode has: figures from the reports and ratings entered by hand
+import { priceEarnings } from '../calc/prices';
 import type { ReportRow, Stock } from '../data/types';
 import type { Context } from '../state';
 import { dayText, f, longDay, pc } from '../ui/format';
@@ -22,7 +23,7 @@ const table = (rows: ReportRow[]) =>
             html`<tr>
                 <td class="name" style="white-space:normal;min-width:120px">${r.name}</td>
                 <td>
-                  ${r.value ?? '–'}${r.adjusted ? html`<br /><span class="small dim">after the split: ${r.adjusted}</span>` : ''}${r.reason ? html`<br /><span class="small dim">${r.reason}</span>` : ''}
+                  ${r.value ?? '–'}${r.adjusted ? html`<br /><span class="small dim">after the split: ${r.adjusted}</span>` : ''}${r.calculated ? html`<br /><span class="small" style="color:var(--mid)">calculated, ${r.calculated}</span>` : ''}${r.reason ? html`<br /><span class="small dim">${r.reason}</span>` : ''}
                 </td>
                 <td style="text-align:left;white-space:normal;min-width:150px">${r.period}</td>
                 <td class="small" style="text-align:left;white-space:normal;min-width:200px">
@@ -55,15 +56,45 @@ export const chartPlace = (t: string) =>
     <div class="tv" data-tv="${t}"></div>
   </div>`;
 
+/** Calculated figures beside the printed ones, and the last 12 months */
+export function basisNotes(s: Stock): [title: string, text: string][] {
+  const { printed = {}, last12 } = s;
+  const out: [string, string][] = [];
+  if (printed.eps != null && s.eps != null)
+    out.push([
+      'P/E, calculated',
+      `Earnings per share of EGP ${f(s.eps)} are calculated: after the part of the profit for employees and the board. ${
+        printed.asPrinted == null
+          ? `The report prints no earnings per share. Before this part, profit divided by shares gives EGP ${f(printed.eps)}`
+          : `The report prints EGP ${f(printed.asPrinted)} before this part${printed.asPrinted === printed.eps ? '' : ` (EGP ${f(printed.eps)} after the split)`}`
+      }. With this figure the P/E would be ${f(priceEarnings({ p: s.p, eps: printed.eps }), 1)}.`,
+    ]);
+  if (printed.grow != null && s.grow != null)
+    out.push([
+      'Profit growth, calculated',
+      `${pc(s.grow)}, from the profit without one-off items as the company states it. The growth score uses this figure. The printed profit changed by ${pc(printed.grow)}.`,
+    ]);
+  if (last12)
+    out.push([
+      'P/E of the last 12 months, calculated',
+      `${last12.eps > 0 ? f(s.p / last12.eps, 1) : 'none, because of a loss'}. Period: ${last12.period}. Earnings per share EGP ${f(last12.eps)}, ${last12.basis}. Only for information: not used for scores or the model value.${last12.note ? ' ' + last12.note : ''}`,
+    ]);
+  return out;
+}
+
 /** Beside P/E and dividend yield: what these two figures do not say themselves */
-export const remarkBox = ({ old, pe = [], yield: paid }: NonNullable<Stock['remarks']>) =>
-  old || pe.length || paid
+export function remarkBox(s: Stock) {
+  const { old, pe = [], yield: paid } = s.remarks ?? {};
+  const basis = basisNotes(s);
+  return old || pe.length || paid || basis.length
     ? html`<div class="note" data-remarks style="margin:12px 0 0">
         ${old ? html`<p style="margin:0 0 6px"><b>${old}</b></p>` : ''}
+        ${basis.map(([title, text]) => html`<p style="margin:0 0 6px"><b>${title}:</b> ${text}</p>`)}
         ${pe.map((x) => html`<p style="margin:0 0 6px"><b>P/E and profit:</b> ${x}</p>`)}
         ${paid ? html`<p style="margin:0"><b>Dividend yield:</b> ${paid}</p>` : ''}
       </div>`
     : '';
+}
 
 export const reportPanel = ({ rows, newer }: NonNullable<Stock['report']>) =>
   html`<section class="panel" style="margin:18px 0">
