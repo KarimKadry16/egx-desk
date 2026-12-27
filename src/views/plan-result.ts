@@ -1,0 +1,150 @@
+import { CASES, type CaseName, type planResult } from '../calc/planner';
+import type { PlanSettings } from '../settings';
+import { f, pc } from '../ui/format';
+import { html } from '../ui/html';
+
+export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings) {
+  const { rows, tot, cash, R, dep, goal, nG, nI } = result;
+  const mx = Math.max(goal, dep, R.strong.end, pl.amt) * 1.02 || 1;
+  const bar = (l: string, sub: string, v: number, c: string) =>
+    html`<div class="out">
+      <span>${l}<br /><span class="small dim">${sub}</span></span>
+      <div class="t">
+        <i style="width:${Math.max(0, (v / mx) * 100)}%;background:${c}"></i
+        ><u style="left:${(pl.amt / mx) * 100}%" data-tip="Amount invested: EGP ${f(pl.amt, 0)}"></u>
+      </div>
+      <span class="num"
+        ><b>EGP ${f(v, 0)}</b
+        ><span class="small" style="color:${v >= pl.amt ? 'var(--good)' : 'var(--low)'}"
+          >${pc((v / pl.amt - 1) * 100)}</span
+        ></span
+      >
+    </div>`;
+  const ds = (k: CaseName) => `price ${R[k].pr < 0 ? '-' : '+'}${f(Math.abs(R[k].pr), 0)}, dividends +${f(R[k].dv, 0)}`;
+  const gt =
+    pl.goal <= R.mid.pc
+      ? 'within the middle case'
+      : pl.goal <= R.strong.pc
+        ? 'above the middle case, and needs forecasts to come close to true'
+        : 'above even the strong case. It would need prices to rise much faster than profits, or a lot of luck';
+  const miss = [
+    [pl.gp > 0 && !nG, 'growth'],
+    [pl.gp < 100 && !nI, 'income'],
+  ]
+    .filter((x) => x[0])
+    .map((x) => x[1]);
+  return html`<section class="sec">
+      <h2>3. Split of EGP ${f(pl.amt, 0)}</h2>
+      <div class="panel">
+        <div class="scroll">
+          <table class="pl">
+            <thead>
+              <tr>
+                <th class="name">Company</th>
+                <th>Share, %</th>
+                <th>Price</th>
+                <th>Shares</th>
+                <th>Cost, EGP</th>
+                <th>Weak</th>
+                <th>Middle</th>
+                <th>Strong</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(
+                (x) =>
+                  html`<tr>
+                    <td class="name">
+                      <button class="lk" data-an="${x.t}">${x.t}</button><br /><span
+                        class="small dim"
+                        style="white-space:normal"
+                        >${x.G === 'G' ? 'Growth' : 'Income'}, ${x.sec.toLowerCase()}</span
+                      >
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.5"
+                        id="w-${x.t}"
+                        data-w="${x.t}"
+                        aria-label="Share of ${x.t} in percent"
+                        value="${Math.round(x.w * 10) / 10}"
+                      />
+                    </td>
+                    <td>${f(x.p)}</td>
+                    <td>${f(x.n, 0)}</td>
+                    <td>${f(x.v, 0)}</td>
+                    ${CASES.map((k) => {
+                      const z = (x.k[k][0] + x.k[k][1]) * 100;
+                      return html`<td style="color:${z < 0 ? 'var(--low)' : 'var(--good)'}">${pc(z)}</td>`;
+                    })}
+                  </tr>`,
+              )}
+            </tbody>
+          </table>
+        </div>
+        <p class="small" style="margin:14px 0 0">
+          Total ${f(tot, 1)}%.
+          ${Math.abs(tot - 100) > 0.35 ? html`<b style="color:var(--low)">The shares should add up to 100%.</b> ` : ''}${miss.length ? html`<b style="color:var(--low)">No ${miss.join(' or ')} company chosen, so that money stays in cash.</b> ` : ''}${cash < -1 ? `This costs EGP ${f(-cash, 0)} more than you have.` : `Only whole shares are bought; EGP ${f(Math.max(cash, 0), 0)} stays in cash.`}${pl.gp && rows.some((x) => x.w > 25) ? ' At least one company holds more than a quarter of the money, so its result decides much of the outcome.' : ''}
+          <button class="lk" id="plequal">Split equally again</button>
+        </p>
+      </div>
+    </section>
+    ${
+      tot > 100.35
+        ? html`<section class="sec">
+            <h2>4. Possible value after one year</h2>
+            <p>Bring the shares down to 100% to see the results.</p>
+          </section>`
+        : html`<section class="sec">
+              <h2>4. Possible value after one year</h2>
+              <div class="panel">
+                ${bar('Weak case', ds('weak'), R.weak.end, '#8c6a4a')}${bar('Middle case', ds('mid'), R.mid.end, '#cc8200')}${bar('Strong case', ds('strong'), R.strong.end, '#f5a02c')}${bar('Deposit', 'at ' + pl.dep + '% interest', dep, '#3987e5')}
+                <p class="small dim">The white line marks the amount you put in.</p>
+                <p style="margin-top:14px"><b>My hoped gain of ${f(pl.goal, 0)}%</b> (EGP ${f(goal, 0)}) is ${gt}.</p>
+                ${R.mid.end < dep ? html`<p>In the middle case the deposit ends higher, and without the risk of loss in EGP.</p>` : html`<p>In the middle case the shares end higher than the deposit, but with the risk shown in the weak case.</p>`}
+                <div class="sl">
+                  <label
+                    >Price fall in the weak case: <b class="num" style="color:var(--ink)">${pl.fall}%</b
+                    ><input
+                      id="pl-fall"
+                      type="range"
+                      min="10"
+                      max="60"
+                      step="5"
+                      value="${pl.fall}"
+                      data-pl="fall" /></label
+                  ><label
+                    >Deposit interest to compare, %<input
+                      id="pl-dep"
+                      type="number"
+                      min="0"
+                      max="50"
+                      step="0.5"
+                      value="${pl.dep}"
+                      data-pl="dep"
+                  /></label>
+                </div>
+              </div>
+            </section>
+            <section class="sec">
+              <h2>How the three cases are calculated</h2>
+              <p>
+                <b>Weak:</b> profits do not grow, prices fall by ${pl.fall}% and half the dividend is paid.
+                <b>Middle:</b> half of the forecast profit growth arrives and the full dividend is paid.
+                <b>Strong:</b> the full forecast arrives, counted up to 40%.
+              </p>
+              <p>
+                In the middle and strong cases the price moves in step with profit, so the P/E stays the same. Real
+                prices do not follow profits this closely in a single year. The cases are examples, not limits: losses
+                can be larger than in the weak case.
+              </p>
+              <p>
+                Not included: trading fees, tax and changes in the value of the pound. The deposit rate is only a
+                starting value; your bank will offer a different rate.
+              </p>
+            </section>`
+    }`;
+}

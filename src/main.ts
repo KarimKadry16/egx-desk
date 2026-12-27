@@ -1,6 +1,8 @@
 import '@fontsource-variable/cairo/wght.css';
+// The data file is chosen in vite.config.ts, so that code and data stay separate
+import data from '@data';
+import type { Data } from './data/types';
+import { start } from './page';
 import './styles.css';
-import demo from '../demo/data.json';
-import { createApp } from './app.js';
 
-createApp(demo).mount();
+start(data as unknown as Data);

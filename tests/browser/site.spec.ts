@@ -197,3 +197,21 @@ test('planner survives a saved company that no longer exists', async ({ page }) 
   await page.goto('/#planner');
   await expect(page.locator('main h1')).toHaveText('Portfolio planner');
 });
+
+test('text saved in the browser or typed in is never run as code', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    const bad = '"><img src=x onerror="document.title=\'run\'">';
+    const figures = { p: 5, eps: 1, g: 0.1, b: 1, fcf: 1, dps: 1 };
+    const company = { ...figures, n: bad, sec: bad, d: bad, basis: bad, src: bad, why: bad, risk: bad };
+    localStorage.setItem('egx.mine', JSON.stringify({ ABCD: { ...company, links: [[bad, 'javascript:alert(1)']] } }));
+    localStorage.setItem('egx.watch', JSON.stringify(['ABCD', bad]));
+    localStorage.setItem('egx.read', JSON.stringify('full'));
+  });
+  for (const tab of TABS) {
+    await page.goto('/?' + tab + '#' + tab);
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.locator('main img, nav img, [href^="javascript"]')).toHaveCount(0);
+    await expect(page).not.toHaveTitle('run');
+  }
+});

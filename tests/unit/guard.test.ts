@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { figures, findProblems, privateTerms } from '../../scripts/guard-rules.mjs';
+import { figures, findProblems, privateTerms, watchlistTerms } from '../../scripts/guard-rules.mjs';
 
 // An invented stand-in for the private files
 const letters = 'ABCDEFGHIJKLMNOPQRSTUVWX'.split('');
@@ -54,6 +54,18 @@ describe('privacy guard', () => {
   });
   it('ignores short and round numbers', () => {
     expect([...figures('12.5 2026 50,000 1.5')]).toEqual([]);
+  });
+  it('reads the watchlist and finds its companies in any spelling', () => {
+    const watchlist = watchlistTerms('# List\n\nText ABC\n\n- ZZQ1\n- QZWX\n');
+    expect([...watchlist]).toEqual(['ZZQ1', 'QZWX']);
+    const look = (text: string) => findProblems('a', text, { ...terms, watchlist }, '');
+    for (const text of ['QZWX', 'about qzwx today', '"EGX:QZWX"', 'x_ZZQ1', 'qzwx.json']) {
+      expect(look(text)).toEqual(['a: company from the private watchlist']);
+    }
+    expect(look('QZWXY aqzwx')).toEqual([]);
+  });
+  it('stops if the watchlist is empty', () => {
+    expect(() => watchlistTerms('# List')).toThrow();
   });
   it('stops if the mockup cannot be understood', () => {
     expect(() => privateTerms('something else', '')).toThrow();

@@ -15,12 +15,18 @@
 | 0 | High | The hook that starts the guard before each commit was not switched on after setup. Noticed by the owner's question before the first commit. The guard now stops if the hook is off | `guard-run.test.ts` |
 | 1 | Low | One demo sentence matched the mockup once the page was built. Reworded; the finished page is now compared too | `guard.mjs --dist` |
 | 1 | High | The first fire drill showed that the last good version was not put back: GitHub refused the request of the restore script. The script is gone; the official publishing action does it now | `publish.test.ts`, fire drill |
+| 1 | Medium | The corrected restore step was proven by the second fire drill | Fire drill, 26 December 2026 |
+| 2 | Medium | The privacy guard did not know the private watchlist and did not read commit messages before a commit | `guard.test.ts`, `guard-run.test.ts` |
+| 2 | High | Texts from data files were inserted as HTML. Every inserted text is now escaped automatically, and links open only https addresses | `pages.test.ts`, `site.spec.ts` |
+| 2 | Medium | Fewer than six trading days stopped the page. It now shows a dash and the reason | `pages.test.ts` |
+| 2 | Medium | The program had no type checks. It is divided into parts, all of them checked | Type check |
+| 2 | Medium | The price chart assumed the year 2026 for dates without a year. The year now comes from the date of the data | `pages.test.ts` |
+| 2 | Medium | Damaged entries in the browser could stop the page. They are replaced by the defaults | `pages.test.ts` |
+| 2 | Medium | A share whose price did not move would have given an empty price chart | `pages.test.ts` |
 
 ## Open
 
-| Level now                           | Finding                                                                                               | Planned                              |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Low, high once outside data is used | Texts from data files are inserted as HTML. Safe today because all data is written in this repository | Package 2, required before package 3 |
-| Low                                 | Support and resistance need at least six trading days. A newer listing would stop the page            | Package 2                            |
-| Low                                 | `src/app.js` has no type checks                                                                       | Package 2                            |
-| Medium until proven                 | The corrected restore step can only be proven on GitHub                                               | Second fire drill after the merge    |
+| Level now | Finding                                                                                                                                                        | Planned   |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Low       | Some fixed texts call holdings, companies and settings "sample". The private version with real data needs its own wording                                      | Package 3 |
+| Low       | The security rule of the page does not allow the TradingView chart. The private version needs an exception, and TradingView then sees which symbols are opened | Package 6 |

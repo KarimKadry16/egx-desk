@@ -1,13 +1,14 @@
 // Stops private content from entering this public repository.
 //   node scripts/guard.mjs            all files Git would track (also used on GitHub)
 //   node scripts/guard.mjs --staged   what the next commit contains (before every commit)
+//   node scripts/guard.mjs --text F   one text: commit message or pull request text
 //   node scripts/guard.mjs --dist     the finished page in dist/ (before publishing)
 //   node scripts/guard.mjs --history  every version of every file and all commit messages
 // On the owner's computer it also compares against the files in private/.
 // It prints where something was found, never the full text that was found.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { findProblems, privateTerms } from './guard-rules.mjs';
+import { findProblems, privateTerms, watchlistTerms } from './guard-rules.mjs';
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28 });
 const list = (s) => s.split('\0').filter(Boolean);
@@ -35,6 +36,12 @@ const mockup = new URL('../private/index.html', import.meta.url);
 const handoff = new URL('../private/EGX_DESK_HANDOFF.md', import.meta.url);
 const hasPrivate = existsSync(mockup) && existsSync(handoff);
 const terms = hasPrivate ? privateTerms(readFileSync(mockup, 'utf8'), readFileSync(handoff, 'utf8')) : null;
+if (terms) {
+  // Without the list the guard could not protect it, so a missing file stops the commit
+  const watchlist = new URL('../private/watchlist.md', import.meta.url);
+  if (existsSync(watchlist)) terms.watchlist = watchlistTerms(readFileSync(watchlist, 'utf8'));
+  else problems.push('private/watchlist.md is missing, so it cannot be protected');
+}
 let email = '';
 try {
   email = git('config', '--global', 'user.email').trim();
@@ -52,6 +59,9 @@ if (mode === '--staged') {
   }
   const author = git('var', 'GIT_AUTHOR_IDENT');
   if (!author.includes('noreply.github.com>')) problems.push('the commit address is not the anonymous GitHub address');
+} else if (mode === '--text') {
+  check('text', readFileSync(process.argv[3], 'utf8'));
+  count++;
 } else if (mode === '--dist') {
   for (const f of readdirSync('dist', { recursive: true, withFileTypes: true })) {
     if (!f.isFile() || f.name.endsWith('.woff2')) continue;

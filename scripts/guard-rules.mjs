@@ -61,6 +61,13 @@ export function privateTerms(mockup, handoff) {
   };
 }
 
+/** Tickers from the owner's private watchlist: list items such as "- ABCD". */
+export function watchlistTerms(text) {
+  const found = [...text.matchAll(/^\s*[-*]\s*([A-Z0-9]{2,8})\b/gm)].map((m) => m[1]);
+  if (!found.length) throw new Error('Guard: private/watchlist.md contains no tickers');
+  return new Set(found);
+}
+
 export function findProblems(file, text, terms, email) {
   const out = [];
   if (/^(private\/|\.env$|\.env\.(?!example$)|node_modules\/)/.test(file))
@@ -69,6 +76,10 @@ export function findProblems(file, text, terms, email) {
   if (email && text.toLowerCase().includes(email.toLowerCase()))
     out.push(`${file}: contains the private email address`);
   if (!terms || file === 'package-lock.json') return out;
+
+  // The watchlist counts in any spelling, also in small letters
+  const all = new Set(text.toUpperCase().match(/(?<![A-Z0-9])[A-Z0-9]{2,8}(?![A-Z0-9])/g) ?? []);
+  for (const t of terms.watchlist ?? []) if (all.has(t)) out.push(`${file}: company from the private watchlist`);
 
   const caps = new Set(text.match(/\b[A-Z]{4,5}\b/g) ?? []);
   for (const t of terms.tickers) if (caps.has(t)) out.push(`${file}: real ticker (${t[0]}…)`);
