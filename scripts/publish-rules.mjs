@@ -27,6 +27,9 @@ export function publishProblems(files, data) {
   if (!tickers.length) out.push('no companies found in the data');
   for (const t of new Set(tickers)) if (!INVENTED.test(t)) out.push(`not an invented ticker: ${t}`);
 
+  if ([...files.values()].some((t) => /Private: real data|\/api\/page/.test(t)))
+    out.push('this is the private local version, not the demo');
+
   const page = files.get('index.html') ?? '';
   if (!/class="demo"[^>]*>\s*Demo data/.test(page)) out.push('the page has no "Demo data" notice');
   if (!/name="robots" content="noindex/.test(page)) out.push('the page does not ask search engines to stay away');

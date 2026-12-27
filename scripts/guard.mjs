@@ -8,7 +8,7 @@
 // It prints where something was found, never the full text that was found.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { findProblems, privateTerms, watchlistTerms } from './guard-rules.mjs';
+import { findProblems, localPrices, privateTerms, watchlistTerms } from './guard-rules.mjs';
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28 });
 const list = (s) => s.split('\0').filter(Boolean);
@@ -41,6 +41,18 @@ if (terms) {
   const watchlist = new URL('../private/watchlist.md', import.meta.url);
   if (existsSync(watchlist)) terms.watchlist = watchlistTerms(readFileSync(watchlist, 'utf8'));
   else problems.push('private/watchlist.md is missing, so it cannot be protected');
+  const local = new URL('../private/local/', import.meta.url);
+  const json = (name) => JSON.parse(readFileSync(new URL(name, local), 'utf8'));
+  if (existsSync(new URL('prices/', local)))
+    terms.local = localPrices(
+      readdirSync(new URL('prices/', local))
+        .filter((f) => f.endsWith('.json'))
+        .map((f) => json('prices/' + f)),
+    );
+  if (existsSync(new URL('symbols.json', local))) {
+    const names = json('symbols.json');
+    for (const t of terms.watchlist ?? []) if (names[t]) terms.names.add(names[t]);
+  }
 }
 let email = '';
 try {

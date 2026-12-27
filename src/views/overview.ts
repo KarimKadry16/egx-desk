@@ -1,5 +1,6 @@
 import type { Context } from '../state';
 import { html } from '../ui/html';
+import { showsTradingView } from '../ui/tradingview';
 import { ring } from './ring';
 import { readChoice, sources } from './widgets';
 
@@ -55,7 +56,7 @@ export function overview(c: Context) {
         <h1>${data.BRIEF.a[0]}</h1>
       </div>
     </div>
-    ${readChoice(state)}
+    ${c.panel?.()}${readChoice(state)}
     <p>${data.BRIEF.a[1]}</p>
     ${
       state.read !== '30'
@@ -80,7 +81,10 @@ export function overview(c: Context) {
     <div class="two">
       <section class="panel">
         <h2>Portfolio</h2>
-        <p class="small dim">Sample holdings, valued at the latest price found. Returns exclude dividends.</p>
+        <p class="small dim">
+          ${data.META.demo ? 'Sample holdings, valued' : 'My holdings, valued'} at the latest price found. Returns
+          exclude dividends.
+        </p>
         ${ring(c)}
         <details id="hd">
           <summary>Enter my holdings</summary>
@@ -109,9 +113,10 @@ export function overview(c: Context) {
         <p class="small dim" style="margin:8px 0 0">${data.META.indexLevels}</p>
       </section>
     </div>
+    ${showsTradingView(data) ? html`<div class="tv" data-tv="EGX30"></div>` : ''}
     <section class="sec">
       <h2>Latest news</h2>
-      ${data.NEWS.slice(0, 3).map(
+      ${data.NEWS.length ? '' : html`<p class="dim">${data.META.newsNote}</p>`}${data.NEWS.slice(0, 3).map(
         (n) =>
           html`<div class="art">
             <span class="kick small">${n.t.join(', ')}</span> <span class="small dim">${n.d}</span>

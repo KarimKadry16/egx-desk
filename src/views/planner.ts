@@ -4,9 +4,10 @@ import type { Context } from '../state';
 import { f } from '../ui/format';
 import { html } from '../ui/html';
 import { planView } from './plan-result';
-import { percent } from './widgets';
+import { emptyPage, percent } from './widgets';
 
 export function planner({ data, state }: Context) {
+  if (data.META.noFigures) return emptyPage('Portfolio planner', data.META.noFigures);
   const pl = state.plan;
   const L = planList(data.ALL, data.STOCKS, pl, state.type);
   const find = (t: string) => data.ALL.find((c) => c.t === t);

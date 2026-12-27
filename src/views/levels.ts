@@ -1,12 +1,24 @@
 import { isSpike, levels, MIN_DAYS, type Level } from '../calc/levels';
+import { thin } from '../calc/prices';
 import type { DailyPrices } from '../data/types';
 import type { Context } from '../state';
 import { f, longDay, pc } from '../ui/format';
 import { html } from '../ui/html';
 
-/** Reason shown for a newly listed company */
-export const tooShort = (d: DailyPrices) =>
-  `Only ${d.r.length} trading ${d.r.length === 1 ? 'day' : 'days'} so far. Levels need at least ${MIN_DAYS}.`;
+/** Why a company has no levels: a newly listed company, or prices that wait for a decision */
+export const noLevels = (d: DailyPrices) =>
+  d.stop ?? `Only ${d.r.length} trading ${d.r.length === 1 ? 'day' : 'days'} so far. Levels need at least ${MIN_DAYS}.`;
+
+/** Warning for a share that is hardly traded */
+function thinNote(x: number | null | undefined) {
+  const how = thin(x);
+  return how
+    ? html`<p style="color:var(--mid)">
+        <b>Traded ${how}:</b> typically EGP ${f(x! / 1e6, 1)} million a day over the last 20 trading days. Support and
+        resistance are less reliable.
+      </p>`
+    : '';
+}
 
 export function levelBox({ data, state }: Context, t: string) {
   const daily = data.DAILY[t];
@@ -15,7 +27,7 @@ export function levelBox({ data, state }: Context, t: string) {
     return html`<section class="sec">
       <h3 style="margin:0 0 6px">Support and resistance</h3>
       <p class="dim">
-        ${daily ? '– ' + tooShort(daily) : 'Not available: no daily high and low prices for this stock yet.'}
+        ${daily ? '– ' + noLevels(daily) : 'Not available: no daily high and low prices for this stock yet.'}
       </p>
     </section>`;
   const away = (x: number) => pc((x / k.C - 1) * 100);
@@ -34,6 +46,7 @@ export function levelBox({ data, state }: Context, t: string) {
       Nearest ${at(k.S[0], 'support')}, nearest ${at(k.R[0], 'resistance')}. Performance: ${pc(k.day)} on the last day,
       ${pc(k.five)} over 5 listed days, ${pc(k.all)} since ${longDay(daily.r[0]![0])}.
     </p>
+    ${thinNote(state.get(t)?.turnover)}
     <svg
       class="chart"
       style="height:280px"

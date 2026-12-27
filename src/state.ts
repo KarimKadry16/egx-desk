@@ -1,4 +1,5 @@
 import type { Data, Holdings, Stock } from './data/types';
+import type { Html } from './ui/html';
 import { ASSUMPTIONS, GROUP_LINES, PLAN, SEARCH } from './settings';
 
 export type ReadLength = '30' | '3' | 'full';
@@ -16,10 +17,11 @@ function load<T>(key: string, fallback: T): T {
   }
 }
 
-export function createState(data: Data) {
+/** `saveWatch`: local mode keeps the watchlist in a file instead of the browser */
+export function createState(data: Data, saveWatch?: (list: string[]) => void) {
   const state = {
     read: load<ReadLength>('read', '30'),
-    watch: load<string[]>('watch', data.DEFAULT),
+    watch: saveWatch ? [...data.DEFAULT] : load<string[]>('watch', data.DEFAULT),
     asked: load<string[]>('asked', data.ASKED),
     /** companies entered by hand */
     mine: load<Record<string, Stock>>('mine', {}),
@@ -32,6 +34,7 @@ export function createState(data: Data) {
     news: 'All',
   };
   const save = (key: Exclude<keyof typeof state, 'news'>) => {
+    if (key === 'watch' && saveWatch) return saveWatch(state.watch);
     try {
       localStorage.setItem('egx.' + key, JSON.stringify(state[key]));
     } catch {
@@ -43,4 +46,9 @@ export function createState(data: Data) {
 }
 export type State = ReturnType<typeof createState>;
 /** What every view needs */
-export type Context = { data: Data; state: State };
+export type Context = {
+  data: Data;
+  state: State;
+  /** local mode: loading prices, warnings and questions */
+  panel?: () => Html;
+};

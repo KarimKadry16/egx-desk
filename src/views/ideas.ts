@@ -1,14 +1,16 @@
+import { priceEarnings } from '../calc/prices';
 import type { Stock } from '../data/types';
 import type { Context } from '../state';
 import { f } from '../ui/format';
 import { html } from '../ui/html';
-import { slide } from './widgets';
+import { emptyPage, slide } from './widgets';
 
 export function ideas({ data, state }: Context) {
+  if (data.META.noFigures) return emptyPage('Find stocks', data.META.noFigures);
   const F = state.filter;
   // [figure of the company, does it pass, how it is shown]
   const rules: [(s: Stock) => number | null | undefined, (x: number) => boolean, (x: number) => string][] = [
-    [(s) => s.p / s.eps, (x) => x <= F.pe, (x) => f(x, 1)],
+    [priceEarnings, (x) => x <= F.pe, (x) => f(x, 1)],
     [(s) => s.roe, (x) => x >= F.roe, (x) => f(x, 0) + '%'],
     [(s) => (s.dps == null ? null : (s.dps / s.p) * 100), (x) => x >= F.dy, (x) => f(x, 1) + '%'],
     [(s) => s.de, (x) => x <= F.de, (x) => f(x, 2)],

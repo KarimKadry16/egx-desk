@@ -1,4 +1,5 @@
 import { signal, value } from '../calc/valuation';
+import { priceEarnings } from '../calc/prices';
 import type { Stock } from '../data/types';
 import type { Context, State } from '../state';
 import { f, pc } from '../ui/format';
@@ -13,7 +14,7 @@ export function stock(c: Context, t: string, inList = false) {
   const m = value(s, state.assume);
   const v = m.v;
   const gap = v ? (s.p / v - 1) * 100 : 0;
-  const pe = s.p / s.eps;
+  const pe = priceEarnings(s);
   const dps = s.dps ?? 0;
   const cover = (
     [
@@ -25,7 +26,7 @@ export function stock(c: Context, t: string, inList = false) {
   const ratios = [...new Set([t, ...state.watch])]
     .flatMap((u) => {
       const o = state.get(u);
-      return o ? [{ u, x: o.p / o.eps }] : [];
+      return o ? [{ u, x: priceEarnings(o) ?? 0 }] : [];
     })
     .filter((r) => r.x > 0)
     .sort((a, b) => a.x - b.x);
@@ -40,8 +41,8 @@ export function stock(c: Context, t: string, inList = false) {
       </div>
     </div>
     <p style="font-size:18px">
-      ${v ? `The price is ${Math.abs(gap) < 3 ? 'close to' : f(Math.abs(gap), 0) + '% ' + (gap > 0 ? 'above' : 'below')} the model value of EGP ${f(v)}.` : 'No model value, because owner earnings are missing or negative.'}
-      The dividend source is: ${s.src.toLowerCase()}.
+      ${v ? `The price is ${Math.abs(gap) < 3 ? 'close to' : f(Math.abs(gap), 0) + '% ' + (gap > 0 ? 'above' : 'below')} the model value of EGP ${f(v)}.` : s.missing ? `No model value. ${s.missing}` : 'No model value, because owner earnings are missing or negative.'}
+      ${s.missing ? '' : `The dividend source is: ${s.src.toLowerCase()}.`}
     </p>
     <div class="facts num">
       <div><span>Price, ${s.d}</span><b>${f(s.p)}</b></div>
@@ -58,13 +59,13 @@ export function stock(c: Context, t: string, inList = false) {
         ? html`<h3 style="margin-top:26px">Longer price history and model value</h3>
             <svg class="chart" id="c-${t}" role="img" aria-label="${t} closing prices and model value"></svg>
             <p class="small dim">
-              Single closing prices, joined by straight lines and not adjusted for share
-              issues.${data.META.tradingView ? html` <a href="https://www.tradingview.com/symbols/EGX-${t}/" target="_blank" rel="noopener">Open the live chart on TradingView</a>` : ''}
+              Single closing prices, joined by straight lines and
+              ${data.META.demo ? 'not adjusted for share issues' : 'adjusted only for confirmed splits'}.${data.META.tradingView ? html` <a href="https://www.tradingview.com/symbols/EGX-${t}/" target="_blank" rel="noopener">Open the live chart on TradingView</a>` : ''}
             </p>`
         : ''
     }${showsTradingView(data) ? html`<div class="tv" data-tv="${t}"></div>` : ''}
     ${
-      state.read === '30'
+      state.read === '30' || s.missing
         ? ''
         : html`<div class="two">
               <section class="panel">
@@ -98,15 +99,17 @@ export function stock(c: Context, t: string, inList = false) {
                 )}
                 <p class="small dim">
                   Price divided by the last earnings per share${s.eps ? ', here EGP ' + f(s.eps) : ''}. A P/E of
-                  ${f(pe, 1)} equals an earnings yield of ${f(100 / pe, 1)}%.
+                  ${f(pe, 1)} equals an earnings yield of ${f(pe && 100 / pe, 1)}%.
                 </p>
               </section>
             </div>
             <h3>Main risk</h3>
             <p>${s.risk}</p>`
     }
-    ${state.read === 'full' ? full(state, s, m) : ''}${s.links ? sources(s.links) : ''}
-    <p class="small dim">Information, not investment advice. Growth and return assumptions are samples.</p>
+    ${state.read === 'full' && !s.missing ? full(state, s, m) : ''}${s.links ? sources(s.links) : ''}
+    <p class="small dim">
+      Information, not investment advice.${s.missing ? '' : ' Growth and return assumptions are samples.'}
+    </p>
   </article>`;
 }
 
@@ -220,15 +223,17 @@ export const FIELDS = [
   ['g', 'Growth years 1-5, %', true],
 ] as const;
 
-export function manual(t: string, inList = false) {
+/** `own`: local mode, where prices are loaded for the watchlist */
+export function manual(t: string, inList = false, own = false) {
   return html`<article class="art">
     <div class="row" style="justify-content:space-between">
       <h2>${t}</h2>
       <button ${inList ? 'data-rm' : 'data-close'}="${t}">${inList ? 'Remove' : 'Close'}</button>
     </div>
     <p>
-      No data for this ticker yet. The finished dashboard fills it on the next agent run. To see the analysis now, enter
-      the figures in EGP.
+      No data for this ticker yet.
+      ${own ? (inList ? 'Load new prices to fill it.' : 'Add it to the watchlist to load its prices.') : 'The finished dashboard fills it on the next agent run.'}
+      To see the analysis now, enter the figures in EGP.
     </p>
     <form class="man" data-t="${t}">
       <div class="sl">

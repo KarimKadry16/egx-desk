@@ -1,4 +1,5 @@
 dist/
+dist-local/
 test-results/
 playwright-report/
 package-lock.json
@@ -6,3 +7,4 @@ demo/data.json
 tests/unit/demo-expected.json
 private/
 test-results-live/
+test-results-local/

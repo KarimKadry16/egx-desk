@@ -5,10 +5,11 @@ import type { Context } from '../state';
 import { GROUP_COLOURS } from '../ui/charts';
 import { f } from '../ui/format';
 import { html } from '../ui/html';
-import { dividendWarning, kindOf, percent, slide } from './widgets';
+import { dividendWarning, emptyPage, kindOf, percent, slide } from './widgets';
 
 export function groups(c: Context) {
   const { data, state } = c;
+  if (data.META.noFigures) return emptyPage('Growth and income', data.META.noFigures);
   const L = data.ALL.map((x) => ({ ...x, q: kind(x, state.type) }));
   type Row = Company & { q: Group | null };
   const pick = (k: Group['k'], lean: boolean) =>

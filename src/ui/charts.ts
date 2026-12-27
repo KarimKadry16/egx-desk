@@ -59,20 +59,23 @@ export function priceBars(d: DailyPrices | undefined): Drawing | null {
       z.at = Math.min(z.at, limit);
       limit = z.at - 30;
     }
-    const step = W < 520 ? 6 : 4;
+    // Up to 24 days as in the mockup; with more days only as many dates as there is room for
+    const gap = (W - l - r - 20) / (R.length - 1);
+    const step = R.length > 24 ? Math.ceil(58 / gap) : W < 520 ? 6 : 4;
+    const [tick, touch] = R.length > 24 ? [Math.min(6, gap * 0.7), gap] : [6, 16];
     return html`${near.map((z) => html`<line x1="${l}" x2="${W - r}" y1="${y(z.v)}" y2="${y(z.v)}" stroke="${z.colour}" stroke-width="1.5" stroke-dasharray="6 5" />`)}${R.map(
       (q, i) =>
         html`<line x1="${x(i)}" x2="${x(i)}" y1="${y(q[1])}" y2="${y(q[2])}" stroke="#e08f10" stroke-width="2" /><line
             x1="${x(i)}"
-            x2="${x(i) + 6}"
+            x2="${x(i) + tick}"
             y1="${y(q[3])}"
             y2="${y(q[3])}"
             stroke="#ffd38a"
             stroke-width="2.5"
           /><rect
-            x="${x(i) - 8}"
+            x="${x(i) - touch / 2}"
             y="0"
-            width="16"
+            width="${touch}"
             height="${H - b}"
             fill="transparent"
             data-tip="${q[0]}: high ${f(q[1])}, low ${f(q[2])}, close ${f(q[3])}"

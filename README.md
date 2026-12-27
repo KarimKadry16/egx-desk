@@ -14,15 +14,21 @@ You need [Node.js](https://nodejs.org) 24 or newer.
 | ---------------------------------------- | --------------------------------------------------------------------------------- |
 | `npm install`                            | Installs the tools and switches on the privacy guard                              |
 | `npx playwright install chromium webkit` | Installs the test browsers (once)                                                 |
+| `npm start`                              | Local mode: opens the dashboard with your own data (see below)                    |
 | `npm run dev`                            | Opens the site for development                                                    |
 | `npm run check`                          | Runs all checks                                                                   |
 | `npm run test:reference`                 | Compares the calculations with the original mockup (only where `private/` exists) |
+
+## Local mode
+
+The dashboard with real closing prices runs only on your computer. Double-click `EGX Desk.command` (Mac) or `EGX Desk.cmd` (Windows), or run `npm start`. You need your own free key from [EODHD](https://eodhd.com) in the file `.env`; copy `.env.example` for that. Your key, watchlist and prices stay in `.env` and `private/`, which Git ignores. Check the provider's terms: a personal plan is for your own use only.
 
 ## Where things are
 
 | Folder     | Content                                           |
 | ---------- | ------------------------------------------------- |
 | `src/`     | The page and its calculations                     |
+| `local/`   | Local mode: loading, checking and storing prices  |
 | `demo/`    | Invented data, written by `scripts/make-demo.mjs` |
 | `scripts/` | Demo data and the privacy guard                   |
 | `tests/`   | Calculation, data, reference and browser tests    |

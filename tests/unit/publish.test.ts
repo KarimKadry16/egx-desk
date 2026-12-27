@@ -29,6 +29,7 @@ describe('only the demo may be published', () => {
     ['a page open to search engines', { 'index.html': page.replace('noindex', 'all') }],
     ['an unknown company in the program', { 'assets/index-b.js': 'x={QQQQ:{n:1}}' }],
     ['an unknown address', { 'assets/index-b.js': '"https://prices.invalid/"' }],
+    ['the private local version', { 'assets/index-b.js': 'fetch("/api/page")' }],
     ['a page built from other data', { 'assets/index-a1.js': '' }],
   ])('stops %s', (_, extra) => expect(publishProblems(site(extra), demo)).not.toEqual([]));
 });

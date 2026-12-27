@@ -1,0 +1,160 @@
+// Loads closing prices and splits with as few requests as possible
+import { jumps, type Row } from '../src/calc/prices.ts';
+import { addDays, dueDay, fullLabel, lastFinalDay } from './calendar.ts';
+import { merge, problem, withoutRepeats } from './check.ts';
+import { LoadError, type Eodhd } from './eodhd.ts';
+import { INDEX, type Store } from './store.ts';
+
+const lastDay = (rows: Row[] | undefined) => rows?.at(-1)?.[0] ?? '';
+const text = (e: unknown) => (e instanceof LoadError ? e.message : 'Something went wrong. The old prices stay.');
+
+/** Companies and index without the prices of the last trading day, the oldest first */
+export function waiting(store: Store, now: Date) {
+  const due = dueDay(now);
+  const last = (t: string) => lastDay(store.prices(t)?.rows);
+  const shares = store
+    .watchlist()
+    .map((t) => ({ t, last: last(t) }))
+    .filter((x) => x.last < due)
+    .sort((a, b) => (a.last < b.last ? -1 : a.last > b.last ? 1 : 0));
+  return { shares, index: last(INDEX) < due };
+}
+
+/** Companies whose splits were not asked for in the last 30 days */
+export function splitsToCheck(store: Store, now: Date) {
+  const companies = store.companies();
+  const limit = addDays(now.toISOString().slice(0, 10), -30);
+  return store.watchlist().filter((t) => store.prices(t) && (companies[t]?.checked ?? '') < limit);
+}
+
+/** Stores the reported splits as questions. Splits the owner has already decided about stay as they are. */
+async function askSplits(store: Store, api: Eodhd, t: string, now: Date) {
+  const today = now.toISOString().slice(0, 10);
+  const found = await api.splits(t, addDays(today, -366));
+  let fresh = 0;
+  store.changeCompany(t, (c) => {
+    c.checked = today;
+    c.events ??= [];
+    for (const [date, ratio] of found) {
+      const near = (e: { date: string }, days: number) =>
+        Math.abs(Date.parse(e.date) - Date.parse(date)) <= days * 864e5;
+      // A locked event, such as a merger, also covers a split reported some days away
+      if (c.events.some((e) => (e.status === 'never' && near(e, 30)) || (e.status === 'adjust' && near(e, 3))))
+        continue;
+      c.events = c.events.filter((e) => !(e.status === 'ask' && near(e, 3)));
+      c.events.push({ date, ratio, status: 'ask' });
+      fresh++;
+    }
+  });
+  return fresh;
+}
+
+/** Large moves nobody has explained yet: first ask for splits, then ask the owner */
+async function explainJumps(store: Store, api: Eodhd, t: string, rows: Row[], now: Date) {
+  const open = () => {
+    const events = store.companies()[t]?.events ?? [];
+    return jumps(rows).filter((d) => !events.some((e) => Math.abs(Date.parse(e.date) - Date.parse(d)) <= 3 * 864e5));
+  };
+  if (!open().length) return;
+  let failed: unknown;
+  try {
+    await askSplits(store, api, t, now);
+  } catch (e) {
+    failed = e;
+  }
+  const dates = open();
+  if (dates.length)
+    store.changeCompany(t, (c) => (c.events ??= []).push(...dates.map((date) => ({ date, status: 'ask' as const }))));
+  if (failed) throw failed;
+}
+
+async function loadOne(store: Store, api: Eodhd, t: string, now: Date) {
+  const final = lastFinalDay(now);
+  let rows = await api.prices(t, addDays(final, -366));
+  const bad = problem(rows);
+  if (bad) throw new LoadError(`not used, because ${bad}. The old prices stay.`);
+  // Before the close the last value is not a closing price yet
+  rows = rows.filter((r) => r[0] <= final);
+  if (t === INDEX) rows = withoutRepeats(rows);
+  const stored = store.prices(t)?.rows ?? [];
+  const merged = merge(stored, rows);
+  if ('changed' in merged)
+    throw new LoadError(
+      `not used, because the price of ${fullLabel(merged.changed)} has changed. The old prices stay.`,
+    );
+  store.savePrices(t, { loaded: now.toISOString(), rows: merged.rows });
+  if (t !== INDEX) await explainJumps(store, api, t, merged.rows, now);
+  return { last: lastDay(merged.rows), fresh: lastDay(merged.rows) > lastDay(stored) };
+}
+
+export async function loadPrices(store: Store, api: Eodhd, now: Date): Promise<string[]> {
+  const before = api.used();
+  const { shares, index } = waiting(store, now);
+  if (!shares.length && !index) return ['All prices are up to date. No request was needed.'];
+  const out: string[] = [];
+  const updated: string[] = [];
+  const newest = store
+    .watchlist()
+    .map((t) => lastDay(store.prices(t)?.rows))
+    .reduce((a, b) => (a > b ? a : b), '');
+  let nothingNew = false;
+  let stopped = false;
+  const jobs = [...shares, ...(index ? [{ t: INDEX, last: lastDay(store.prices(INDEX)?.rows) }] : [])];
+  for (const [i, { t, last }] of jobs.entries()) {
+    // One up-to-date share had nothing new: the others would not have either, so save the requests
+    if (nothingNew && last >= newest) continue;
+    try {
+      const r = await loadOne(store, api, t, now);
+      if (r.fresh) updated.push(t);
+      else if (t !== INDEX && last && last === newest) nothingNew = true;
+    } catch (e) {
+      out.push(`${t}: ${text(e)}`);
+      if (e instanceof LoadError && e.stop) {
+        const rest = jobs.slice(i).map((x) => x.t);
+        out.push(`Not finished: ${rest.join(', ')}.`);
+        stopped = true;
+        break;
+      }
+    }
+  }
+  if (!Object.keys(store.symbols()).length && !stopped && api.left())
+    try {
+      store.saveSymbols(await api.symbols());
+    } catch (e) {
+      out.push(text(e));
+    }
+  if (updated.length) out.unshift(`New prices for ${updated.join(', ')}.`);
+  else if (nothingNew)
+    out.unshift('No newer closing prices yet. They may arrive later today, or the exchange was closed.');
+  return [...out, `Requests used now: ${api.used() - before}.`];
+}
+
+export async function checkSplits(store: Store, api: Eodhd, now: Date): Promise<string[]> {
+  const out: string[] = [];
+  const before = api.used();
+  let found = 0;
+  let done = 0;
+  for (const t of splitsToCheck(store, now)) {
+    try {
+      found += await askSplits(store, api, t, now);
+      done++;
+    } catch (e) {
+      out.push(`${t}: ${text(e)}`);
+      if (e instanceof LoadError && e.stop) break;
+    }
+  }
+  const result = found ? `${found} reported. Please decide below.` : 'nothing new.';
+  return [`Splits checked for ${done} companies: ${result}`, ...out, `Requests used now: ${api.used() - before}.`];
+}
+
+/** The owner's answer to a question */
+export function decide(store: Store, t: string, date: string, split: boolean) {
+  let done = false;
+  store.changeCompany(t, (c) => {
+    const e = c.events?.find((x) => x.date === date && x.status === 'ask');
+    if (!e || (split && !e.ratio)) return;
+    e.status = split ? 'adjust' : 'never';
+    done = true;
+  });
+  return done;
+}

@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 // Written into the page, so that the live test knows which version is online
@@ -9,8 +10,37 @@ const project = (name: string) => ({
   test: { name, include: [`tests/${name}/**/*.test.ts`] },
 });
 
-export default defineConfig({
+/** Local mode ("npm start"): the same page with the owner's data and the TradingView charts */
+const OWN: [string, string][] = [
+  ['./src/main.ts', './src/local.ts'],
+  [
+    '<p class="demo">Demo data: everything here is invented</p>',
+    '<p class="demo own">Private: real data, only on this computer</p>',
+  ],
+  ['EGX Desk (Demo data)', 'EGX Desk (private)'],
+  ['Demo of a stock market dashboard. All companies and figures are invented.', 'Private stock market dashboard.'],
+  [
+    "default-src 'self';",
+    "default-src 'self'; script-src 'self' https://s3.tradingview.com; frame-src https://*.tradingview.com https://*.tradingview-widget.com;",
+  ],
+];
+const ownPage: Plugin = {
+  name: 'own-page',
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (page) =>
+      OWN.reduce((text, [a, b]) => {
+        if (!text.includes(a)) throw new Error('index.html has changed, please adapt OWN in vite.config.ts: ' + a);
+        return text.replace(a, b);
+      }, page),
+  },
+};
+
+export default defineConfig(({ mode }) => ({
   base: './',
+  // The file .env holds the owner's key. The page never needs it.
+  envDir: false,
   resolve: { alias: { '@data': fileURLToPath(new URL('demo/data.json', import.meta.url)) } },
+  ...(mode === 'own' ? { plugins: [ownPage], build: { outDir: 'dist-local' } } : {}),
   test: { projects: [project('unit'), project('data'), project('reference')] },
-});
+}));

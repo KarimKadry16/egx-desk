@@ -1,0 +1,12 @@
+// Tests local mode ("npm start") with invented companies and without any real request
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  testDir: 'tests/local',
+  outputDir: 'test-results-local',
+  forbidOnly: !!process.env.CI,
+  timeout: 90_000,
+  reporter: 'list',
+  use: { baseURL: 'http://localhost:4190' },
+  webServer: { command: 'node tests/local/serve.ts 4190', url: 'http://localhost:4190', reuseExistingServer: false },
+});

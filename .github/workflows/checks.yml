@@ -41,6 +41,8 @@ jobs:
       - run: npm run test:browser
       - name: Test of the live site, tried out on the finished build
         run: npm run test:live
+      - name: Local mode with invented companies
+        run: npm run test:local
       - name: Hand over exactly the tested files for publishing
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -52,3 +54,27 @@ jobs:
           name: browser-report
           path: playwright-report/
           retention-days: 7
+
+  windows:
+    name: Local mode on Windows
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --project unit tests/unit/local.test.ts
+      - run: npx playwright install chromium
+      - run: npm run test:local
+      - name: The program starts and shows its page
+        shell: bash
+        run: |
+          node local/start.ts --no-open &
+          curl -sS --retry 20 --retry-connrefused --retry-delay 1 http://localhost:4180/ | grep 'Private: real data'
+          curl -sS http://localhost:4180/api/page | grep '"status"'
