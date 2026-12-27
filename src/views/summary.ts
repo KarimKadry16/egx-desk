@@ -1,12 +1,13 @@
 import { levels } from '../calc/levels';
 import { priceEarnings } from '../calc/prices';
 import { scores } from '../calc/scores';
-import { signal, value } from '../calc/valuation';
+import { outlook, value } from '../calc/valuation';
+import type { Stock } from '../data/types';
 import type { Context } from '../state';
 import { dayText, f, longDay, pc } from '../ui/format';
-import { html } from '../ui/html';
+import { html, link } from '../ui/html';
 import { noLevels } from './levels';
-import { basisNotes } from './own';
+import { basisNotes, recentBasis, signalNotes } from './own';
 import { kindText, NO_COVERAGE, ownRatings, scoreCell, slide, tone } from './widgets';
 
 export function summary(c: Context) {
@@ -25,6 +26,14 @@ export function summary(c: Context) {
     return r
       ? { text: `${r.rating}, ${r.source}, ${dayText(r.date)}${r.old ? ' (old)' : ''}`, target: r.now }
       : { text: NO_COVERAGE, target: null };
+  };
+  /** lower and higher value beside the model value */
+  const range = (s: Stock) => {
+    const { low, high, second, uncertain, last } = outlook(s, state.assume);
+    return low && high
+      ? html`<br /><span class="small dim">${f(low.v)} to ${f(high.v)}</span
+          >${uncertain ? html`<br /><span class="small" style="color:var(--mid)">uncertain${last ? html`<br />last 12 months: ${f(last.v)}${recentBasis(s) ? html`,<br />before the employees’ part` : ''}` : ''}</span>` : ''}${s.bank ? html`<br /><span class="small dim">growth rate not used</span>` : ''}${second ? html`<br /><span class="small dim">with ${s.approved!.other!.name}: ${f(second.v)}</span>` : ''}`
+      : '';
   };
   const nm = (x: { t: string }) => html`<td class="name"><a href="#s-${x.t}">${x.t}</a></td>`;
   return html`<div class="top">
@@ -89,12 +98,17 @@ export function summary(c: Context) {
             </thead>
             <tbody>
               ${k.map((x) => {
-                const g = signal(x.s, x.v, state.assume),
+                const g = outlook(x.s, state.assume).signal,
+                  notes = signalNotes(x.s, state.assume),
                   a = rated(x.t);
                 return html`<tr>
                   ${nm(x)}
                   <td>${x.v ? pc((x.s.p / x.v - 1) * 100) : '–'}</td>
-                  <td style="text-align:left;color:${g[1]};font-weight:700">${g[0]}</td>
+                  <td
+                    style="text-align:left;${notes.length ? 'white-space:normal;min-width:230px;' : ''}color:${g[1]};font-weight:700"
+                  >
+                    ${g[0]}${notes.map((n) => html`<br /><span class="small dim" style="font-weight:400">${n}</span>`)}
+                  </td>
                   <td style="text-align:left">${a.text}</td>
                   <td>${f(a.target)}</td>
                   <td>${a.target ? pc((a.target / x.s.p - 1) * 100) : '–'}</td>
@@ -174,7 +188,7 @@ export function summary(c: Context) {
                   ${nm(x)}
                   <td>${f(x.s.p)}</td>
                   <td>${x.s.d}</td>
-                  <td>${f(x.v)}</td>
+                  <td>${f(x.v)}${range(x.s)}</td>
                   <td>${x.v ? pc((x.s.p / x.v - 1) * 100) : '–'}</td>
                   <td>${x.s.dps != null ? f((x.s.dps / x.s.p) * 100, 1) + '%' : '–'}</td>
                   <td style="text-align:left;white-space:normal;min-width:190px">${x.s.src}</td>
@@ -183,8 +197,9 @@ export function summary(c: Context) {
           </tbody>
         </table>
       </div>
-      ${data.META.noFigures ? html`<p class="small dim">– ${data.META.noFigures}</p>` : ''}${wait.length ? html`<p class="small dim">Waiting for data: ${wait.join(', ')}</p>` : ''}
+      ${data.META.noFigures && k.every((x) => x.s.missing) ? html`<p class="small dim">– ${data.META.noFigures}</p>` : ''}${wait.length ? html`<p class="small dim">Waiting for data: ${wait.join(', ')}</p>` : ''}
     </section>
+    ${k.filter((x) => x.s.approved?.budget && x.v).map((x) => html`<p class="small" style="color:var(--mid)"><b>${x.t}, risk for the model value, lower budget:</b> ${x.s.approved!.budget!.text} Source: ${link(...x.s.approved!.budget!.source)}.</p>`)}
     <div class="note">
       Scores run from 0 to 100 and use draft formulas. A dash means the figure was not found. A star means that only
       three of the five measures were available, so the score is less reliable. A score is a sorting aid, not a buy or

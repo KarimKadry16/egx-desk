@@ -41,6 +41,12 @@
 | 3 | Low | A negative figure of a report was shown without its minus sign | `figures.test.ts` |
 | 3 | Low | A public test contained a figure from a real report. Replaced by an invented one | Search by hand |
 | 3 | Medium | A report that had already deducted the payouts from the equity made return on equity and the quality score look too good beside other companies | `figures.test.ts` |
+| 3 | Medium | On a phone the third column of the new table with model values was cut off | `figures.spec.ts` |
+| 3 | Medium | An old full year alone could still give a clear signal although newer results were very different | `figures.test.ts` |
+| 3 | Low | The summary table said that growth rates are missing although they were approved | `figures.spec.ts` |
+| 3 | Medium | Free cash flow had two meanings on one page: with and without the interest received | `figures.test.ts` |
+| 3 | Medium | Without confirmed investments the dividend was called "not covered after investment" | `figures.test.ts` |
+| 3 | Low | The text said that growth slows to the long-term rate, also when it rises | `figures.test.ts` |
 
 ## Open
 

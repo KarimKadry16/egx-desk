@@ -61,6 +61,12 @@ export interface Stock {
   g: number;
   /** how the starting figure was chosen */
   basis: string;
+  /** banks: part of the profit that stays in the bank. Without it the 66% of the mockup is used. */
+  keep?: number;
+  /** decimals of the figures per share, if the report prints more than two */
+  digits?: { eps?: number; dps?: number; printed?: number };
+  /** a growth rate the owner has approved, and what must be shown with the model value */
+  approved?: Approved;
   /** dividend source, and why */
   src: string;
   why: string;
@@ -68,6 +74,18 @@ export interface Stock {
   s?: Point[];
   links?: Source[];
   risk: string;
+}
+
+export interface Approved {
+  /** "2026-12-27" */
+  day: string;
+  reason: string;
+  /** the starting figure that is not used: its name and value a share */
+  other?: { name: string; b: number; digits?: number };
+  /** The full year is old. Without a figure for the last 12 months the signal cannot be tested. */
+  recent?: { b?: number; period?: string; basis?: string };
+  /** the company's own budget, if it is lower than the last profit */
+  budget?: { text: string; source: Source };
 }
 
 /** One figure from a report. Without a value the reason says why. */

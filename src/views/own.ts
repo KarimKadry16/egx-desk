@@ -1,5 +1,7 @@
 // Parts of a stock page that only local mode has: figures from the reports and ratings entered by hand
 import { priceEarnings } from '../calc/prices';
+import { outlook, STEP, type Line } from '../calc/valuation';
+import type { Assumptions } from '../settings';
 import type { ReportRow, Stock } from '../data/types';
 import type { Context } from '../state';
 import { dayText, f, longDay, pc } from '../ui/format';
@@ -66,7 +68,7 @@ export function basisNotes(s: Stock): [title: string, text: string][] {
       `Earnings per share of EGP ${f(s.eps)} are calculated: after the part of the profit for employees and the board. ${
         printed.asPrinted == null
           ? `The report prints no earnings per share. Before this part, profit divided by shares gives EGP ${f(printed.eps)}`
-          : `The report prints EGP ${f(printed.asPrinted)} before this part${printed.asPrinted === printed.eps ? '' : ` (EGP ${f(printed.eps)} after the split)`}`
+          : `The report prints EGP ${f(printed.asPrinted, s.digits?.printed)} before this part${printed.asPrinted === printed.eps ? '' : ` (EGP ${f(printed.eps)} after the split)`}`
       }. With this figure the P/E would be ${f(priceEarnings({ p: s.p, eps: printed.eps }), 1)}.`,
     ]);
   if (printed.equity != null && printed.equityUsed != null)
@@ -100,6 +102,95 @@ export function remarkBox(s: Stock) {
         ${paid ? html`<p style="margin:0"><b>Dividend yield:</b> ${paid}</p>` : ''}
       </div>`
     : '';
+}
+
+/** A signal in the middle of a sentence. The words themselves never change. */
+const words = (x: Line) => `“${x.signal[0]}”`;
+const rate = (x: number) => f(x * 100, 0) + '%';
+
+/** Says beside a signal what would change it */
+export function signalNotes(s: Stock, a: Assumptions): string[] {
+  const o = outlook(s, a);
+  const { recent, other } = s.approved ?? {};
+  if (!s.approved || !o.main.v || !o.low || !o.high) return [];
+  const [down, up] = s.bank
+    ? ['a return on equity 2.5 points lower', 'one 2.5 points higher']
+    : [`${rate(s.g - STEP)} growth`, `${rate(s.g + STEP)}`];
+  return [
+    ...(o.uncertain
+      ? [
+          o.last
+            ? `Uncertain: the last full year gives ${words(o.main)}, the last 12 months give ${words(o.last)}.`
+            : `Uncertain: the last full year gives ${words(o.main)}, but it is old and the last 12 months cannot be calculated.`,
+        ]
+      : recent
+        ? ['The last full year is old. The last 12 months give the same signal.']
+        : []),
+    ...(o.changes
+      ? [`The signal depends on the assumption: with ${down} it is ${words(o.low)}, with ${up} ${words(o.high)}.`]
+      : []),
+    ...(o.otherChanges && other ? [`With ${other.name} as the starting figure it would be ${words(o.second!)}.`] : []),
+  ];
+}
+
+/** The value of the last 12 months contains the part for employees and the board, the yearly one does not */
+export const recentBasis = (s: Stock) =>
+  s.approved?.recent?.b != null && s.printed?.eps != null && s.eps != null
+    ? `the value from the last 12 months uses earnings before the part of the profit for employees and the board. The yearly model value is after this part, which was EGP ${f(s.printed.eps - s.eps)} a share in the last full year. After this part, the value from the last 12 months would be lower.`
+    : '';
+
+/** Model value with everything that belongs beside it */
+export function valuePanel(s: Stock, a: Assumptions) {
+  const o = outlook(s, a);
+  const { approved } = s;
+  if (!approved || !o.main.v || !o.low || !o.high) return '';
+  const label = (d: number) =>
+    s.bank
+      ? `Return on equity ${d ? (d > 0 ? '2.5 points higher' : '2.5 points lower') : `as in the last full year, ${f(s.roe, 1)}%`}`
+      : `Growth ${rate(s.g + d)}, ${d ? (d > 0 ? 'higher' : 'lower') : 'approved'}`;
+  const row = (name: string, x: Line, main = false) =>
+    html`<tr>
+      <td class="name" style="white-space:normal">${name}</td>
+      <td style="white-space:normal">
+        <span ${main ? html`style="color:var(--gold);font-weight:700"` : ''}>${f(x.v)}</span><br /><span
+          class="small dim"
+          >${x.signal[0]}</span
+        >
+      </td>
+    </tr>`;
+  return html`<section class="panel" data-values style="margin:18px 0">
+    <h3 style="margin-top:0">Model value and what changes it</h3>
+    ${
+      approved.recent
+        ? html`<p style="color:var(--mid)">
+              <b>Warning: the starting year is old.</b>
+              ${o.uncertain ? 'Do not rely on this model value or on one signal.' : ''}
+              ${approved.recent.b != null ? `The starting year earned EGP ${f(s.printed?.eps ?? s.eps)} a share, the last 12 months EGP ${f(approved.recent.b)}, both ${approved.recent.basis}. The value from the last 12 months is only for information.` : ''}
+            </p>
+            ${o.last && recentBasis(s) ? html`<p style="color:var(--mid)"><b>Not on the same basis:</b> ${recentBasis(s)}</p>` : ''}`
+        : ''
+    }
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="name">Assumption</th>
+            <th style="white-space:normal">Model value, EGP, and what my limits say</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${row(label(-STEP), o.low)}${row(label(0), o.main, true)}${row(label(STEP), o.high)}
+          ${approved.other && o.second ? row(`Other starting figure: ${approved.other.name}, EGP ${f(approved.other.b, approved.other.digits)}`, o.second) : ''}
+          ${o.last ? row(`Only for information: earnings of the last 12 months (${approved.recent!.period}), EGP ${f(approved.recent!.b)}, ${approved.recent!.basis}`, o.last) : ''}
+        </tbody>
+      </table>
+    </div>
+    <p class="small">${s.basis}</p>
+    ${s.bank ? html`<p class="small"><b>The growth rate of ${rate(s.g)} is not used in the formula for banks.</b> Lower and higher values come from the return on equity.</p>` : ''}
+    <p class="small dim">Growth rate approved by you on ${dayText(approved.day)}: ${rate(s.g)}. ${approved.reason}</p>
+    ${approved.budget ? html`<p class="small" style="color:var(--mid)"><b>Risk, lower budget:</b> ${approved.budget.text} Source: ${link(...approved.budget.source)}.</p>` : ''}
+    <p class="small dim" style="margin-bottom:0"><b>Main risk:</b> ${s.risk}</p>
+  </section>`;
 }
 
 export const reportPanel = ({ rows, newer }: NonNullable<Stock['report']>) =>

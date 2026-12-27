@@ -62,11 +62,16 @@
 - Return on equity is earnings per share divided by equity per share, as in the mockup.
 - Confirmed splits adjust the number of shares, profit, equity and dividend per share. Any other change of the number of shares above 5% stops the valuation.
 - No model value is shown before the owner has approved the growth rate of a company.
+- Approved growth rates are in `private/local/growth.json`, each with its reason, the main risk and, if there is one, a lower budget of the company with its source.
+- The starting figure of the model value is the lower of earnings per share and free cash flow per share. Free cash flow is cash from operations plus interest received minus investments; the part of the profit for employees and the board is deducted from both. The same free cash flow decides where the dividend comes from. The value with the other starting figure always stands beside it.
+- Banks: the share of the profit that stays in the bank comes from its last full year, instead of 66% for all. The page says which year. The growth rate is not used in the formula for banks, and the page says so. The public demo keeps the 66% of the mockup.
+- Every approved company also shows the values with a rate 5 points lower and higher (banks: return on equity 2.5 points lower and higher). If one of them leads to another signal, the page says so.
+- If the last full year is old, a value from the earnings of the last 12 months stands beside it, only for information. If it leads to another signal, or cannot be calculated, the page writes "Uncertain" instead of a signal.
 - Published analyst ratings can be entered by hand with source, date and link. After three months they are marked as old. Nothing is estimated.
 - A figure can carry a remark, such as a one-off gain. It stays visible beside the figure, under P/E and dividend yield, and in the summary table.
 - Yearly figures are marked "Old" when their year ended more than 15 months ago. Several newer periods can be shown beside them.
 - Dividends of all companies are shown before the tax that shareholders pay. If a document is not clear, a note says so.
-- Open: the figures of the other companies, their growth rates and main risks.
+- Open: growth and income, find stocks and planner do not use the owner's companies yet.
 
 ## Decisions of the owner, 27 December 2026
 

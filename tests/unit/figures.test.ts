@@ -3,14 +3,15 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compose } from '../../local/compose.ts';
 import { companyFigures, figureId, seal } from '../../local/figures.ts';
-import type { CompanyFigures, Figure } from '../../local/types.ts';
+import type { CompanyFigures, Figure, GrowthFile } from '../../local/types.ts';
 import type { PriceEvent } from '../../src/calc/prices.ts';
 import { addRating, isOld, readRating } from '../../src/calc/ratings.ts';
 import { badDividend } from '../../src/calc/planner.ts';
 import { scores } from '../../src/calc/scores.ts';
-import { value } from '../../src/calc/valuation.ts';
+import { outlook, value } from '../../src/calc/valuation.ts';
 import type { Stock } from '../../src/data/types.ts';
-import { basisNotes } from '../../src/views/own.ts';
+import { toLongRate } from '../../src/views/stock.ts';
+import { basisNotes, signalNotes, valuePanel } from '../../src/views/own.ts';
 import { browserSettings, compare, saver } from '../../src/own-settings.ts';
 import { ASSUMPTIONS } from '../../src/settings.ts';
 import { figure, invented, world } from '../local/world.ts';
@@ -41,7 +42,7 @@ describe('figures from the reports', () => {
     expect(r.missing).toBe('');
     expect(r.stock).toMatchObject({ eps: 2.5, bv: 10, dps: 1, roe: 25, grow: 25 });
     const shown = Object.fromEntries(r.stock.report!.rows.map((x) => [x.name, x.adjusted]));
-    expect(shown).toMatchObject({ 'Number of shares': '2,000', 'Dividend per share': 'EGP 1', Profit: undefined });
+    expect(shown).toMatchObject({ 'Number of shares': '2,000', 'Dividend per share': 'EGP 1.00', Profit: undefined });
   });
   it('without earnings per share in the report, profit and shares are used', () => {
     const file = invented();
@@ -118,13 +119,14 @@ describe('figures from the reports', () => {
     expect(warn(invented({ profit: { unit: 1000 } }))).toContain('check the unit');
   });
   it('companies other than banks get cash flow and debt, and one dividend source', () => {
-    const file = (cash: string) => {
+    const file = (cash: string, interest = '0') => {
       const x = invented();
       x.bank = false;
       x.figures.push(
         figure({ key: 'cash', printed: cash }),
         figure({ key: 'invest', printed: '1,000' }),
         figure({ key: 'debt', printed: '5,000' }),
+        ...(interest ? [figure({ key: 'interest', printed: interest })] : []),
       );
       return calc(x).stock;
     };
@@ -132,6 +134,12 @@ describe('figures from the reports', () => {
     expect(file('4,000').bank).toBeUndefined();
     expect(file('2,500').src).toBe('Operational, but not covered after investment');
     expect(file('500').src).toBe('Not covered by cash flow');
+    // Interest received is a part of free cash flow, and the page says when the dividend needs it
+    expect(file('2,500', '600')).toMatchObject({ fcf: 2.1, ocf: 2.5, src: 'Operational' });
+    expect(file('2,500', '600').why).toContain('only together with the interest received (EGP 0.60 a share)');
+    expect(file('4,000', '600').why).not.toContain('interest');
+    // Without the interest nobody knows whether the dividend is covered after investment
+    expect(file('2,500', '')).toMatchObject({ fcf: undefined, src: 'Not known yet' });
   });
   it('keeps remarks beside the figure, P/E and dividend yield, but only when these are shown', () => {
     const file = invented({ profit: { remark: 'One-off gain.' }, dps: { remark: 'Before tax.' } });
@@ -163,7 +171,7 @@ describe('figures from the reports', () => {
   it('reads piasters and adds two printed figures', () => {
     const r = calc(invented({ dps: { printed: '30', unit: 0.01 }, equity: { printed: '15,000 + 5,000' } }));
     expect(r.stock).toMatchObject({ dps: 0.3, bv: 20 });
-    expect(r.check!.items.find((x) => x.id === 'dps')).toMatchObject({ unit: 'piasters', means: 'EGP 0.3' });
+    expect(r.check!.items.find((x) => x.id === 'dps')).toMatchObject({ unit: 'piasters', means: 'EGP 0.30' });
     expect(calc(invented({ equity: { printed: '15,000 + ' } })).stock.bv).toBeUndefined();
   });
   it('takes the part for employees and the board off the earnings per share, and keeps the printed figure', () => {
@@ -173,8 +181,8 @@ describe('figures from the reports', () => {
     // (5,000 - 500) / 1,000 shares
     expect(stock).toMatchObject({ eps: 4.5, printed: { eps: 5, asPrinted: 5 }, roe: 22.5, grow: 25 });
     expect(stock.report!.rows.find((x) => x.name === 'Earnings per share')).toMatchObject({
-      value: 'EGP 5',
-      calculated: 'after the part for employees and the board: EGP 4.5',
+      value: 'EGP 5.00',
+      calculated: 'after the part for employees and the board: EGP 4.50',
     });
     expect(calc(file, { events: [SPLIT] }).stock).toMatchObject({ eps: 2.25, printed: { eps: 2.5, asPrinted: 5 } });
     // A report without earnings per share: nothing may be called printed
@@ -242,6 +250,161 @@ describe('figures from the reports', () => {
     expect(stock.grow).toBeCloseTo(10, 9);
     expect(stock.printed).toEqual({ grow: 25 });
     expect(stock.eps).toBe(5);
+  });
+  describe('approved growth rates', () => {
+    const growth: GrowthFile = { rate: 5, approved: '2026-12-27', reason: 'Invented reason.', risk: 'Invented risk.' };
+    /** no bank: 1,000 shares, earnings 5; cash 3,000 + interest 500 - investments 700 = 2.80 a share */
+    const mill = (interest = '500') => {
+      const x = invented();
+      x.bank = false;
+      x.figures.push(
+        figure({ key: 'cash', printed: '3,000' }),
+        figure({ key: 'invest', printed: '700' }),
+        figure({ key: 'interest', printed: interest }),
+      );
+      return x;
+    };
+    const at = (file: CompanyFigures, p: number, more: Parameters<typeof calc>[1] = {}) =>
+      ({ ...calc(file, { growth, ...more }).stock, p }) as Stock;
+
+    it('shows no model value without an approved rate', () => {
+      expect(calc(mill()).stock.wait).toContain('not approved yet');
+      for (const change of [{ approved: '' }, { rate: NaN }, { rate: 80 }])
+        expect(calc(mill(), { growth: { ...growth, ...change } }).stock.wait).toContain('not approved yet');
+      expect(value(at(mill(), 10), ASSUMPTIONS).v).toBeGreaterThan(0);
+    });
+    it('starts from the lower of earnings and free cash flow, and keeps the other one', () => {
+      const low = at(mill(), 10);
+      expect(low).toMatchObject({ b: 2.8, g: 0.05, risk: 'Invented risk.' });
+      expect(low.approved!.other).toMatchObject({ name: 'earnings per share', b: 5 });
+      expect(low.basis).toContain('Starting figure: free cash flow per share, EGP 2.80');
+      const high = at(mill('9,000'), 10);
+      expect(high.b).toBe(5);
+      expect(high.approved!.other).toMatchObject({ name: 'free cash flow per share', b: 11.3 });
+      // The employees' part is taken off both, and a split changes both
+      const file = mill();
+      file.figures.push(figure({ key: 'staff', printed: '500' }));
+      expect(at(file, 10)).toMatchObject({ eps: 4.5, b: 2.3 });
+      expect(at(file, 10, { events: [SPLIT] })).toMatchObject({ eps: 2.25, b: 1.15 });
+      expect(outlook(low, ASSUMPTIONS).second!.v).toBeCloseTo((value(low, ASSUMPTIONS).v! * 5) / 2.8, 9);
+    });
+    it('uses the same free cash flow for the dividend and for the model value', () => {
+      const file = mill();
+      file.figures.push(figure({ key: 'staff', printed: '500' }));
+      const s = at(file, 10);
+      expect(s.fcf).toBe(s.b);
+      expect(s).toMatchObject({ b: 2.3, fcf: 2.3 });
+    });
+    it('shows three decimals only for figures that are printed with them', () => {
+      const x = mill('9,000');
+      Object.assign(
+        x.figures.find((f) => f.key === 'eps')!,
+        { printed: '4.895' },
+      );
+      Object.assign(
+        x.figures.find((f) => f.key === 'dps')!,
+        { printed: '2.71234567' },
+      );
+      const r = calc(x, { growth });
+      const shown = Object.fromEntries(r.stock.report!.rows.map((y) => [y.name, y.value]));
+      expect(shown).toMatchObject({ 'Earnings per share': 'EGP 4.895', 'Dividend per share': 'EGP 2.712' });
+      expect(r.stock.digits).toEqual({ eps: 3, dps: 3, printed: 3 });
+      expect(r.stock.basis).toContain('earnings per share, EGP 4.895');
+      // Calculated earnings are not more exact than two decimals
+      x.figures.push(figure({ key: 'staff', printed: '500' }));
+      expect(calc(x, { growth }).stock.digits).toEqual({ eps: 2, dps: 3, printed: 3 });
+    });
+    it('says rises, slows or stays for the way to the long-term rate', () => {
+      expect([toLongRate(2, 7), toLongRate(8, 7), toLongRate(7.000001, 7)]).toEqual([
+        'rises to',
+        'slows to',
+        'stays at',
+      ]);
+    });
+    it('waits until every figure it needs is confirmed', () => {
+      for (const id of ['cash', 'invest', 'interest']) {
+        const checks = all(mill());
+        checks[id]!.answer = 'unsure';
+        expect(calc(mill(), { growth, checks }).stock.wait).toContain('must first be confirmed');
+      }
+      const bank = all(invented());
+      bank.dps!.answer = 'wrong';
+      expect(calc(invented(), { growth, checks: bank }).stock.wait).toContain('The dividend must first');
+    });
+    it('uses the part of the profit a bank keeps, and never its growth rate', () => {
+      const s = at(invented(), 25);
+      // earnings 5, dividend 2
+      expect(s.keep).toBeCloseTo(0.6, 9);
+      expect(s.basis).toContain('kept 60% of its profit in the last full year (Year 2025');
+      const other = at(invented(), 25, { growth: { ...growth, rate: 20 } });
+      expect(value(other, ASSUMPTIONS).v).toBe(value(s, ASSUMPTIONS).v);
+      expect(value(s, ASSUMPTIONS).v).toBeLessThan(value({ ...s, keep: undefined }, ASSUMPTIONS).v!);
+      expect(String(valuePanel(s, ASSUMPTIONS))).toContain('is not used in the formula for banks');
+    });
+    it('says when the lower or higher rate, or the other starting figure, leads to another signal', () => {
+      const v = value(at(mill(), 1), ASSUMPTIONS).v!;
+      const s = at(mill(), v * 1.3);
+      const o = outlook(s, ASSUMPTIONS);
+      expect([o.low!, o.main, o.high!].map((x) => x.signal[0])).toEqual([
+        'At or above my upper limit',
+        'At or above my upper limit',
+        'Between my limits',
+      ]);
+      expect(o).toMatchObject({ changes: true, otherChanges: true, uncertain: false });
+      const notes = signalNotes(s, ASSUMPTIONS).join(' ');
+      expect(notes).toContain('with 0% growth it is “At or above my upper limit”, with 10% “Between my limits”');
+      expect(notes).toContain('With earnings per share as the starting figure it would be');
+      expect(signalNotes(at(mill(), v * 9), ASSUMPTIONS)).toEqual([]);
+    });
+    it('writes "Uncertain" instead of a signal if an old year and the last 12 months disagree', () => {
+      const file = mill();
+      file.figures[0]!.from = '2025-01-01';
+      const nine = { newer: true, day: '2026-09-30' };
+      file.figures.push(
+        figure({ ...nine, key: 'profit', printed: '24,200', from: '2026-01-01' }),
+        figure({ ...nine, key: 'profitBefore', printed: '3,200', from: '2025-01-01', day: '2025-09-30' }),
+      );
+      const late = { today: '2027-06-01' };
+      // Without the last 12 months an old year alone gives no signal
+      const alone = outlook(at(file, 30, late), ASSUMPTIONS);
+      expect([alone.uncertain, alone.signal[0]]).toEqual([true, 'Uncertain']);
+      file.last12 = { plus: ['profit', 'new-profit'], minus: ['new-profitBefore'] };
+      const s = at(file, 30, late);
+      const o = outlook(s, ASSUMPTIONS);
+      expect([o.main.signal[0], o.last!.signal[0]]).toEqual([
+        'At or above my upper limit',
+        'At or below my lower limit',
+      ]);
+      expect(o.signal[0]).toBe('Uncertain');
+      expect(String(valuePanel(s, ASSUMPTIONS))).toContain('Warning: the starting year is old.');
+      // Two values after and before the part for employees: the page must say so
+      expect(String(valuePanel(s, ASSUMPTIONS))).not.toContain('Not on the same basis');
+      const withStaff = structuredClone(file);
+      withStaff.figures.push(figure({ key: 'staff', printed: '500' }));
+      const mixed = String(valuePanel(at(withStaff, 30, late), ASSUMPTIONS));
+      expect(mixed).toContain('Not on the same basis');
+      expect(mixed).toContain('which was EGP 0.50 a share');
+      // The model value itself does not change, and a year that is not old needs no warning
+      expect(o.main.v).toBe(outlook(at(file, 30), ASSUMPTIONS).main.v);
+      expect(outlook(at(file, 30), ASSUMPTIONS).signal[0]).toBe('At or above my upper limit');
+      expect(outlook(at(file, 900, late), ASSUMPTIONS).uncertain).toBe(false);
+    });
+    it('shows a lower budget with its source, as text', () => {
+      const budget: GrowthFile['budget'] = {
+        text: 'Invented <b>budget</b>.',
+        source: ['Paper', 'https://example.com/x'],
+      };
+      const page = String(valuePanel(at(mill(), 10, { growth: { ...growth, budget } }), ASSUMPTIONS));
+      expect(page).toContain('Invented &#60;b&#62;budget&#60;/b&#62;.');
+      expect(page).toContain('href="https://example.com/x"');
+    });
+    it('gives no value to a company whose number of shares changed', () => {
+      const counts = [{ date: '2026-11-25', shares: 1900 }];
+      const s = calc(mill(), { growth, counts });
+      expect(s.missing).toContain('Not reliable yet');
+      expect(s.stock.approved).toBeUndefined();
+      expect(value(s.stock, ASSUMPTIONS).v).toBeNull();
+    });
   });
   describe('last 12 months', () => {
     const file = (from = '2025-01-01') => {
@@ -321,7 +484,11 @@ describe('figures from the reports', () => {
     expect(calc(invented({ dps: { printed: '4.9' } })).stock.remarks!.yield).toBeUndefined();
     const other = invented({ dps: { printed: '5.01' } });
     other.bank = false;
-    other.figures.push(figure({ key: 'cash', printed: '5,000' }), figure({ key: 'invest', printed: '10' }));
+    other.figures.push(
+      figure({ key: 'cash', printed: '5,000' }),
+      figure({ key: 'invest', printed: '10' }),
+      figure({ key: 'interest', printed: '0' }),
+    );
     expect(calc(other).stock).toMatchObject({ src: 'Operational', why: expect.stringContaining('practically equal') });
   });
   it('explains a difference in the words written for this company', () => {

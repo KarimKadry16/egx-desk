@@ -2,6 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { figureId, seal } from '../../local/figures.ts';
 import { localServer } from '../../local/server.ts';
 import type { Row } from '../../src/calc/prices.ts';
 import { bars, figure, invented, world } from './world.ts';
@@ -35,7 +36,28 @@ file.figures.push(
   figure({ ...nine, key: 'profitBefore', printed: '3,200', from: '2025-01-01', day: '2025-09-30' }),
 );
 file.last12 = { plus: ['profit', 'new-profit'], minus: ['new-profitBefore'] };
-w.setFigures({ XAAA: file });
+// A second company, already checked, with an approved growth rate and an old full year
+const mill = invented();
+mill.bank = false;
+for (const f of mill.figures) f.day = f.key === 'profitBefore' ? '2023-12-31' : '2024-12-31';
+mill.figures[0]!.from = '2024-01-01';
+mill.figures.push(
+  figure({ key: 'cash', printed: '3,000', day: '2024-12-31' }),
+  figure({ key: 'invest', printed: '700', day: '2024-12-31' }),
+  figure({ key: 'interest', printed: '500', day: '2024-12-31' }),
+  figure({ ...nine, key: 'profit', printed: '34,200', from: '2025-01-01', day: '2025-09-30' }),
+  figure({ ...nine, key: 'profitBefore', printed: '3,200', from: '2024-01-01', day: '2024-09-30' }),
+);
+mill.last12 = { plus: ['profit', 'new-profit'], minus: ['new-profitBefore'] };
+w.setFigures({ XAAA: file, XBBB: mill });
+for (const f of mill.figures)
+  w.store.saveCheck('XBBB', figureId(f), { answer: 'correct', seal: seal(mill, f), at: '' }, '2026-12-27');
+w.setGrowth({
+  XBBB: {
+    ...{ rate: 5, approved: '2026-12-27', reason: 'Invented reason.', risk: 'Invented risk.' },
+    budget: { text: 'An invented lower budget.', source: ['Invented Paper', 'https://example.com/budget'] },
+  },
+});
 const picture = w.store.picture('XAAA', 'eps.png');
 mkdirSync(dirname(picture), { recursive: true });
 // The smallest possible picture
