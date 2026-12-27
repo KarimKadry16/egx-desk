@@ -46,13 +46,13 @@ describe('privacy guard', () => {
   it('finds holdings and report figures from local mode', () => {
     const own = localEntries(
       { hold: { XAAA: [120, 33.5], XBBB: [0, 0] } },
-      { XAAA: { figures: [{ printed: '7,654,321' }, { printed: '4.96' }] } },
+      { XAAA: { figures: [{ printed: '7,654,321' }, { printed: '7.77' }] } },
     );
     expect(own.holdings).toEqual(['120,33.5']);
     const all = { ...terms, holdings: own.holdings, figures: own.figures };
     expect(findProblems('a', 'hold: [120, 33.5]', all, '')).toHaveLength(1);
     expect(findProblems('a', 'profit 7,654,321 or 7654321', all, '')).toHaveLength(1);
-    expect(findProblems('a', 'version 4.96', all, '')).toEqual([]);
+    expect(findProblems('a', 'version 7.77', all, '')).toEqual([]);
     expect(localEntries(null, null).holdings).toEqual([]);
   });
   it('allows the example settings file', () => {

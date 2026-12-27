@@ -129,6 +129,39 @@ describe('figures from the reports', () => {
     expect(file('2,500').src).toBe('Operational, but not covered after investment');
     expect(file('500').src).toBe('Not covered by cash flow');
   });
+  it('keeps remarks beside the figure, P/E and dividend yield, but only when these are shown', () => {
+    const file = invented({ profit: { remark: 'One-off gain.' }, dps: { remark: 'Before tax.' } });
+    const r = calc(file);
+    expect(r.stock.remarks).toEqual({ pe: ['One-off gain.'], yield: 'Before tax.' });
+    expect(r.stock.report!.rows.map((x) => x.remark)).toContain('One-off gain.');
+    expect(r.check!.items[0]!.note).toBe('One-off gain.');
+    const checks = all(file);
+    checks.eps!.answer = checks.dps!.answer = 'unsure';
+    expect(calc(file, { checks }).stock.remarks).toEqual({});
+  });
+  it('marks figures as old when a newer full year is due', () => {
+    const old = (today: string) => calc(invented(), { today }).stock.remarks!.old;
+    expect(old('2027-03-31')).toBeUndefined();
+    expect(old('2027-04-01')).toContain('Old figures: Year 2025');
+  });
+  it('shows several newer periods; only the main one is compared', () => {
+    const file = invented();
+    const newer = { newer: true, day: '2026-09-30' };
+    file.figures.push(
+      figure({ ...newer, key: 'profit', printed: '4,000' }),
+      figure({ ...newer, key: 'profit', printed: '-1,500', part: 'half', day: '2026-06-30' }),
+    );
+    expect(file.figures.slice(-2).map(figureId)).toEqual(['new-profit', 'new-half-profit']);
+    const r = calc(file);
+    expect(r.stock.report!.newer.map((x) => x.value)).toEqual(['EGP 4,000', 'EGP -1,500']);
+    expect(r.stock.eps).toBe(5);
+  });
+  it('reads piasters and adds two printed figures', () => {
+    const r = calc(invented({ dps: { printed: '30', unit: 0.01 }, equity: { printed: '15,000 + 5,000' } }));
+    expect(r.stock).toMatchObject({ dps: 0.3, bv: 20 });
+    expect(r.check!.items.find((x) => x.id === 'dps')).toMatchObject({ unit: 'piasters', means: 'EGP 0.3' });
+    expect(calc(invented({ equity: { printed: '15,000 + ' } })).stock.bv).toBeUndefined();
+  });
   it('gives no model value before the growth rate is approved', () => {
     const { stock } = calc(invented());
     expect(value(stock, ASSUMPTIONS).v).toBeNull();

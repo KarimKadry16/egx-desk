@@ -90,6 +90,8 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(stock).toContainText('TradingView: today, about 15 minutes delayed, only for viewing');
   await expect(stock).toContainText('The official Egyptian closing price is an average price');
   expect(shown).toContain((price / 2.5).toFixed(1));
+  await expect(stock.locator('[data-remarks]')).toHaveText('P/E and profit: Invented one-off gain.');
+  await expect(stock.locator('table').first()).toContainText('Invented one-off gain.');
 
   // Ratings
   await stock.getByText('Enter a published rating').click();
@@ -113,6 +115,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(stock.locator('.rated')).toHaveCount(2);
   await page.goto('/#summary');
   await expect(page.locator('main')).toContainText('Buy, Invented Bank');
+  await expect(page.locator('main')).toContainText('XAAA: Invented one-off gain.');
   await expect(page.locator('main')).toContainText('No analyst coverage found');
 
   for (const width of [360, 768, 1300]) {

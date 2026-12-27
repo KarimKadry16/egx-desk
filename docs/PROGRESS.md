@@ -58,6 +58,9 @@
 - Confirmed splits adjust the number of shares, profit, equity and dividend per share. Any other change of the number of shares above 5% stops the valuation.
 - No model value is shown before the owner has approved the growth rate of a company.
 - Published analyst ratings can be entered by hand with source, date and link. After three months they are marked as old. Nothing is estimated.
+- A figure can carry a remark, such as a one-off gain. It stays visible beside the figure, under P/E and dividend yield, and in the summary table.
+- Yearly figures are marked "Old" when their year ended more than 15 months ago. Several newer periods can be shown beside them.
+- Dividends of all companies are shown before the tax that shareholders pay. If a document is not clear, a note says so.
 - Open: the figures of the other companies, their growth rates and main risks.
 
 ## Decisions of the owner, 27 December 2026

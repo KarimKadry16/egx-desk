@@ -71,9 +71,13 @@ export interface Figure {
   key: FigureKey;
   /** from newer results: shown beside the last full year, not used for the valuation */
   newer?: boolean;
-  /** exactly as printed, for example "1,234,000" */
+  /** a second newer period, for example "half": shown, but the main newer results are the ones without it */
+  part?: string;
+  /** a fact that must stay visible beside the figure, for example a one-off gain */
+  remark?: string;
+  /** exactly as printed, for example "1,234,000". Two printed figures can be added: "1,000 + 200" */
   printed: string;
-  /** 1, 1000 or 1000000, as the report says */
+  /** 0.01 (piasters), 1, 1000 or 1000000, as the report says */
   unit: number;
   currency?: string;
   /** the day whose number of shares the figure is based on: end of the period, or the day of the dividend */
