@@ -481,6 +481,7 @@ const META = {
   indexLevels: 'Invented levels: support at 10,000 points, resistance at 10,300.',
   newsNote: 'Invented examples. They show how the finished news page will look.',
   companies: 'invented companies',
+  source: 'This demo',
   groupsHow: [
     'A company whose profit grows more slowly than inflation is shrinking in real terms, so the growth line starts well above zero.',
     'If a dividend yield is below the deposit rate, an income stock also needs a stable or rising dividend. A very high yield is often a warning that the price has fallen or that the payment will not be repeated.',

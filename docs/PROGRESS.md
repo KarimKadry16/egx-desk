@@ -4,7 +4,7 @@
 | ------------------------------------ | ------------------------------------ |
 | 0 Project setup                      | Done                                 |
 | 1 Demo online                        | Done                                 |
-| 2 Clean code with the same behaviour | In progress                          |
+| 2 Clean code with the same behaviour | In review                            |
 | 3 Data source                        | Open, needs decisions from the owner |
 | 4 Daily update                       | Open                                 |
 | 5 News and analyst agent             | Open                                 |
@@ -19,7 +19,6 @@
 - Demo with all eight tabs and invented data. TradingView is switched off because invented tickers have no chart there.
 - The calculations are the mockup's own code. On the mockup's data they give exactly the same results.
 - Privacy guard before every commit and push, and checks on every pull request.
-- `src/app.js` is still one large file without type checks. Package 2 divides it.
 
 ## Package 1
 
@@ -30,6 +29,14 @@
 - Search engines are asked not to list the site.
 - 26 December 2026: online, live test passed. The first fire drill found a fault in the restore step. It was corrected, and a second drill on the same day proved that the last good version comes back.
 - The owner opened the site on phone and computer; all eight tabs work.
+
+## Package 2
+
+- The one large program file is divided into small parts with type checks: `src/calc` (calculations), `src/data` (shape of the data), `src/ui` (charts, text), `src/views` (one file per tab), `src/state.ts` (entries saved in the browser), `src/settings.ts` (default settings), `src/events.ts` and `src/page.ts`.
+- The data file is chosen in one place, `vite.config.ts`. The program contains no company data.
+- No formula or default setting changed. Results equal the mockup and the reference results.
+- Old and new version compared in a real browser at 360, 768 and 1300 px: all tabs, all reading lengths and the main operations. With the demo data and, only on the owner's computer, with the mockup's data: no lasting difference in 366 comparisons. Two single pictures differed once under load and were identical when repeated.
+- New: outside text is always shown as text, links open only https addresses, and a company with fewer than six trading days shows a dash with the reason.
 
 ## Decisions of the owner, 27 December 2026
 

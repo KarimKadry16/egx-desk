@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import data from '../../demo/data.json';
-import { createApp } from '../../src/app.js';
+import type { Data } from '../../src/data/types';
+import { program } from '../program';
 
-const app: any = createApp(structuredClone(data));
+const app: any = program(structuredClone(data) as unknown as Data);
 const stocks = data.STOCKS as Record<string, any>;
 const round = (x: unknown): unknown =>
   JSON.parse(JSON.stringify(x, (_, v) => (typeof v === 'number' ? +v.toFixed(6) : v)));

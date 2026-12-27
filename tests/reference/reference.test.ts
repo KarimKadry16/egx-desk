@@ -2,7 +2,7 @@
 // from private/ at run time, so no private figure is written in this file.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app.js';
+import { program } from '../program';
 
 const read = (f: string) => readFileSync(new URL('../../private/' + f, import.meta.url), 'utf8');
 const html = read('index.html');
@@ -15,13 +15,20 @@ const names =
 const old = new Function('ResizeObserver', `${body};return{${names},getPlan:()=>PL,asked,hold}`)(class {});
 
 const { STOCKS, DAILY, ALL, YIELD2, RATE, DEFAULT, INDEX, NEWS, BRIEF } = old;
-const app: any = createApp(
+const app: any = program(
   structuredClone({
     ...{ STOCKS, DAILY, ALL, YIELD2, RATE, DEFAULT, INDEX, NEWS, BRIEF },
-    ...{ ASKED: old.asked, HOLD: old.hold, META: {} },
+    ...{ ASKED: old.asked, HOLD: old.hold, META: {} as any },
   }),
 );
 const tickers = Object.keys(STOCKS);
+// Line breaks and spaces between tags are not visible
+const plain = (page: string) =>
+  page
+    .replace(/\s*\/?>\s*/g, '>')
+    .replace(/\s*</g, '<')
+    .replace(/\s+/g, ' ')
+    .trim();
 const num = (s: string) => +s.replace(/,/g, '');
 
 describe('new code gives exactly the results of the mockup', () => {
@@ -39,18 +46,18 @@ describe('new code gives exactly the results of the mockup', () => {
       expect(app.cases(c)).toEqual(old.cases(c));
     }
     expect(app.planList()).toEqual(old.planList());
-    expect(app.ring()).toBe(old.ring());
+    expect(plain(app.ring())).toBe(plain(old.ring()));
   });
 });
 
 const rows = handoff
   .split('\n')
   .map((l) => l.split('|').map((x) => x.trim()))
-  .filter((c) => c.length === 10 && /^[A-Z]{4}$/.test(c[1]));
+  .filter((c) => c.length === 10 && /^[A-Z]{4}$/.test(c[1]!));
 
 describe('new code gives the reference results of the handoff file', () => {
   it('finds all five reference stocks', () => expect(rows).toHaveLength(5));
-  it.each(rows)('%s %s', (_, t, price, pe, value, score, supports, resistances, pivot) => {
+  it.each(rows)('%s %s', (_, t: any, price, pe, value, score, supports, resistances, pivot) => {
     const s = STOCKS[t];
     const l = app.levels(t);
     const two = (x: number) => x.toFixed(2);
@@ -79,11 +86,18 @@ describe('new code gives the reference results of the handoff file', () => {
     const m = handoff.match(/weak ([\d,]+), middle ([\d,]+), strong ([\d,]+), deposit at 20% ([\d,]+)/)!;
     app.planFill();
     old.planFill();
-    expect(app.getPlan()).toEqual(old.getPlan());
-    const chosen = app.getPlan().pick.map((x: any) => ({ ...ALL.find((c: any) => c.t === x.t), G: x.G }));
+    expect(app.state.plan).toEqual(old.getPlan());
+    const chosen = old.getPlan().pick.map((x: any) => ({ ...ALL.find((c: any) => c.t === x.t), G: x.G }));
     const nG = chosen.filter((c: any) => c.G === 'G').length;
-    const page: string = app.plan(chosen, nG, chosen.length - nG);
-    const ends = [...page.matchAll(/<b>EGP ([\d,]+)<\/b><span class="small"/g)].map((x) => num(x[1]));
+    const page: string = app.planPage();
+    // The last paragraph has a neutral wording in the new code
+    const text = (x: string) =>
+      plain(x)
+        .replace(/<[^>]*>/g, '|')
+        .replace(/\|+/g, '|')
+        .split('Not included:')[0];
+    expect(text(page)).toBe(text(old.plan(chosen, nG, chosen.length - nG)));
+    const ends = [...plain(page).matchAll(/<b>EGP ([\d,]+)<\/b><span class="small"/g)].map((x) => num(x[1]!));
     expect(ends).toEqual(m.slice(1).map(num));
   });
 });

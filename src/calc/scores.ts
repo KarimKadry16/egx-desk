@@ -1,0 +1,17 @@
+import type { Stock } from '../data/types';
+
+const clamp = (x: number | null) => (x == null || !isFinite(x) ? null : Math.max(0, Math.min(100, Math.round(x))));
+
+/** Five scores from 0 to 100. The total is their average and needs at least three of them. */
+export function scores(s: Pick<Stock, 'p' | 'eps' | 'grow' | 'roe' | 'de' | 'dps'>) {
+  const o = {
+    value: s.eps > 0 ? clamp(100 - (s.p / s.eps - 4) * 6) : null,
+    growth: s.grow == null ? null : clamp(40 + s.grow * 0.8),
+    quality: s.roe ? clamp(s.roe * 2.2) : null,
+    safety: s.de == null ? null : clamp(100 - s.de * 45),
+    ret: s.dps == null ? null : clamp((s.dps / s.p) * 700 - (s.dps > s.eps ? 30 : 0)),
+  };
+  const known = Object.values(o).filter((x) => x != null);
+  const all = known.length > 2 ? Math.round(known.reduce((a, b) => a + b) / known.length) : null;
+  return { ...o, n: known.length, all };
+}

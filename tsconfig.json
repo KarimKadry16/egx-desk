@@ -8,6 +8,8 @@
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
+    "noUncheckedIndexedAccess": true,
+    "paths": { "@data": ["./demo/data.json"] },
     "resolveJsonModule": true,
     "allowJs": true,
     "checkJs": false,

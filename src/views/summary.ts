@@ -1,0 +1,178 @@
+import { levels } from '../calc/levels';
+import { scores } from '../calc/scores';
+import { signal, value } from '../calc/valuation';
+import type { Context } from '../state';
+import { f, longDay, pc } from '../ui/format';
+import { html } from '../ui/html';
+import { tooShort } from './levels';
+import { kindText, scoreCell, slide, tone } from './widgets';
+
+export function summary(c: Context) {
+  const { data, state } = c;
+  const all = [...new Set([...state.watch, ...state.asked])],
+    k = all
+      .filter((t) => state.get(t))
+      .map((t) => ({ t, s: state.get(t)!, v: value(state.get(t)!, state.assume).v, c: scores(state.get(t)!) }))
+      .sort((a, b) => (b.c.all ?? -1) - (a.c.all ?? -1)),
+    wait = all.filter((t) => !state.get(t));
+  const nm = (x: { t: string }) => html`<td class="name"><a href="#s-${x.t}">${x.t}</a></td>`;
+  return html`<div class="top">
+      <h1>Summary table</h1>
+      <p class="dim">All watchlist and analysed stocks, sorted by score.</p>
+    </div>
+    <section class="panel scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="name">Stock</th>
+            <th style="text-align:left">Type</th>
+            <th>P/E</th>
+            <th>Forward P/E</th>
+            <th>Value</th>
+            <th>Growth</th>
+            <th>Quality</th>
+            <th>Safety</th>
+            <th>Capital return</th>
+            <th>Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${k.map(
+            (x) =>
+              html`<tr>
+                ${nm(x)}
+                <td style="text-align:left">${kindText(c, x.t)}</td>
+                <td>${f(x.s.p / x.s.eps, 1)}</td>
+                <td>${x.s.feps ? f(x.s.p / x.s.feps, 1) : '–'}</td>
+                ${[x.c.value, x.c.growth, x.c.quality, x.c.safety, x.c.ret].map(scoreCell)}
+                <td class="sc" style="color:${tone(x.c.all)}">
+                  ${x.c.all ?? '–'}${x.c.all != null && x.c.n < 4 ? '*' : ''}<span class="pill"
+                    ><i style="width:${x.c.all || 0}%;background:${tone(x.c.all)}"></i
+                  ></span>
+                </td>
+              </tr>`,
+          )}
+        </tbody>
+      </table>
+    </section>
+    <section class="sec">
+      <h2>Signals and ratings</h2>
+      <div class="panel">
+        <div class="sl">
+          ${slide('mos', 'Lower limit, below model value', 0, 50, 'a', state.assume.mos)}${slide('up', 'Upper limit, above model value', 0, 80, 'a', state.assume.up)}
+        </div>
+        <div class="scroll" style="margin-top:14px">
+          <table>
+            <thead>
+              <tr>
+                <th class="name">Stock</th>
+                <th>Price against value</th>
+                <th style="text-align:left">Signal from my limits</th>
+                <th style="text-align:left">Analyst rating</th>
+                <th>Average target</th>
+                <th>Target against price</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${k.map((x) => {
+                const g = signal(x.s, x.v, state.assume),
+                  a = data.RATE[x.t];
+                return html`<tr>
+                  ${nm(x)}
+                  <td>${x.v ? pc((x.s.p / x.v - 1) * 100) : '–'}</td>
+                  <td style="text-align:left;color:${g[1]};font-weight:700">${g[0]}</td>
+                  <td style="text-align:left">${a ? a[0] + ' (' + a[2] + ')' : '–'}</td>
+                  <td>${a ? f(a[1]) : '–'}</td>
+                  <td>${a ? pc((a[1] / x.s.p - 1) * 100) : '–'}</td>
+                </tr>`;
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p class="small dim" style="margin:12px 0 0">
+          The limits are sample settings until you change them. The signal compares two numbers and knows nothing about
+          your situation. The number of analysts is in brackets.
+        </p>
+      </div>
+    </section>
+    <section class="sec">
+      <h2>Support and resistance</h2>
+      <div class="panel scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="name">Stock</th>
+              <th>Close, ${data.META.day}</th>
+              <th>Day</th>
+              <th>Support 2</th>
+              <th>Support 1</th>
+              <th>Resistance 1</th>
+              <th>Resistance 2</th>
+              <th>Pivot, next day</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${k.map((x) => {
+              const q = levels(data.DAILY[x.t]);
+              return q
+                ? html`<tr>
+                    ${nm(x)}
+                    <td>${f(q.C)}</td>
+                    <td style="color:${q.day < 0 ? 'var(--low)' : 'var(--good)'}">${pc(q.day)}</td>
+                    ${[q.S[1], q.S[0], q.R[0], q.R[1]].map((z) => html`<td>${z ? f(z.v) + (z.y ? '*' : '') : '–'}</td>`)}
+                    <td>${f(q.p.P)}</td>
+                  </tr>`
+                : html`<tr>
+                    ${nm(x)}
+                    <td colspan="7" class="dim" style="text-align:left">
+                      ${data.DAILY[x.t] ? '– ' + tooShort(data.DAILY[x.t]!) : 'No daily prices yet'}
+                    </td>
+                  </tr>`;
+            })}
+          </tbody>
+        </table>
+        <p class="small dim" style="margin:12px 0 0">
+          Levels come from turning points between ${longDay(data.META.firstDay)} and ${longDay(data.META.day)}. A star
+          marks a 52-week high or low, used when no recent turning point exists.
+        </p>
+      </div>
+    </section>
+    <section class="sec">
+      <h2>Value and dividend</h2>
+      <div class="panel scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="name">Stock</th>
+              <th>Price, EGP</th>
+              <th>Price date</th>
+              <th>Model value</th>
+              <th>Price against value</th>
+              <th>Dividend yield</th>
+              <th style="text-align:left">Dividend source</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${k.map(
+              (x) =>
+                html`<tr>
+                  ${nm(x)}
+                  <td>${f(x.s.p)}</td>
+                  <td>${x.s.d}</td>
+                  <td>${f(x.v)}</td>
+                  <td>${x.v ? pc((x.s.p / x.v - 1) * 100) : '–'}</td>
+                  <td>${x.s.dps != null ? f((x.s.dps / x.s.p) * 100, 1) + '%' : '–'}</td>
+                  <td style="text-align:left;white-space:normal;min-width:190px">${x.s.src}</td>
+                </tr>`,
+            )}
+          </tbody>
+        </table>
+      </div>
+      ${wait.length ? html`<p class="small dim">Waiting for data: ${wait.join(', ')}</p>` : ''}
+    </section>
+    <div class="note">
+      Scores run from 0 to 100 and use draft formulas. A dash means the figure was not found. A star means that only
+      three of the five measures were available, so the score is less reliable. A score is a sorting aid, not a buy or
+      sell recommendation.
+    </div>`;
+}

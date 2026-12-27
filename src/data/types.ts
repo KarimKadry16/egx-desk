@@ -1,0 +1,130 @@
+// The shape of the data file. The public site uses demo/data.json.
+// Dates are written as "24 Dec 2026", "24 Dec 26" or "24 Dec".
+
+/** [day, high, low, close] */
+export type Bar = [day: string, high: number, low: number, close: number];
+/** [label, address] */
+export type Source = [name: string, url: string];
+export type Point = [day: string, value: number];
+export type Section = [title: string, text: string];
+
+/** One company with everything the analysis needs. Per-share figures in EGP. */
+export interface Stock {
+  /** name */
+  n: string;
+  /** sector */
+  sec: string;
+  /** price */
+  p: number;
+  /** date of the price */
+  d: string;
+  /** earnings per share */
+  eps: number;
+  /** forecast earnings per share */
+  feps?: number;
+  /** dividend per share */
+  dps?: number;
+  /** free cash flow per share */
+  fcf?: number;
+  /** operating cash flow per share */
+  ocf?: number;
+  /** book value per share (banks) */
+  bv?: number;
+  /** return on equity, % */
+  roe?: number;
+  /** debt to equity */
+  de?: number;
+  /** last profit growth, % */
+  grow?: number;
+  bank?: number;
+  /** starting figure of the valuation, EGP a share */
+  b?: number;
+  /** growth in years 1 to 5, as a fraction */
+  g: number;
+  /** how the starting figure was chosen */
+  basis: string;
+  /** dividend source, and why */
+  src: string;
+  why: string;
+  /** single closing prices for the long chart */
+  s?: Point[];
+  links?: Source[];
+  risk: string;
+}
+
+export interface DailyPrices {
+  u: string;
+  /** 52-week low and high */
+  w: number[];
+  /** oldest day first */
+  r: Bar[];
+}
+
+/** One line of the company list */
+export interface Company {
+  t: string;
+  n: string;
+  sec: string;
+  /** forecast profit growth a year, % */
+  g: number | null;
+  /** dividend yield, % */
+  y: number | null;
+  pe: number | null;
+  /** price in EGP and market value in EGP billion */
+  p?: number;
+  m?: number;
+}
+
+/** [rating, average target, number of analysts, date] */
+export type Rating = [rating: string, target: number, analysts: number, date: string];
+
+export interface NewsItem {
+  t: string[];
+  h: string;
+  d: string;
+  /** 30 seconds; 3 minutes adds b; the full article adds c */
+  a: string;
+  b: string[];
+  c: Section[];
+  l: Source[];
+}
+
+/** Dated or version-specific texts, so that none are written into the program */
+export interface Meta {
+  demo: boolean;
+  tradingView: boolean;
+  source: string;
+  date: string;
+  day: string;
+  firstDay: string;
+  example: string;
+  exampleAdd: string;
+  indexTitle: string;
+  indexNote: string;
+  indexLevels: string;
+  newsNote: string;
+  companies: string;
+  groupsHow: string[];
+  groupsNote: string;
+  priceNote: string;
+}
+
+/** ticker: [number of shares, average cost] */
+export type Holdings = Record<string, number[]>;
+
+export interface Data {
+  STOCKS: Record<string, Stock>;
+  DAILY: Record<string, DailyPrices>;
+  ALL: Company[];
+  /** dividend yield from a second source */
+  YIELD2: Record<string, number>;
+  RATE: Record<string, Rating>;
+  /** first watchlist, analysed stocks and holdings of a new visitor */
+  DEFAULT: string[];
+  ASKED: string[];
+  HOLD: Holdings;
+  INDEX: Point[];
+  NEWS: NewsItem[];
+  BRIEF: { a: Section; b: Section[]; c: Section[]; l: Source[] };
+  META: Meta;
+}

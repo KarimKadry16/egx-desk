@@ -27,17 +27,17 @@ describe.each(daily)('daily prices of %s', (t, d) => {
   });
   it('has no missing trading day, Sunday to Thursday', () => {
     const expected: number[] = [];
-    for (let x = time(d.r[0][0]); x <= time(d.r.at(-1)![0]); x += 864e5) {
+    for (let x = time(d.r[0]![0]); x <= time(d.r.at(-1)![0]); x += 864e5) {
       if (new Date(x).getUTCDay() < 5) expected.push(x);
     }
     expect(d.r.map((q) => time(q[0]))).toEqual(expected);
   });
   it('moves by at most 20% a day', () => {
-    d.r.slice(1).forEach((q, i) => expect(Math.abs(q[3] / d.r[i][3] - 1)).toBeLessThanOrEqual(0.2));
+    d.r.slice(1).forEach((q, i) => expect(Math.abs(q[3] / d.r[i]![3] - 1)).toBeLessThanOrEqual(0.2));
   });
   it('stays inside the 52-week range and ends at the shown price', () => {
-    expect(Math.min(...d.r.map((q) => q[2]))).toBeGreaterThanOrEqual(d.w[0]);
-    expect(Math.max(...d.r.map((q) => q[1]))).toBeLessThanOrEqual(d.w[1]);
+    expect(Math.min(...d.r.map((q) => q[2]))).toBeGreaterThanOrEqual(d.w[0]!);
+    expect(Math.max(...d.r.map((q) => q[1]))).toBeLessThanOrEqual(d.w[1]!);
     expect(d.r.at(-1)![3]).toBe((data.STOCKS as any)[t].p);
   });
 });
