@@ -54,7 +54,7 @@ export function summary(c: Context) {
                 ${nm(x)}
                 <td style="text-align:left">${kindText(c, x.t)}</td>
                 <td>
-                  ${f(priceEarnings(x.s), 1)}${x.s.eps != null && x.s.remarks?.old ? html` <span class="small" style="color:var(--mid)">old</span>` : ''}${x.s.printed?.eps != null ? html`<br /><span class="small" style="color:var(--mid)">calculated</span><br /><span class="small dim">printed: ${f(priceEarnings({ p: x.s.p, eps: x.s.printed.eps }), 1)}</span>` : ''}
+                  ${f(priceEarnings(x.s), 1)}${x.s.eps != null && x.s.remarks?.old ? html` <span class="small" style="color:var(--mid)">old</span>` : ''}${x.s.printed?.eps != null ? html`<br /><span class="small" style="color:var(--mid)">calculated</span><br /><span class="small dim">${x.s.printed.asPrinted == null ? 'before the employees’ part' : 'printed'}: ${f(priceEarnings({ p: x.s.p, eps: x.s.printed.eps }), 1)}</span>` : ''}
                 </td>
                 <td>${x.s.feps ? f(x.s.p / x.s.feps, 1) : '–'}</td>
                 ${[x.c.value, x.c.growth, x.c.quality, x.c.safety, x.c.ret].map(scoreCell)}

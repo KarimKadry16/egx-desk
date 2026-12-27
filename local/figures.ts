@@ -306,7 +306,7 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
   const growth = (x?: number) => (x != null && before! > 0 ? (x / before! - 1) * 100 : undefined);
   const plain = num('profitPlain');
   const printed = {
-    ...(calculated ? { eps: ownEps, asPrinted: epsFigure ? amount(epsFigure) : ownEps } : {}),
+    ...(calculated ? { eps: ownEps, ...(epsFigure ? { asPrinted: amount(epsFigure) } : {}) } : {}),
     ...(plain != null && growth(profit) != null ? { grow: growth(profit) } : {}),
   };
   if (!missing)

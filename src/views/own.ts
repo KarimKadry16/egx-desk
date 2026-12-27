@@ -63,7 +63,11 @@ export function basisNotes(s: Stock): [title: string, text: string][] {
   if (printed.eps != null && s.eps != null)
     out.push([
       'P/E, calculated',
-      `Earnings per share of EGP ${f(s.eps)} are calculated: after the part of the profit for employees and the board. The report prints EGP ${f(printed.asPrinted)} before this part${printed.asPrinted === printed.eps ? '' : ` (EGP ${f(printed.eps)} after the split)`}. With the printed figure the P/E would be ${f(priceEarnings({ p: s.p, eps: printed.eps }), 1)}.`,
+      `Earnings per share of EGP ${f(s.eps)} are calculated: after the part of the profit for employees and the board. ${
+        printed.asPrinted == null
+          ? `The report prints no earnings per share. Before this part, profit divided by shares gives EGP ${f(printed.eps)}`
+          : `The report prints EGP ${f(printed.asPrinted)} before this part${printed.asPrinted === printed.eps ? '' : ` (EGP ${f(printed.eps)} after the split)`}`
+      }. With this figure the P/E would be ${f(priceEarnings({ p: s.p, eps: printed.eps }), 1)}.`,
     ]);
   if (printed.grow != null && s.grow != null)
     out.push([

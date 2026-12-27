@@ -104,7 +104,7 @@ export function stock(c: Context, t: string, inList = false) {
                 )}
                 <p class="small dim">
                   Price divided by the last earnings per
-                  share${s.eps ? ', here EGP ' + f(s.eps) : ''}${s.printed?.eps != null ? ' (calculated; the report prints ' + f(s.printed.asPrinted) + ')' : ''}.
+                  share${s.eps ? ', here EGP ' + f(s.eps) : ''}${s.printed?.eps != null ? ' (calculated' + (s.printed.asPrinted == null ? '' : '; the report prints ' + f(s.printed.asPrinted)) + ')' : ''}.
                   A P/E of ${f(pe, 1)} equals an earnings yield of ${f(pe && 100 / pe, 1)}%.
                 </p>
               </section>

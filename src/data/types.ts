@@ -30,7 +30,7 @@ export interface Stock {
   report?: { rows: ReportRow[]; newer: ReportRow[] };
   /** what the reader must know about P/E, dividend yield and the age of the figures */
   remarks?: { old?: string; pe?: string[]; yield?: string };
-  /** what the report prints, where a calculated figure is used instead; `eps` in today's shares, `asPrinted` as in the report */
+  /** what the report prints, where a calculated figure is used instead; `eps` in today's shares, `asPrinted` as in the report, missing if it prints none */
   printed?: { eps?: number; asPrinted?: number; grow?: number };
   /** the last 12 months, only for information: never used for scores or the model value */
   last12?: { eps: number; period: string; basis: string; note?: string };

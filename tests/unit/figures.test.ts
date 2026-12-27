@@ -10,6 +10,7 @@ import { badDividend } from '../../src/calc/planner.ts';
 import { scores } from '../../src/calc/scores.ts';
 import { value } from '../../src/calc/valuation.ts';
 import type { Stock } from '../../src/data/types.ts';
+import { basisNotes } from '../../src/views/own.ts';
 import { browserSettings, compare, saver } from '../../src/own-settings.ts';
 import { ASSUMPTIONS } from '../../src/settings.ts';
 import { figure, invented, world } from '../local/world.ts';
@@ -176,6 +177,13 @@ describe('figures from the reports', () => {
       calculated: 'after the part for employees and the board: EGP 4.5',
     });
     expect(calc(file, { events: [SPLIT] }).stock).toMatchObject({ eps: 2.25, printed: { eps: 2.5, asPrinted: 5 } });
+    // A report without earnings per share: nothing may be called printed
+    const none = { ...file, figures: file.figures.filter((f) => f.key !== 'eps') };
+    expect(calc(none).stock).toMatchObject({ eps: 4.5, printed: { eps: 5 } });
+    expect(calc(none).stock.printed!.asPrinted).toBeUndefined();
+    const text = (x: CompanyFigures) => basisNotes({ ...calc(x).stock, p: 45 } as Stock)[0]![1];
+    expect(text(none)).toContain('The report prints no earnings per share. Before this part');
+    expect(text(file)).toContain('The report prints EGP 5.00 before this part. With this figure the P/E would be 9.0.');
     // Not confirmed: the printed figure, and the page says so
     const checks = all(file);
     checks.staff!.answer = 'unsure';
