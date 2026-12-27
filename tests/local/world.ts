@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Eodhd } from '../../local/eodhd.ts';
 import { Store } from '../../local/store.ts';
-import type { CompanyFigures, Figure, FigureKey, GrowthFile } from '../../local/types.ts';
+import type { AnalystFile, CompanyFigures, Figure, FigureKey, GrowthFile } from '../../local/types.ts';
 
 export const KEY = 'invented.key.123';
 type Answer = { status?: number; body?: unknown; fail?: boolean };
@@ -78,5 +78,7 @@ export function world(watch: string[], now = '2026-12-27T14:00:00Z') {
     writeFileSync(join(dir, 'local', 'figures.json'), JSON.stringify(x));
   const setGrowth = (x: Record<string, GrowthFile>) =>
     writeFileSync(join(dir, 'local', 'growth.json'), JSON.stringify(x));
-  return { dir, env, store, api, calls, answers, clock, setFigures, setGrowth };
+  const setAnalysts = (x: Record<string, AnalystFile>) =>
+    writeFileSync(join(dir, 'local', 'analysts.json'), JSON.stringify(x));
+  return { dir, env, store, api, calls, answers, clock, setFigures, setGrowth, setAnalysts };
 }

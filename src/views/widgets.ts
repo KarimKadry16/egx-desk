@@ -4,9 +4,9 @@ import { badDividend } from '../calc/planner';
 import { above } from '../calc/scores';
 import { splitFactor } from '../calc/prices';
 import { isOld } from '../calc/ratings';
-import type { Source, Stock } from '../data/types';
+import type { Analyst, Source, Stock } from '../data/types';
 import type { Context, State } from '../state';
-import { f } from '../ui/format';
+import { dayText, f } from '../ui/format';
 import { html, joinHtml, link } from '../ui/html';
 
 export const tone = (x: number | null) =>
@@ -53,17 +53,45 @@ export function kindText(c: Context, t: string) {
   return k.lean ? 'leans ' + k.k.toLowerCase() : k.k === 'Both' ? 'Growth and income' : k.k;
 }
 
-/** Ratings the owner entered, newest first. Targets from before a confirmed split are adjusted. */
-export const ownRatings = ({ state }: Context, t: string) =>
-  (state.ratings[t] ?? []).map((r) => {
-    const k = splitFactor(r.date, state.get(t)?.splits ?? []);
-    return {
-      ...r,
-      ...{ now: r.target == null ? null : r.target / k, split: k !== 1 },
-      old: isOld(r.date, new Date().toLocaleDateString('sv')),
-    };
-  });
-export const NO_COVERAGE = 'No analyst coverage found';
+/**
+ * Published opinions, newest first: confirmed by the owner after a search, or entered by hand.
+ * Targets from before a confirmed split are adjusted. Nothing here is used in a calculation.
+ */
+export function opinions({ state }: Context, t: string) {
+  const s = state.get(t);
+  const today = new Date().toLocaleDateString('sv');
+  const change = s?.analysts?.change;
+  const own = (state.ratings[t] ?? []).map((r, i) => ({
+    ...{ house: r.source, rating: r.rating, kind: 'Price target', date: r.date, link: r.link, own: i as number | null },
+    ...(r.target == null ? {} : { target: r.target, currency: 'EGP' }),
+  }));
+  const found = (s?.analysts?.list ?? []).map((r) => ({ ...r, own: null as number | null }));
+  return [...found, ...own]
+    .map((r: Omit<Analyst, 'saw' | 'kind'> & { saw?: string; kind?: string; own: number | null }) => {
+      const day = r.basis ?? r.date;
+      const k = splitFactor(day, s?.splits ?? []);
+      const shown = (x?: number) => (x == null ? null : x / k);
+      return {
+        ...{ ...r, target: shown(r.target), to: shown(r.to), printed: r.target, printedTo: r.to, split: k !== 1 },
+        old: isOld(r.date, today),
+        before: change && day < change.date ? change.name : '',
+      };
+    })
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+export type Opinion = ReturnType<typeof opinions>[number];
+
+/** Why there is no opinion */
+export function noOpinion(s: Stock | undefined) {
+  const { searched, waiting = 0, refused } = s?.analysts ?? {};
+  if (waiting)
+    return html`${waiting} ${waiting === 1 ? 'opinion waits' : 'opinions wait'} for your check on the page
+      <a href="#figures">Check figures</a>. ${searched ? `Searched on ${dayText(searched)}.` : ''}`;
+  if (searched && refused) return html`No opinion that you have confirmed, searched on ${dayText(searched)}.`;
+  return searched ? html`No analyst coverage found, searched on ${dayText(searched)}.` : html`Not searched yet.`;
+}
+export const amount = (a: number | null | undefined, to: number | null | undefined, currency = 'EGP') =>
+  a == null ? '–' : `${currency} ${f(a)}${to == null ? '' : ` to ${f(to)}`}`;
 
 /** Pages that need company figures say why they are empty */
 export const emptyPage = (title: string, reason: string) =>

@@ -67,6 +67,8 @@ export interface Stock {
   digits?: { eps?: number; dps?: number; printed?: number };
   /** a growth rate the owner has approved, and what must be shown with the model value */
   approved?: Approved;
+  /** published opinions, only for information: no calculation may use them */
+  analysts?: Analysts;
   /** dividend source, and why */
   src: string;
   why: string;
@@ -74,6 +76,40 @@ export interface Stock {
   s?: Point[];
   links?: Source[];
   risk: string;
+}
+
+/** A published opinion of a named bank, broker or research house */
+export interface Analyst {
+  house: string;
+  /** as published */
+  rating: string;
+  /** what the house calls its value */
+  kind?: 'Price target' | 'Fair value';
+  target?: number;
+  /** if a range was published */
+  to?: number;
+  currency?: string;
+  /** "2026-12-24" */
+  date: string;
+  /** day of the prices the report uses, if it is known and differs: decides whether a split comes later */
+  basis?: string;
+  link: string;
+  /** what was read: the report itself, or a news article about it */
+  saw: 'original' | 'article';
+  /** what the reader must know, from the source */
+  note?: string;
+}
+export interface Analysts {
+  /** day of the last search; missing if nobody has searched yet */
+  searched?: string;
+  /** confirmed by the owner, newest first */
+  list: Analyst[];
+  /** found, but not checked yet */
+  waiting: number;
+  /** checked, but not confirmed by the owner */
+  refused?: number;
+  /** last change of the number of shares that was no split */
+  change?: { date: string; name: string };
 }
 
 export interface Approved {

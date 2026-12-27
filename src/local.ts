@@ -44,7 +44,7 @@ function unsaved(failed: boolean) {
 const sendSettings = async (changes: Partial<Settings>, replace = false) =>
   (await post('settings', { changes, replace }, true)).ok;
 
-function panel(s: Status, messages: string[], parts: string[], waiting: number) {
+function panel(s: Status, messages: string[], parts: string[], waiting: number, ratings: number) {
   const left = s.limit - s.used;
   const splitDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
   return html`<section class="panel" id="own" style="margin:0 0 18px">
@@ -64,6 +64,7 @@ function panel(s: Status, messages: string[], parts: string[], waiting: number) 
       ${messages.map((m) => html`<p style="margin:10px 0 0;color:var(--gold)">${m}</p>`)}
     </div>
     ${waiting ? html`<p style="margin:10px 0 0"><a href="#figures">${waiting} company ${waiting === 1 ? 'figure waits' : 'figures wait'} for your check</a></p>` : ''}
+    ${ratings ? html`<p style="margin:10px 0 0"><a href="#figures">${ratings} ${ratings === 1 ? 'opinion of an analyst waits' : 'opinions of analysts wait'} for your check</a></p>` : ''}
     ${
       parts.length
         ? html`<div class="note" id="differ">
@@ -136,11 +137,13 @@ async function run() {
   }
 
   let list = page.figures;
+  let ratings = page.ratings;
+  const openRatings = () => ratings.flatMap((c) => c.items).filter((x) => !x.problem && !x.answer).length;
   const waiting = () => list.flatMap((c) => c.items).filter((x) => !x.problem && !x.answer).length;
   const show = start(page.data, {
     files: { saveWatch: (tickers) => void step('watchlist', { tickers }), saved, save },
-    panel: () => panel(page.status, messages, parts, waiting()),
-    tabs: [{ id: 'figures', title: 'Check figures', view: () => figures(list) }],
+    panel: () => panel(page.status, messages, parts, waiting(), openRatings()),
+    tabs: [{ id: 'figures', title: 'Check figures', view: () => figures(list, ratings) }],
   });
 
   document.addEventListener('click', async (e) => {
@@ -161,6 +164,7 @@ async function run() {
         if (!done.ok) throw new Error();
         const fresh: Page = await (await fetch('/api/page')).json();
         list = fresh.figures;
+        ratings = fresh.ratings;
         Object.assign(page.data, fresh.data);
         unsaved(false);
         show(true);

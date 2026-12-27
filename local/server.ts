@@ -5,6 +5,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { extname, join, relative, sep } from 'node:path';
 import { compose } from './compose.ts';
 import type { Eodhd } from './eodhd.ts';
+import { ratingId, ratingProblem, ratingSeal } from './analysts.ts';
 import { checkSplits, decide, loadPrices } from './load.ts';
 import { cairo } from './calendar.ts';
 import { figureId, seal, unusable } from './figures.ts';
@@ -71,6 +72,14 @@ export function localServer({ store, api, pages, now = () => new Date() }: Optio
       return true;
     }
     const { t, id, answer } = body ?? {};
+    if (typeof t === 'string' && typeof id === 'string' && id.startsWith('rating-')) {
+      const found = store.analysts();
+      const r = Object.hasOwn(found, t) ? found[t]!.ratings.find((x) => ratingId(x) === id) : undefined;
+      if (!r || ratingProblem(r, day) || ratingSeal(r) !== body.seal) return false;
+      if (!['correct', 'wrong', 'unsure'].includes(answer)) return false;
+      store.saveCheck(t, id, { answer, seal: body.seal, at: day }, day);
+      return true;
+    }
     const all = store.figures();
     const file = typeof t === 'string' && Object.hasOwn(all, t) ? all[t] : undefined;
     const figure = file?.figures.find((f) => figureId(f) === id);

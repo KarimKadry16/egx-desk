@@ -61,7 +61,7 @@ export function stock(c: Context, t: string, inList = false) {
       ${s.last12 && s.last12.eps > 0 ? html`<div><span>P/E ${s.last12.period}, calculated, before the employees’ part</span><b>${f(s.p / s.last12.eps, 1)}</b></div>` : ''}
       <div><span>Dividend yield</span><b>${s.dps != null ? f((s.dps / s.p) * 100, 1) + '%' : '–'}</b></div>
     </div>
-    ${remarkBox(s)}${sigbox(c, t, s)}${valuePanel(s, state.assume)}${s.report ? reportPanel(s.report) : ''}
+    ${remarkBox(s)}${sigbox(c, t, s)}${valuePanel(s, state.assume)}${s.report ? reportPanel(s.report) : ''}${data.META.demo ? '' : ratingPanel(c, t, s)}
     ${levelBox(c, t)}
     ${
       s.s && (state.read !== '30' || !data.DAILY[t])
@@ -136,26 +136,28 @@ function sigbox(c: Context, t: string, s: Stock) {
   const { data, state } = c;
   const g = outlook(s, state.assume).signal,
     a = data.RATE[t];
-  return html`<div class="two">
+  return html`<div class="${data.META.demo ? 'two' : 'one'}" data-signal>
     <section class="panel">
       <h3 style="margin-top:0">Signal from my limits</h3>
       <p style="font-size:20px;font-weight:700;margin:0 0 6px;color:${g[1]}">${g[0]}</p>
       ${g[2] ? html`<p class="small dim" style="margin:0">Lower limit EGP ${f(g[2])}, upper limit EGP ${f(g[3])}. <a href="#summary">Change my limits</a></p>` : ''}${signalNotes(s, state.assume).map((x) => html`<p class="small" style="margin:8px 0 0;color:var(--mid)">${x}</p>`)}
     </section>
-    <section class="panel">
-      <h3 style="margin-top:0">Published analyst rating</h3>
-      ${
-        !data.META.demo
-          ? ratingPanel(c, t, s)
-          : a
-            ? html`<p style="font-size:20px;font-weight:700;margin:0 0 6px">${a[0]}</p>
-                <p class="small dim" style="margin:0">
-                  ${a[2]} analysts, read for ${a[3]}. Average target EGP ${f(a[1])}, ${pc((a[1] / s.p - 1) * 100)}
-                  against the price shown.
-                </p>`
-            : html`<p class="dim" style="margin:0">No rating found.</p>`
-      }
-    </section>
+    ${
+      data.META.demo
+        ? html`<section class="panel">
+            <h3 style="margin-top:0">Published analyst rating</h3>
+            ${
+              a
+                ? html`<p style="font-size:20px;font-weight:700;margin:0 0 6px">${a[0]}</p>
+                    <p class="small dim" style="margin:0">
+                      ${a[2]} analysts, read for ${a[3]}. Average target EGP ${f(a[1])}, ${pc((a[1] / s.p - 1) * 100)}
+                      against the price shown.
+                    </p>`
+                : html`<p class="dim" style="margin:0">No rating found.</p>`
+            }
+          </section>`
+        : ''
+    }
   </div>`;
 }
 
