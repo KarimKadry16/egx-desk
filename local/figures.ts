@@ -27,6 +27,10 @@ const NAMES: Record<FigureKey, [name: string, meaning: string]> = {
     'Total profit paid out',
     'The dividend together with the part for employees and the board. The dividend is subtracted to find that part.',
   ],
+  deducted: [
+    'Payouts already deducted from the equity',
+    'The report has already taken the dividend and the other payouts out of the equity. They are added back, so that the equity can be compared with other companies.',
+  ],
   profitPlain: [
     'Profit without one-off items',
     'Stated by the company itself. It is used for the growth score, instead of the printed profit.',
@@ -142,7 +146,11 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
   const shares = base && amount(base) * factor(base);
   const epsFigure = good('eps');
   const profit = num('profit');
-  const equity = num('equity');
+  // All companies on the same basis: equity before the profit of the year is paid out
+  const ownEquity = num('equity');
+  const deducted = num('deducted');
+  const addBack = ownEquity != null && deducted != null && deducted > 0;
+  const equity = addBack ? ownEquity + deducted : ownEquity;
   const before = num('profitBefore');
   const paid = good('dps');
   const per = (x?: number) => (x != null && shares ? x / shares : undefined);
@@ -223,6 +231,9 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
           ...(f.key === 'eps' && !newer && calculated && !reason
             ? { calculated: `after the part for employees and the board: ${f.currency} ${big(eps!)}` }
             : {}),
+          ...(f.key === 'equity' && !newer && addBack && !reason
+            ? { calculated: `before the payout: ${f.currency} ${big(equity!)}. This one is used, not the printed one` }
+            : {}),
           ...(f.remark ? { remark: f.remark } : {}),
           ...{ reason, period: f.period, published: DAY.test(r?.published ?? '') ? fullLabel(r!.published) : '–' },
           source: [`${r?.title ?? 'No source'}, page ${f.page}`, r?.url ?? ''],
@@ -273,6 +284,12 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
     dps && eps && !above(dps, eps) && !above(eps, dps)
       ? `The company pays out all of its profit (dividend EGP ${dps.toFixed(2)}, earnings per share EGP ${eps.toFixed(2)}).`
       : undefined;
+  const equityNotes = [
+    ownEquity != null && !addBack && find('deducted')
+      ? 'The dividend and the other payouts are already deducted from the equity. The amount is not confirmed on the page “Check figures”, so return on equity and the quality score look too high.'
+      : undefined,
+    said('equity'),
+  ].filter((x) => x != null);
   const paidOut = [allPaid, said('dps')].filter((x) => x != null).join(' ');
 
   const last12 = (): Stock['last12'] => {
@@ -298,6 +315,7 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
   const remarks: Stock['remarks'] = {
     ...(old ? { old } : {}),
     ...(eps != null && pe.length ? { pe } : {}),
+    ...(bv != null && equityNotes.length ? { equity: equityNotes } : {}),
     ...(dps != null && paidOut ? { yield: paidOut } : {}),
   };
 
@@ -307,6 +325,7 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
   const plain = num('profitPlain');
   const printed = {
     ...(calculated ? { eps: ownEps, ...(epsFigure ? { asPrinted: amount(epsFigure) } : {}) } : {}),
+    ...(addBack ? { equity: ownEquity, equityUsed: equity } : {}),
     ...(plain != null && growth(profit) != null ? { grow: growth(profit) } : {}),
   };
   if (!missing)

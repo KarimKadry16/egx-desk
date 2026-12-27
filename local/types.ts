@@ -59,6 +59,7 @@ export type FigureKey =
   | 'liquid'
   | 'staff'
   | 'paidOut'
+  | 'deducted'
   | 'profitPlain';
 /** private/local/figures.json, one entry per ticker */
 export interface CompanyFigures {

@@ -69,6 +69,11 @@ export function basisNotes(s: Stock): [title: string, text: string][] {
           : `The report prints EGP ${f(printed.asPrinted)} before this part${printed.asPrinted === printed.eps ? '' : ` (EGP ${f(printed.eps)} after the split)`}`
       }. With this figure the P/E would be ${f(priceEarnings({ p: s.p, eps: printed.eps }), 1)}.`,
     ]);
+  if (printed.equity != null && printed.equityUsed != null)
+    out.push([
+      'Equity, calculated',
+      `EGP ${f(printed.equityUsed / 1e6, 1)} million, before the profit was paid out. This figure is used in all calculations. The report prints EGP ${f(printed.equity / 1e6, 1)} million, after the payout; that figure is not used.`,
+    ]);
   if (printed.grow != null && s.grow != null)
     out.push([
       'Profit growth, calculated',
@@ -84,13 +89,14 @@ export function basisNotes(s: Stock): [title: string, text: string][] {
 
 /** Beside P/E and dividend yield: what these two figures do not say themselves */
 export function remarkBox(s: Stock) {
-  const { old, pe = [], yield: paid } = s.remarks ?? {};
+  const { old, pe = [], equity = [], yield: paid } = s.remarks ?? {};
   const basis = basisNotes(s);
-  return old || pe.length || paid || basis.length
+  return old || pe.length || equity.length || paid || basis.length
     ? html`<div class="note" data-remarks style="margin:12px 0 0">
         ${old ? html`<p style="margin:0 0 6px"><b>${old}</b></p>` : ''}
         ${basis.map(([title, text]) => html`<p style="margin:0 0 6px"><b>${title}:</b> ${text}</p>`)}
         ${pe.map((x) => html`<p style="margin:0 0 6px"><b>P/E and profit:</b> ${x}</p>`)}
+        ${equity.map((x) => html`<p style="margin:0 0 6px"><b>Equity:</b> ${x}</p>`)}
         ${paid ? html`<p style="margin:0"><b>Dividend yield:</b> ${paid}</p>` : ''}
       </div>`
     : '';
