@@ -45,6 +45,11 @@ it('the hook blocks a commit with a normal email address', () => {
   expect(run('git', 'commit', '-m', 'bad').text).toContain('anonymous');
   expect(run('git', 'log').code).not.toBe(0);
 });
+it('the hook also reads the commit message', () => {
+  const key = 'ghp_' + 'a1'.repeat(18);
+  expect(run('git', 'commit', '-m', 'message with ' + key).text).toContain('looks like a key');
+  expect(run('git', 'log').code).not.toBe(0);
+});
 it('finds a private address in the history', () => {
   run('git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.email=me@private.invalid', 'commit', '-m', 'old');
   expect(guard('--history').text).toContain('not anonymous');

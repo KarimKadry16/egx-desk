@@ -14,6 +14,8 @@ The owner is not a developer. Explain choices in plain English.
 
 Never commit the original mockup, copied market figures, keys or the owner's holdings. The reference results in section 4 of the handoff file also contain copied figures: tests read them from `private/` at run time and never contain them.
 
+The owner's watchlist is in `private/watchlist.md` only. It must never appear in the repository, commit messages, branch names, issues or pull request texts. Check every pull request or issue text with `node scripts/guard.mjs --text <file>` before sending it.
+
 Never push directly to `main`.
 
 ## 1. How to work
