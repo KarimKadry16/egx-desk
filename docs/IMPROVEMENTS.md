@@ -40,6 +40,7 @@
 | 3 | Medium | A rounding difference between dividend and earnings gave a warning and cost 30 points in the capital return score | `figures.test.ts` |
 | 3 | Low | A negative figure of a report was shown without its minus sign | `figures.test.ts` |
 | 3 | Low | A public test contained a figure from a real report. Replaced by an invented one | Search by hand |
+| 3 | Medium | A report that had already deducted the payouts from the equity made return on equity and the quality score look too good beside other companies | `figures.test.ts` |
 
 ## Open
 

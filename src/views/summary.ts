@@ -67,7 +67,7 @@ export function summary(c: Context) {
           )}
         </tbody>
       </table>
-      ${k.flatMap((x) => [...basisNotes(x.s).map((n) => n.join(': ')), ...(x.s.remarks?.pe ?? [])].map((r) => html`<p class="small dim" style="margin:8px 0 0"><b>${x.t}:</b> ${r}</p>`))}
+      ${k.flatMap((x) => [...basisNotes(x.s).map((n) => n.join(': ')), ...(x.s.remarks?.pe ?? []), ...(x.s.remarks?.equity ?? []).map((r) => `Equity: ${r}`)].map((r) => html`<p class="small dim" style="margin:8px 0 0"><b>${x.t}:</b> ${r}</p>`))}
     </section>
     <section class="sec">
       <h2>Signals and ratings</h2>

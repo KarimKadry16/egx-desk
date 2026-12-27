@@ -210,6 +210,31 @@ describe('figures from the reports', () => {
     // More paid to shareholders than in total: not possible, so nothing is deducted
     expect(calc(file({ printed: '3' })).stock).toMatchObject({ eps: 5 });
   });
+  it('adds payouts back that the report has already taken out of the equity, and keeps the printed figure', () => {
+    const file = invented({ equity: { remark: 'An invented reservation of the auditor.' } });
+    file.figures.push(figure({ key: 'deducted', printed: '5,000' }));
+    const { stock } = calc(file);
+    // (20,000 + 5,000) / 1,000 shares
+    expect(stock).toMatchObject({ bv: 25, roe: 20, printed: { equity: 20000, equityUsed: 25000 } });
+    expect(stock.report!.rows.find((x) => x.name === 'Equity')).toMatchObject({
+      value: 'EGP 20,000',
+      calculated: 'before the payout: EGP 25,000. This one is used, not the printed one',
+    });
+    expect(basisNotes({ ...stock, p: 45 } as Stock)[0]!.join()).toContain('that figure is not used');
+    expect(stock.remarks!.equity).toEqual(['An invented reservation of the auditor.']);
+    expect(calc(file, { events: [SPLIT] }).stock).toMatchObject({ bv: 12.5, roe: 20 });
+    // Not confirmed: the printed figure is used, and the page says what is wrong with it
+    const checks = all(file);
+    checks.deducted!.answer = 'unsure';
+    const open = calc(file, { checks }).stock;
+    expect(open).toMatchObject({ bv: 20, roe: 25 });
+    expect(open.printed).toBeUndefined();
+    expect(open.remarks!.equity![0]).toContain('already deducted from the equity');
+    // Without confirmed equity nothing is added to it
+    checks.deducted!.answer = 'correct';
+    checks.equity!.answer = 'wrong';
+    expect(calc(file, { checks }).stock.bv).toBeUndefined();
+  });
   it('uses the growth without a one-off gain, if the company states it, and keeps the printed growth', () => {
     const file = invented();
     file.figures.push(figure({ key: 'profitPlain', printed: '0.0000044', unit: 1e9 }));
