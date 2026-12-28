@@ -157,6 +157,15 @@ describe('figures from the reports', () => {
     expect(old('2027-03-31')).toBeUndefined();
     expect(old('2027-04-01')).toContain('Old figures: Year 2025');
   });
+  it('never uses a short period or another year as the last full year', () => {
+    const problem = (change: Parameters<typeof invented>[0], id: string) =>
+      calc(invented(change)).check!.items.find((x) => x.id === id)!.problem;
+    expect(problem({ profit: { from: '2025-01-01' } }, 'profit')).toBe('');
+    expect(problem({ profit: { from: '2025-07-01' } }, 'profit')).toContain('not a full year');
+    expect(problem({ eps: { day: '2025-06-30' } }, 'eps')).toContain('not from the same year');
+    expect(problem({ profitBefore: { day: '2025-06-30' } }, 'profitBefore')).toContain('not from the year before');
+    expect(calc(invented({ profit: { from: '2025-07-01' } })).stock.grow).toBeUndefined();
+  });
   it('shows several newer periods; only the main one is compared', () => {
     const file = invented();
     const newer = { newer: true, day: '2026-09-30' };

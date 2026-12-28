@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Auto } from '../../local/auto.ts';
 import { compose } from '../../local/compose.ts';
-import { figureId, seal } from '../../local/figures.ts';
+import { figureId, seal, yearEnd } from '../../local/figures.ts';
 import { goodSettings, look, message, reportsDue } from '../../local/notices.ts';
+import type { CompanyFigures } from '../../local/types.ts';
 import type { Row } from '../../src/calc/prices.ts';
 import { outlook } from '../../src/calc/valuation.ts';
 import { ASSUMPTIONS } from '../../src/settings.ts';
@@ -116,6 +117,87 @@ describe('reports that are due', () => {
       'The full-year report to 31 Dec 2026 is expected: last year’s was published on 1 Mar 2026. The real date can differ.',
     );
     expect(see(new Date('2027-03-03T10:00:00Z'))).toEqual([]);
+  });
+});
+
+describe('a company that moved the end of its year', () => {
+  // The year ended on 31 December 2025, then a short period to 30 June 2026
+  const moved = (change: Partial<CompanyFigures['yearEnd']> = {}) => {
+    const f = invented();
+    f.yearEnd = {
+      ...{ last: '2025-12-31', short: { from: '2026-01-01', to: '2026-06-30' } },
+      next: { from: '2026-07-01', to: '2027-06-30' },
+      ...{ source: ['Invented decision', 'https://example.com/year'], published: '2026-03-26', ...change },
+    };
+    f.figures[0]!.from = '2025-01-01';
+    const short = { ...f.reports.year!, title: 'Short period', published: '2026-08-15' };
+    f.reports.half = short;
+    f.figures.push(figure({ key: 'profit', newer: true, part: 'half', report: 'half', day: '2026-06-30' }));
+    return f;
+  };
+  it('expects no report to the old year-end, and the first full year only when it is due', () => {
+    expect(reportsDue(moved(), '2027-03-02')).toEqual([]);
+    expect(reportsDue(moved(), '2027-08-14')).toEqual([]);
+    expect(reportsDue(moved(), '2027-08-15')).toEqual([{ full: true, start: '2026-07-01', end: '2027-06-30' }]);
+  });
+  it('waits three months if there is no report about the short period', () => {
+    const f = moved();
+    f.figures.pop();
+    expect(reportsDue(f, '2027-09-27')).toEqual([]);
+    expect(reportsDue(f, '2027-09-28')).toHaveLength(1);
+  });
+  it('is a normal company again when the first full year is entered', () => {
+    const f = moved();
+    Object.assign(f.figures[0]!, { from: '2026-07-01', day: '2027-06-30' });
+    f.reports.year!.published = '2027-08-20';
+    expect(reportsDue(f, '2028-08-19')).toEqual([]);
+    expect(reportsDue(f, '2028-08-20')).toEqual([{ full: true, end: '2028-06-30', last: '2027-08-20' }]);
+  });
+  it('is ignored when its days do not fit together or the source is missing', () => {
+    expect(yearEnd(moved())).toBeDefined();
+    expect(yearEnd(moved({ next: { from: '2026-07-01', to: '2026-12-31' } }))).toBeUndefined();
+    expect(yearEnd(moved({ short: { from: '2026-02-01', to: '2026-06-30' } }))).toBeUndefined();
+    expect(yearEnd(moved({ source: ['x', 'http://example.com'] }))).toBeUndefined();
+    expect(yearEnd(invented())).toBeUndefined();
+  });
+  it('removes the wrong notice and corrects the text about old figures without a new message', () => {
+    const { w, see } = start(20);
+    w.store.changeNotices((f) => (f.signal = false));
+    see();
+    const later = new Date('2027-04-02T10:00:00Z');
+    expect(see(later).map((x) => x.short)).toEqual(['figures are old', 'full-year report to 31 Dec 2026 expected']);
+    w.store.changeNotices((f) => (f.items[0]!.read = true));
+    w.setFigures({ XAAA: moved() });
+    expect(see(later)).toEqual([]);
+    const { items } = w.store.notices();
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ short: 'figures are old', read: true });
+    expect(items[0]!.text).toBe(
+      'Old figures: Year 2025. The company moved the end of its year from 31 Dec to 30 Jun, with a short period from 1 Jan 2026 to 30 Jun 2026, which is not used as a year. The calculations use the old figures until the next full year, 1 Jul 2026 to 30 Jun 2027, is published.',
+    );
+    const due = see(new Date('2027-08-16T10:00:00Z'));
+    expect(due).toHaveLength(1);
+    expect(due[0]!.text).toBe(
+      'The full-year report from 1 Jul 2026 to 30 Jun 2027 is expected now, exact date not known. It is the first full year after the company changed its year-end.',
+    );
+  });
+  it('says "early" for a year that ends in December', () => {
+    const { w, see } = start(20);
+    see();
+    const f = moved({
+      ...{ last: '2025-06-30', short: { from: '2025-07-01', to: '2025-12-31' } },
+      next: { from: '2026-01-01', to: '2026-12-31' },
+    });
+    for (const x of f.figures) if (x.day === '2025-12-31') x.day = '2025-06-30';
+    f.figures[0]!.from = '2024-07-01';
+    Object.assign(f.figures.at(-1)!, { day: '2025-12-31' });
+    f.reports.half!.published = '2026-02-17';
+    w.setFigures({ XAAA: f });
+    const due = (day: string) => see(new Date(day + 'T10:00:00Z')).filter((x) => x.id.startsWith('report-'));
+    expect(due('2027-02-16')).toEqual([]);
+    expect(due('2027-02-17')[0]!.text).toContain(
+      '1 Jan 2026 to 31 Dec 2026 is expected in early 2027, exact date not known',
+    );
   });
 });
 
