@@ -54,6 +54,8 @@
 | 3 | Medium | An open page kept showing its prices without a hint when the program had ended | `local.spec.ts` |
 | 3 | Medium | The planner compared the shares with the deposit without saying that the cash part earns nothing | `own-pages.test.ts` |
 | 3 | Low | "Uncertain" was written twice, and "listed below" stood on pages with nothing below | `own-pages.test.ts` |
+| 3 | High | After a changed year-end the program expected a yearly report to a day that no longer exists. Found by the owner | `notices.test.ts` |
+| 3 | Medium | Nothing stopped a short financial year from being entered as a full year | `figures.test.ts` |
 
 ## Open
 
