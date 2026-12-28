@@ -307,7 +307,7 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
   const year = find('profit') ?? find('equity');
   const old =
     year && today && months(year.day, today) > OLD_MONTHS
-      ? `Old figures: ${year.period}. The calculations use them until the next full year is published. Newer results are listed below.`
+      ? `Old figures: ${year.period}. The calculations use them until the next full year is published.`
       : '';
   const said = (key: FigureKey) => find(key)?.remark;
   const pe = [

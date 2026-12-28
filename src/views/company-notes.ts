@@ -30,9 +30,10 @@ export function companyNotes(s: Stock, a: Assumptions): Note[] {
       ? [
           {
             label: uncertain ? 'Uncertain' : 'Old figures',
+            // The label already says "Uncertain" or "Old figures"
             text: [
-              old,
-              uncertain ? signalNotes(s, a)[0] : '',
+              uncertain ? old : old?.replace(/^Old figures: /, ''),
+              uncertain ? signalNotes(s, a)[0]?.replace(/^Uncertain: t/, 'T') : '',
               last12
                 ? `Last 12 months (${last12.period}): earnings EGP ${f(last12.eps)} a share${last12.eps > 0 ? `, P/E ${f(s.p / last12.eps, 1)}` : ''}, ${last12.basis}.`
                 : '',

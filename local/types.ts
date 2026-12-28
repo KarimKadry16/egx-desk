@@ -54,6 +54,33 @@ export interface AutoStatus {
   /** noted days, and after two weeks a text and perhaps a better time */
   arrival: { days: number; text?: string; time?: string };
 }
+export interface NoticeSettings {
+  /** price move in a day, % */
+  limit: number;
+  move: boolean;
+  signal: boolean;
+  report: boolean;
+  mac: boolean;
+}
+export interface Notice {
+  id: string;
+  kind: 'move' | 'signal' | 'report';
+  t: string;
+  text: string;
+  /** for the Mac notification */
+  short: string;
+  /** "2026-12-28" */
+  at: string;
+  read?: boolean;
+}
+/** private/local/notices.json */
+export interface NoticeFile extends NoticeSettings {
+  items: Notice[];
+  /** everything that was shown once */
+  done: string[];
+  /** last look at each company */
+  seen: Record<string, { day: string; signal?: string }>;
+}
 export interface Status {
   auto: AutoStatus;
   key: boolean;
@@ -73,6 +100,7 @@ export type Page = {
   /** of the running program; the page compares it with its own */
   version?: string;
   data: Data;
+  notices: { items: Notice[]; settings: NoticeSettings };
   /** opinions of analysts to be checked */
   ratings: RatingCheck[];
   status: Status;

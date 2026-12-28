@@ -6,31 +6,57 @@ import { html, type Html } from '../ui/html';
 /** `warnings`: local mode, where growth is a rate the owner has approved */
 export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings, warnings?: Html[]) {
   const own = !!warnings;
-  const { rows, tot, cash, R, dep, goal, nG, nI } = result;
+  /** The public demo keeps the text of the mockup */
+  const twoValues = own && result.cash >= 1;
+  const { rows, tot, cash, interest, R, dep, goal, nG, nI } = result;
   const mx = Math.max(goal, dep, R.strong.end, pl.amt) * 1.02 || 1;
-  const bar = (l: string, sub: string, v: number, c: string) =>
-    html`<div class="out">
-      <span>${l}<br /><span class="small dim">${sub}</span></span>
-      <div class="t">
-        <i style="width:${Math.max(0, (v / mx) * 100)}%;background:${c}"></i
-        ><u style="left:${(pl.amt / mx) * 100}%" data-tip="Amount invested: EGP ${f(pl.amt, 0)}"></u>
+  const bar = (l: string, sub: string, v: number, c: string, more = '') =>
+    html`<div class="out" ${more ? html`style="margin-bottom:0"` : ''}>
+        <span>${l}<br /><span class="small dim">${sub}</span></span>
+        <div class="t">
+          <i style="width:${Math.max(0, (v / mx) * 100)}%;background:${c}"></i
+          ><u style="left:${(pl.amt / mx) * 100}%" data-tip="Amount invested: EGP ${f(pl.amt, 0)}"></u>
+        </div>
+        <span class="num"
+          ><b>EGP ${f(v, 0)}</b
+          ><span class="small" style="color:${v >= pl.amt ? 'var(--good)' : 'var(--low)'}"
+            >${pc((v / pl.amt - 1) * 100)}</span
+          ></span
+        >
       </div>
-      <span class="num"
-        ><b>EGP ${f(v, 0)}</b
-        ><span class="small" style="color:${v >= pl.amt ? 'var(--good)' : 'var(--low)'}"
-          >${pc((v / pl.amt - 1) * 100)}</span
-        ></span
-      >
-    </div>`;
+      ${more ? html`<p class="small" style="margin:4px 0 18px">${more}</p>` : ''}`;
+  /** the second value of each case */
+  const plus = (k: CaseName) =>
+    twoValues
+      ? `If the cash also earned the deposit interest: EGP ${f(R[k].end + interest, 0)} (${pc(((R[k].end + interest) / pl.amt - 1) * 100)})`
+      : '';
   const ds = (k: CaseName) => `price ${R[k].pr < 0 ? '-' : '+'}${f(Math.abs(R[k].pr), 0)}, dividends +${f(R[k].dv, 0)}`;
-  const gt =
-    pl.goal <= R.mid.pc
+  const extra = (x: number) => (pl.amt ? (x / pl.amt) * 100 : 0);
+  /** `x`: interest on the cash */
+  const gt = (x: number) =>
+    pl.goal <= R.mid.pc + extra(x)
       ? 'within the middle case'
-      : pl.goal <= R.strong.pc
+      : pl.goal <= R.strong.pc + extra(x)
         ? own
           ? 'above the middle case, and needs the full growth you approved'
           : 'above the middle case, and needs forecasts to come close to true'
         : 'above even the strong case. It would need prices to rise much faster than profits, or a lot of luck';
+  const [mid, midPlus] = [R.mid.end, R.mid.end + interest];
+  const higher = 'The deposit ends higher, and without the risk of loss in EGP';
+  const lower = 'The deposit ends lower, but without the risk shown in the weak case';
+  const against = !own
+    ? mid < dep
+      ? 'In the middle case the deposit ends higher, and without the risk of loss in EGP.'
+      : 'In the middle case the shares end higher than the deposit, but with the risk shown in the weak case.'
+    : !twoValues
+      ? `In the middle case you end with EGP ${f(mid, 0)}, with the deposit EGP ${f(dep, 0)}. ${mid < dep ? higher : lower}.`
+      : `In the middle case you end with EGP ${f(mid, 0)}, or EGP ${f(midPlus, 0)} if the cash also earned the deposit interest. With the deposit it is EGP ${f(dep, 0)}. ${
+          midPlus < dep
+            ? `${higher}, compared with both values`
+            : mid >= dep
+              ? `${lower}, compared with both values`
+              : 'The deposit is higher than the first value, but not higher than the second. It has no risk of loss in EGP'
+        }.`;
   const miss = [
     [pl.gp > 0 && !nG, 'growth'],
     [pl.gp < 100 && !nI, 'income'],
@@ -113,10 +139,14 @@ export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings
         : html`<section class="sec">
               <h2>4. Possible value after one year</h2>
               <div class="panel">
-                ${bar('Weak case', ds('weak'), R.weak.end, '#8c6a4a')}${bar('Middle case', ds('mid'), R.mid.end, '#cc8200')}${bar('Strong case', ds('strong'), R.strong.end, '#f5a02c')}${bar('Deposit', 'at ' + pl.dep + '% interest', dep, '#3987e5')}
+                ${bar('Weak case', ds('weak'), R.weak.end, '#8c6a4a', plus('weak'))}${bar('Middle case', ds('mid'), R.mid.end, '#cc8200', plus('mid'))}${bar('Strong case', ds('strong'), R.strong.end, '#f5a02c', plus('strong'))}${bar('Deposit', 'at ' + pl.dep + '% interest', dep, '#3987e5')}
                 <p class="small dim">The white line marks the amount you put in.</p>
-                <p style="margin-top:14px"><b>My hoped gain of ${f(pl.goal, 0)}%</b> (EGP ${f(goal, 0)}) is ${gt}.</p>
-                ${R.mid.end < dep ? html`<p>In the middle case the deposit ends higher, and without the risk of loss in EGP.</p>` : html`<p>In the middle case the shares end higher than the deposit, but with the risk shown in the weak case.</p>`}
+                ${twoValues ? html`<p data-cash><b>EGP ${f(cash, 0)} stays in cash.</b> In the three cases this cash earns nothing, but the deposit earns ${pl.dep}% on the full amount. The second value of each case shows the result if the cash also earned the deposit interest (EGP ${f(interest, 0)}).</p>` : ''}
+                <p style="margin-top:14px">
+                  <b>My hoped gain of ${f(pl.goal, 0)}%</b> (EGP ${f(goal, 0)}) is
+                  ${gt(0)}.${twoValues && gt(interest) !== gt(0) ? ` If the cash also earned the deposit interest, it would be ${gt(interest)}.` : ''}
+                </p>
+                <p data-deposit>${against}</p>
                 <div class="sl">
                   <label
                     >Price fall in the weak case: <b class="num" style="color:var(--ink)">${pl.fall}%</b

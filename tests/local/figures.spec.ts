@@ -55,6 +55,21 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(other.locator('#unsaved')).toHaveCount(0);
   expect((await settings(other)).hold.XAAA).toEqual([25, 41]);
 
+  // Notices: new ones on top, then under "Earlier notices"; the choice of the owner is kept
+  const news = page.locator('#new');
+  await page.goto('/#overview');
+  await expect(news.locator('h2')).toHaveText('New: 1');
+  await expect(news).toContainText('XBBB: The closing price went up 6.1% on 24 Dec 2026.');
+  await news.getByRole('button', { name: 'Mark all as read' }).click();
+  await expect(news).toContainText('Nothing new.');
+  await expect(news).toContainText('Earlier notices: 1');
+  await news.getByText('Choose what I am told').click();
+  await news.getByLabel('Mac notification after automatic loading').uncheck();
+  await news.getByLabel(/Price move in a day/).fill('7.5');
+  await news.getByLabel(/Price move in a day/).press('Tab');
+  const told = () => page.evaluate(async () => (await (await fetch('/api/page')).json()).notices.settings);
+  await expect.poll(told).toEqual({ limit: 7.5, move: true, signal: true, report: true, mac: false });
+
   // Figures: nothing counts before the check
   await page.goto('/#s-XAAA');
   await expect(page.locator('#a-XAAA')).toContainText('No model value. The company figures wait for your check');

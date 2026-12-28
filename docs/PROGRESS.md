@@ -78,6 +78,7 @@
   - Every company stays visible. Without reliable figures it has dashes and the reason, and cannot be planned.
   - Little trading, reservations of auditors, lower budgets, mixed dividend sources and old figures are marked in the same way on all three pages.
   - The planner says how many companies the rules leave and which rule removed each of the others. "Fill" skips companies marked "Uncertain"; the owner can tick them.
+  - The three cases do not contain interest on the money that stays in cash, while the deposit earns interest on the full amount. The page says so and shows a second value for each case: "if the cash also earned the deposit interest". The calculation itself did not change.
   - Warnings, not rules: more than 25% of the amount in one company, and an amount above 5% of a typical day's trading (typical value over 20 trading days, as everywhere).
   - Sectors and reservations with their sources are in `private/local/profiles.json`.
 - Company size uses the newest confirmed number of shares. If a report prints only the capital, the number is calculated from it, marked as calculated, and waits for the owner's check like every figure.
@@ -88,6 +89,10 @@
   - The time at which the prices of a day are first seen is noted. After ten trading days the first page suggests a better time; the owner decides.
   - If it stops, the first page says why, with the last successful day. While the prices are not from the last trading day, a bar on every page calls them old. An open page also notices if the program has ended.
   - It can be switched off. The button stays.
+- Notices in the box "New" on the first page (`local/notices.ts`), each one once:
+  - A price move of more than 5% in a day (the owner can change it), a changed signal with its reason (price, or a change of limits or figures), old figures, and reports that are due.
+  - A report is expected one year after last year's publication and is marked as expected. The first report for a new quarter without a publication of last year is not known.
+  - After an automatic load at most one combined Mac notification, only with the company and what happened. Never holdings or amounts. Each kind and the Mac notification can be switched off. On Windows only on the page.
 - TradingView's chart stands directly below the closing price, labelled "Today, about 15 minutes delayed, only for viewing". Nothing is read out of it.
 - Loading prices and checking for splits are offered only if the requests left today are enough.
 

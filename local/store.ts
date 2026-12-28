@@ -10,6 +10,7 @@ import type {
   CompanyFigures,
   CompanyFile,
   GrowthFile,
+  NoticeFile,
   PriceFile,
   RequestEntry,
   ProfileFile,
@@ -137,6 +138,16 @@ export class Store {
     const a = this.auto();
     change(a);
     this.write('auto.json', a);
+  }
+
+  notices = (): NoticeFile => ({
+    ...{ limit: 5, move: true, signal: true, report: true, mac: true, items: [], done: [], seen: {} },
+    ...this.read('notices.json', {}),
+  });
+  changeNotices(change: (f: NoticeFile) => void) {
+    const f = this.notices();
+    change(f);
+    this.write('notices.json', f);
   }
 
   requests = () => this.read<RequestEntry[]>('requests.json', []);
