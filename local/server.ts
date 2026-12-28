@@ -6,7 +6,7 @@ import { extname, join, relative, sep } from 'node:path';
 import { compose } from './compose.ts';
 import type { Eodhd } from './eodhd.ts';
 import { ratingId, ratingProblem, ratingSeal } from './analysts.ts';
-import { checkSplits, decide, loadPrices } from './load.ts';
+import { checkSplits, decide, loadNeeds, loadPrices } from './load.ts';
 import { cairo } from './calendar.ts';
 import { figureId, seal, unusable } from './figures.ts';
 import { TICKER, type Store } from './store.ts';
@@ -59,7 +59,11 @@ export function localServer({ store, api, pages, now = () => new Date() }: Optio
     if (unknown.length) return [`${unknown.join(', ')}: EODHD has no such company on the Egyptian exchange.`];
     store.saveWatchlist([...new Set(list as string[])]);
     const added = list.filter((t) => !old.includes(t));
-    return added.length ? [`${added.join(', ')} added. Load the prices next.`] : ['Watchlist saved.'];
+    if (!added.length) return ['Watchlist saved.'];
+    const enough = api.left() >= loadNeeds(store, now());
+    return [
+      `${added.join(', ')} added. ${enough ? 'Load the prices next.' : 'Not enough requests are left today. The prices can be loaded tomorrow.'}`,
+    ];
   }
 
   /** What the owner entered. Works also while prices are loading. */

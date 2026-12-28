@@ -1,6 +1,6 @@
 // Turns the stored files into the data of the page
-import { adjust, jumps, turnover, type Row } from '../src/calc/prices.ts';
-import type { Data, Point, Source } from '../src/data/types.ts';
+import { priceEarnings, adjust, jumps, turnover, type Row } from '../src/calc/prices.ts';
+import type { Company, Data, Point, Source } from '../src/data/types.ts';
 import { addDays, cairo, dueDay, fullLabel, label } from './calendar.ts';
 import type { Eodhd } from './eodhd.ts';
 import { companyAnalysts } from './analysts.ts';
@@ -13,6 +13,13 @@ import type { CompanyCheck, CompanyFigures, Page, Question, RatingCheck } from '
 export const LEVEL_DAYS = 60;
 const INDEX_DAYS = 20;
 const NO_FIGURES = 'No checked company figures yet. They will come from the companies’ own reports.';
+export const NO_SECTOR = 'Sector not known';
+const GROUPS_HOW = [
+  'Growth uses the growth rate you approved for each company. These rates are cautious. They are not forecasts by analysts, and past growth is not used.',
+  'Income uses the last dividend divided by the closing price. It looks back: if the profit falls, the next dividend can be lower.',
+  'A group says where a return may mainly come from. It does not say whether a share is cheap or expensive.',
+];
+const GROUPS_NOTE = 'This is a way to sort your own companies. It is information, not investment advice.';
 const SOURCE: [string, string] = ['EODHD, closing prices', 'https://eodhd.com/'];
 
 const short = (day: string) => `${label(day)} ${day.slice(2, 4)}`;
@@ -35,6 +42,8 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
   const companies = store.companies();
   const [allFigures, checks, cross, growth] = [store.figures(), store.checks(), store.cross(), store.growth()];
   const found = store.analysts();
+  const profiles = store.profiles();
+  const ALL: Company[] = [];
   const figures: CompanyCheck[] = [];
   const ratings: RatingCheck[] = [];
   const due = dueDay(now);
@@ -84,17 +93,36 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
     if (own.check) figures.push({ t, name, ...own.check });
     const opinions = companyAnalysts({ file: found[t], checks: checks[t], shares: c.shares, today: cairo(now).day });
     if (opinions.items.length) ratings.push({ t, name, items: opinions.items });
-    STOCKS[t] = {
-      ...{ n: name, sec: 'EGX', p: today[4], g: 0, basis: '', src: '–', why: '', risk: '–' },
+    const profile = profiles[t];
+    const s: Data['STOCKS'][string] = {
+      ...{ n: name, sec: profile?.sector ?? NO_SECTOR, p: today[4], g: 0, basis: '', src: '–', why: '', risk: '–' },
       d: fullLabel(today[0]) + (today[0] < last ? ', outdated' : ''),
       ...own.stock,
       ...(own.missing ? { missing: own.missing } : {}),
       analysts: opinions.analysts,
       splits: events.filter((e) => e.status === 'adjust'),
+      ...(profile?.audit ? { audit: profile.audit } : {}),
       turnover: turnover(rows),
       ...(stop ? {} : { s: monthly(adjusted) }),
-      links: [SOURCE, ...reportLinks(allFigures[t])],
+      links: [
+        SOURCE,
+        ...reportLinks(allFigures[t]),
+        ...(profile ? [[`Sector: ${profile.source[0]}`, profile.source[1]] as Source] : []),
+      ],
     };
+    STOCKS[t] = s;
+    ALL.push({
+      ...{ t, n: name, sec: s.sec },
+      ...(s.missing
+        ? { g: null, y: null, pe: null }
+        : {
+            // The rate the owner has approved, not a forecast
+            g: s.approved ? growth[t]!.rate : null,
+            y: s.dps == null ? null : (s.dps / s.p) * 100,
+            ...{ pe: priceEarnings(s), p: s.p },
+            ...(s.count ? { m: (s.count.shares * s.p) / 1e9 } : {}),
+          }),
+    });
     const gaps = [...days].filter((d) => d > rows[0]![0] && d < today[0] && !rows.some((r) => r[0] === d));
     if (gaps.length) warnings.push(`${t}: ${gaps.length} trading days are missing.`);
     if (today[0] < last) warnings.push(`${t}: the last price is from ${fullLabel(today[0])}.`);
@@ -115,29 +143,32 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
     );
   if (last && last < due)
     warnings.push(`Prices for ${fullLabel(due)} are not loaded yet, or the exchange was closed on that day.`);
-  if (end && last && end[0] !== last) warnings.push(`${INDEX}: the last value is from ${fullLabel(end[0])}.`);
+  const twoDays = !!end && !!last && end[0] !== last;
+  if (twoDays)
+    warnings.push(
+      `Two different days: ${INDEX} is from ${fullLabel(end[0])}, your companies are from ${fullLabel(last)}.`,
+    );
 
-  const noFigures = Object.values(STOCKS).some((s) => !s.missing)
-    ? 'This page does not use your companies yet. It follows in a later step.'
-    : NO_FIGURES;
+  const noFigures = Object.values(STOCKS).some((s) => !s.missing) ? undefined : NO_FIGURES;
   const jobs = waiting(store, now);
   const noNames = !Object.keys(names).length;
   return {
     ...{ settings: store.settings(), figures, ratings },
     data: {
-      ...{ STOCKS, DAILY, ALL: [], YIELD2: {}, RATE: {}, DEFAULT: watch, ASKED: [], HOLD: {}, NEWS: [] },
+      ...{ STOCKS, DAILY, ALL, YIELD2: {}, RATE: {}, DEFAULT: watch, ASKED: [], HOLD: {}, NEWS: [] },
       INDEX: shown.map((r) => [short(r[0]), r[4]]),
       BRIEF: {
         a: end
           ? [
-              `${INDEX} closed at ${number(end[4])}`,
-              `On ${fullLabel(end[0])} the index moved by ${change(index.slice(-2))}, and by ${change(shown)} since ${fullLabel(shown[0]![0])}. ${moved ? `${up} of ${moved} companies on the watchlist rose on the last trading day.` : ''}`,
+              `${INDEX} closed at ${number(end[4])} on ${fullLabel(end[0])}`,
+              `On ${fullLabel(end[0])} the index moved by ${change(index.slice(-2))}, and by ${change(shown)} since ${fullLabel(shown[0]![0])}. ${moved ? `On ${fullLabel(last)}, ${up} of ${moved} companies on the watchlist rose${moved < watch.length ? '. The others have no price from that day' : ''}.` : ''}`,
             ]
           : ['Welcome', 'No prices are stored yet. Add companies to the watchlist and load the prices.'],
         ...{ b: [], c: [], l: [SOURCE] },
       },
       META: {
-        ...{ demo: false, tradingView: true, noFigures },
+        ...{ demo: false, tradingView: true, ...(noFigures ? { noFigures } : {}) },
+        ...(twoDays ? { brief: `Market brief. Index: ${fullLabel(end[0])}. Companies: ${fullLabel(last)}` } : {}),
         source: 'Your watchlist',
         date: fullLabel(last || end?.[0] || now.toISOString().slice(0, 10)),
         ...{ day: last && label(last), firstDay },
@@ -147,7 +178,7 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
         indexNote: 'Closing values from EODHD.',
         indexLevels: '',
         newsNote: 'News comes in a later package.',
-        ...{ companies: 'companies', groupsHow: [], groupsNote: '', priceNote: '' },
+        ...{ companies: 'companies', groupsHow: GROUPS_HOW, groupsNote: GROUPS_NOTE, priceNote: '' },
       },
     },
     status: {

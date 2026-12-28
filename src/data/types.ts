@@ -34,6 +34,10 @@ export interface Stock {
   printed?: { eps?: number; asPrinted?: number; grow?: number; equity?: number; equityUsed?: number };
   /** the last 12 months, only for information: never used for scores or the model value */
   last12?: { eps: number; period: string; basis: string; note?: string };
+  /** newest confirmed number of shares; `calculated` from the capital in the report */
+  count?: { shares: number; day: string; calculated?: boolean };
+  /** a reservation of the auditor; `settled` if a newer report corrected it */
+  audit?: { text: string; settled?: boolean; source: Source };
   /** confirmed splits, to compare older price targets with today's price */
   splits?: PriceEvent[];
   /** typical value traded a day, EGP */
@@ -167,7 +171,7 @@ export interface Company {
   /** dividend yield, % */
   y: number | null;
   pe: number | null;
-  /** price in EGP and market value in EGP billion */
+  /** price in EGP and market value in EGP billion; without a price the figures cannot be used yet */
   p?: number;
   m?: number;
 }
@@ -192,6 +196,8 @@ export interface Meta {
   /** why groups, planner and search are empty */
   noFigures?: string;
   tradingView: boolean;
+  /** line above the headline, if the index and the companies are from different days */
+  brief?: string;
   source: string;
   date: string;
   day: string;

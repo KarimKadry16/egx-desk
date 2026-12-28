@@ -5,6 +5,7 @@ import type { Stock } from './data/types';
 import type { PlanSettings, Side } from './settings';
 import type { Context, ReadLength } from './state';
 import type { Render } from './page';
+import { isUncertain } from './views/company-notes';
 import { FIELDS } from './views/stock';
 import { unit } from './views/widgets';
 
@@ -106,7 +107,9 @@ export function listen({ data, state }: Context, render: Render) {
       state.save('watch');
       render(true);
     } else if (b.id === 'plfill') {
-      state.plan.pick = planFill(planList(data.ALL, data.STOCKS, state.plan, state.type), state.plan);
+      state.plan.pick = planFill(planList(data.ALL, data.STOCKS, state.plan, state.type), state.plan, (t) =>
+        isUncertain(data.STOCKS[t], state.assume),
+      );
       state.plan.w = {};
       planned();
     } else if (b.id === 'plclear') {

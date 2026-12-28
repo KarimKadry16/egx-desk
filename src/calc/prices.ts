@@ -41,6 +41,8 @@ export function turnover(rows: Row[], days = 20): number | null {
 
 /** Limits approved by the owner, EGP a day */
 export const THIN = { little: 5e6, veryLittle: 1e6 };
+/** A planned amount above this part of a typical day's trading gets a warning, %. Approved by the owner. */
+export const TRADE_SHARE = 5;
 export const thin = (x: number | null | undefined) =>
   x == null || x >= THIN.little ? null : x < THIN.veryLittle ? 'very little' : 'little';
 

@@ -136,6 +136,34 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(page.locator('main')).not.toContainText('This page does not use your companies yet');
   await expect(page.locator('main')).toContainText('XBBB, risk for the model value, lower budget:');
 
+  // The three pages that compare: the own companies, their warnings, and nothing uncertain filled in by itself
+  await expect(page.locator('nav').first()).not.toContainText('Find stocks');
+  await page.goto('/#ideas');
+  await expect(page.locator('main h1')).toHaveText('Compare my stocks');
+  await expect(page.locator('main')).toContainText('Only your own 2 companies, not the whole exchange.');
+  await expect(page.locator('[data-note="XBBB"]')).toContainText('An invented reservation.');
+  await page.goto('/#groups');
+  await page.locator('[data-th="y"]').fill('3');
+  await expect(page.locator('main')).toContainText('Growth rate approved by you');
+  await expect(page.locator('main')).toContainText('Income: 1');
+  await page.goto('/#planner');
+  const rules = page.locator('[data-outcome]');
+  await expect(rules).toContainText('Your rules leave no company');
+  await expect(rules).toContainText('Smaller than EGP 10 billion.');
+  await page.fill('#pl-size', '0');
+  await page.press('#pl-size', 'Tab');
+  await expect(rules).toContainText('Your rules leave only 1 company');
+  await page.click('#plfill');
+  await expect(page.locator('[data-plan-warnings]')).toHaveCount(0);
+  await page.locator('.pick', { hasText: 'XBBB' }).locator('input').check();
+  const warned = page.locator('[data-plan-warnings]');
+  await expect(warned).toContainText('50% of the amount goes into XBBB.');
+  await expect(warned).toContainText('XBBB, uncertain.');
+  await expect(warned).toContainText('An invented lower budget.');
+  await expect(warned).toContainText('An invented reservation.');
+
+  await page.goto('/#summary');
+
   // Opinions found by a search: shown only after the check, and never from sources that are not allowed
   const summary = page.locator('[data-opinions]');
   await expect(summary).toContainText('1 opinion waits for your check');
@@ -195,7 +223,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
 
   for (const width of [360, 768, 1300]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const tab of ['figures', 'watchlist', 'summary', 'groups', 'overview']) {
+    for (const tab of ['figures', 'watchlist', 'summary', 'groups', 'ideas', 'planner', 'overview']) {
       await page.goto('/#' + tab);
       await expect(page.locator('main h1')).toBeVisible();
       if (tab === 'watchlist') await page.getByRole('button', { name: 'Full article', exact: true }).click();

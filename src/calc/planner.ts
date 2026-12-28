@@ -14,14 +14,26 @@ export const CASES: CaseName[] = ['weak', 'mid', 'strong'];
 export const badDividend = (s: Stock | undefined) =>
   !!s && s.dps != null && (above(s.dps, s.eps ?? 0) || above(s.dps, s.fcf ?? 1e9));
 
+/** Why the owner's rules leave a company out. Empty if it passes. */
+export function leftOut(c: Company, s: Stock | undefined, pl: PlanSettings, lines: GroupLines): string[] {
+  if (s?.missing) return [s.missing];
+  if (!c.p) return ['No price.'];
+  const q = kind(c, lines);
+  if (!q) return ['Growth and dividend are missing or not positive.'];
+  return [
+    ...(q.lean ? [`Below both lines: growth ${lines.g}%, dividend yield ${lines.y}%.`] : []),
+    ...(c.m == null ? ['Company size not known.'] : c.m >= pl.size ? [] : [`Smaller than EGP ${pl.size} billion.`]),
+    ...(pl.avoid && badDividend(s)
+      ? [`Dividend above ${above(s!.dps!, s!.eps ?? 0) ? 'earnings' : 'free cash flow'}.`]
+      : []),
+  ];
+}
+
 /** Companies that pass the owner's rules, sorted by them. Those that only lean to a group are left out. */
 export function planList(all: Company[], stocks: Record<string, Stock>, pl: PlanSettings, lines: GroupLines) {
   const ok = all
-    .map((c) => ({ ...c, q: kind(c, lines) }))
-    .filter(
-      (c): c is Listed & { q: Group } =>
-        !!c.p && !!c.q && !c.q.lean && c.m! >= pl.size && !(pl.avoid && badDividend(stocks[c.t])),
-    );
+    .filter((c) => !leftOut(c, stocks[c.t], pl, lines).length)
+    .map((c) => ({ ...c, q: kind(c, lines) }) as Listed & { q: Group });
   const by = (k: string) => (a: Company, b: Company) => {
     if (k === 'pe') return (a.pe ?? 1e9) - (b.pe ?? 1e9);
     const key = k as 'm' | 'g' | 'y';
@@ -33,15 +45,19 @@ export function planList(all: Company[], stocks: Record<string, Stock>, pl: Plan
   };
 }
 
-/** "Fill with the top matches": income first, no company twice */
-export function planFill(lists: ReturnType<typeof planList>, pl: PlanSettings): PlanSettings['pick'] {
+/** "Fill with the top matches": income first, no company twice. `skip`: companies the owner can only tick by hand. */
+export function planFill(
+  lists: ReturnType<typeof planList>,
+  pl: PlanSettings,
+  skip: (t: string) => boolean = () => false,
+): PlanSettings['pick'] {
   const out: PlanSettings['pick'] = [];
   for (const G of ['I', 'G'] as const) {
     const sectors = new Set<string>();
     let n = 0;
     for (const c of lists[G]) {
       if (n >= pl.n) break;
-      if (out.some((x) => x.t === c.t) || (pl.sec && sectors.has(c.sec))) continue;
+      if (skip(c.t) || out.some((x) => x.t === c.t) || (pl.sec && sectors.has(c.sec))) continue;
       sectors.add(c.sec);
       out.push({ t: c.t, G });
       n++;
@@ -65,6 +81,9 @@ export function cases(c: Pick<Company, 'g' | 'y'>, fall: number): Record<CaseNam
     strong: [g > 0 ? Math.min(g, 40) / 100 : neg, y],
   };
 }
+
+/** One company with more than this part of the amount gets a warning, %. Approved by the owner. */
+export const LARGE_SHARE = 25;
 
 /** Split of the amount into whole shares, and the result of the three cases */
 export function planResult(chosen: Chosen[], pl: PlanSettings) {

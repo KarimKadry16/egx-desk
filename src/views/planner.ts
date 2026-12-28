@@ -1,18 +1,76 @@
-import { planList, planResult, type Chosen } from '../calc/planner';
+import { LARGE_SHARE, leftOut, planList, planResult, type Chosen } from '../calc/planner';
+import { TRADE_SHARE } from '../calc/prices';
 import type { Side } from '../settings';
 import type { Context } from '../state';
 import { f } from '../ui/format';
-import { html } from '../ui/html';
+import { html, type Html } from '../ui/html';
+import { companyNotes, isUncertain, labels, notesSection, priceDays, sizeText } from './company-notes';
 import { planView } from './plan-result';
 import { emptyPage, percent } from './widgets';
 
-export function planner({ data, state }: Context) {
+/** Local mode: how many companies the rules leave, and why the others are out */
+function outcome({ data, state }: Context) {
+  const reasons = data.ALL.map((c) => ({ c, why: leftOut(c, data.STOCKS[c.t], state.plan, state.type) }));
+  const n = reasons.filter((x) => !x.why.length).length;
+  const out = reasons.filter((x) => x.why.length);
+  const few = n < 2 * state.plan.n;
+  return html`<div class="panel" data-outcome style="margin-top:18px">
+    <h3 style="margin-top:0">
+      Your rules leave ${n ? `${few ? 'only ' : ''}${n} ${n === 1 ? 'company' : 'companies'}` : 'no company'}
+    </h3>
+    ${out.length ? html`<p class="small dim">Left out by your rules:</p>` : ''}
+    ${out.map(
+      ({ c, why }) =>
+        html`<p class="small" style="margin:6px 0 0">
+          <b><a href="#s-${c.t}">${c.t}</a></b
+          >, ${c.n}:
+          ${why.join(' ')}${isUncertain(data.STOCKS[c.t], state.assume) ? ' Also marked “Uncertain”.' : ''}${c.m == null ? '' : html` <span class="dim">${sizeText(c, data.STOCKS[c.t])}.</span>`}
+        </p>`,
+    )}
+    <p class="small dim" style="margin:12px 0 0">
+      Companies marked “Uncertain” are never filled in automatically. If they pass your rules, you can tick them
+      yourself.
+    </p>
+  </div>`;
+}
+
+/** Local mode: warnings about the chosen companies. They change nothing. */
+export function planWarnings({ data, state }: Context, result: ReturnType<typeof planResult>): Html[] {
+  return result.rows.flatMap((x) => {
+    const s = data.STOCKS[x.t];
+    const day = s?.turnover;
+    const notes = s ? companyNotes(s, state.assume) : [];
+    return [
+      ...(x.w > LARGE_SHARE
+        ? [
+            html`<b>${f(x.w, x.w % 1 ? 1 : 0)}% of the amount goes into ${x.t}.</b> More than ${LARGE_SHARE}% in one
+              company means that its result decides much of the outcome.`,
+          ]
+        : []),
+      ...(day && x.v > (day * TRADE_SHARE) / 100
+        ? [
+            html`<b>${x.t} trades little for this amount.</b> EGP ${f(x.v, 0)} is ${f((x.v / day) * 100, 1)}% of what is
+              traded on a typical day (EGP ${f(day / 1e6, 1)} million). Above ${TRADE_SHARE}% it can be hard to buy or
+              sell at the price shown.`,
+          ]
+        : []),
+      ...notes
+        .filter((n) => /^(Lower budget|Uncertain|Auditor)/.test(n.label))
+        .map((n) => html`<b>${x.t}, ${n.label.toLowerCase()}.</b> ${n.text}`),
+    ];
+  });
+}
+
+export function planner(c: Context) {
+  const { data, state } = c;
   if (data.META.noFigures) return emptyPage('Portfolio planner', data.META.noFigures);
+  const own = !data.META.demo;
   const pl = state.plan;
   const L = planList(data.ALL, data.STOCKS, pl, state.type);
   const find = (t: string) => data.ALL.find((c) => c.t === t);
   // A saved company may have left the list since
   const chosen = pl.pick.map((x) => ({ ...find(x.t), G: x.G })).filter((c): c is Chosen => !!c.p);
+  const result = planResult(chosen, pl);
   const list = (G: Side, title: string, sub: string) => {
     const mine = pl.pick.filter((x) => x.G === G).flatMap((x) => find(x.t) ?? []);
     const shown = [...new Map([...L[G].slice(0, 10), ...mine].map((c) => [c.t, c])).values()];
@@ -35,7 +93,10 @@ export function planner({ data, state }: Context) {
                   data-g="${G}"
                   ${on ? 'checked' : ''}
                   ${other ? 'disabled' : ''}
-                /><span>${c.n} <span class="small dim">${c.t}${other ? ', used in the other group' : ''}</span></span
+                /><span
+                  >${c.n}
+                  <span class="small dim">${c.t}${other ? ', used in the other group' : ''}</span
+                  >${own ? html`<br /><span class="small dim">${sizeText(c, data.STOCKS[c.t])}</span>${labels(data.STOCKS[c.t], state.assume)}` : ''}</span
                 ><span>${percent(c.g, 0)}</span><span>${percent(c.y)}</span></label
               >`;
             })
@@ -51,7 +112,7 @@ export function planner({ data, state }: Context) {
       <h1>Portfolio planner</h1>
       <p class="dim">
         Enter an amount and a mix. Your rules sort the companies, you choose, and the planner calculates the split and
-        three possible results after one year.
+        three possible results after one year.${own ? html` Only your own companies. ${priceDays(c)}` : ''}
       </p>
     </div>
     <section class="panel">
@@ -87,7 +148,7 @@ export function planner({ data, state }: Context) {
             >Sort growth companies
             by${sel('pl-rg', pl.rg, [
               ['m', 'Largest company'],
-              ['g', 'Highest forecast growth'],
+              ['g', own ? 'Highest approved growth rate' : 'Highest forecast growth'],
               ['pe', 'Lowest P/E'],
             ])}</label
           ><label
@@ -120,6 +181,7 @@ export function planner({ data, state }: Context) {
           <button class="go" id="plfill">Fill with the top matches</button><button id="plclear">Clear</button>
         </div>
       </div>
+      ${own ? outcome(c) : ''}
     </section>
     <section class="sec">
       <h2>2. My companies</h2>
@@ -129,12 +191,13 @@ export function planner({ data, state }: Context) {
     </section>
     ${
       chosen.length
-        ? planView(planResult(chosen, pl), pl)
+        ? planView(result, pl, own ? planWarnings(c, result) : undefined)
         : html`<section class="sec">
             <h2>3. Split and possible results</h2>
             <p>Tick companies above, or fill the lists with the top matches of your rules.</p>
           </section>`
     }
+    ${own ? notesSection(c) : ''}
     <div class="note">
       This is a calculator, not investment advice. The planner does not know your income, debts, tax or how much loss
       you can bear. The companies follow only from the rules on this page. Speak to a licensed adviser before you

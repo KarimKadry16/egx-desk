@@ -3,7 +3,16 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import type { Settings } from '../src/state.ts';
-import type { AnalystFile, Checks, CompanyFigures, CompanyFile, GrowthFile, PriceFile, RequestEntry } from './types.ts';
+import type {
+  AnalystFile,
+  Checks,
+  CompanyFigures,
+  CompanyFile,
+  GrowthFile,
+  PriceFile,
+  RequestEntry,
+  ProfileFile,
+} from './types.ts';
 
 export const TICKER = /^[A-Z0-9]{2,8}$/;
 export const INDEX = 'EGX30';
@@ -104,6 +113,8 @@ export class Store {
   cross = () => this.read<Record<string, { shares: number }>>('cross.json', {});
   /** growth rates the owner has approved */
   growth = () => this.read<Record<string, GrowthFile>>('growth.json', {});
+  /** sectors and auditors' reservations */
+  profiles = () => this.read<Record<string, ProfileFile>>('profiles.json', {});
   /** published opinions of analysts, found by a search */
   analysts = () => this.read<Record<string, AnalystFile>>('analysts.json', {});
   checks = () => this.read<Checks>('checks.json', {});

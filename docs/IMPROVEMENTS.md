@@ -47,6 +47,9 @@
 | 3 | Medium | Free cash flow had two meanings on one page: with and without the interest received | `figures.test.ts` |
 | 3 | Medium | Without confirmed investments the dividend was called "not covered after investment" | `figures.test.ts` |
 | 3 | Low | The text said that growth slows to the long-term rate, also when it rises | `figures.test.ts` |
+| 3 | High | The date above the headline belonged to the companies while the index was already one day newer | `own-pages.test.ts` |
+| 3 | Medium | The button suggested loading prices although the requests left today were not enough | `own-pages.test.ts` |
+| 3 | Low | The planner asked for 100% and said at the same time that a part stays in cash | `own-pages.test.ts` |
 
 ## Open
 

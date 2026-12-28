@@ -1,6 +1,7 @@
 import type { Context } from '../state';
 import { html } from '../ui/html';
 import { showsTradingView } from '../ui/tradingview';
+import { priceDays } from './company-notes';
 import { chartPlace } from './own';
 import { ring } from './ring';
 import { readChoice, sources } from './widgets';
@@ -53,7 +54,7 @@ export function overview(c: Context) {
       </svg>
       <div class="shade"></div>
       <div>
-        <span class="kick">Market brief, ${data.META.date}</span>
+        <span class="kick">${data.META.brief ?? `Market brief, ${data.META.date}`}</span>
         <h1>${data.BRIEF.a[0]}</h1>
       </div>
     </div>
@@ -83,8 +84,8 @@ export function overview(c: Context) {
       <section class="panel">
         <h2>Portfolio</h2>
         <p class="small dim">
-          ${data.META.demo ? 'Sample holdings, valued' : 'My holdings, valued'} at the latest price found. Returns
-          exclude dividends.
+          ${data.META.demo ? 'Sample holdings, valued at the latest price found.' : `My holdings. ${priceDays(c, (t) => state.hold[t]?.[0]! > 0)}`}
+          Returns exclude dividends.
         </p>
         ${ring(c)}
         <details id="hd">

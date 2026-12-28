@@ -86,23 +86,31 @@ export function priceBars(d: DailyPrices | undefined): Drawing | null {
 }
 
 /** Forecast growth against dividend yield */
-export function scatter(all: Company[], th: GroupLines, watch: string[]): Drawing {
+/** `own`: approved growth rates of few companies, so the axes follow the values */
+export function scatter(all: Company[], th: GroupLines, watch: string[], own = false): Drawing {
   const P = all.flatMap((c) => (c.g != null && c.y != null ? [{ ...c, g: c.g, y: c.y, q: kind(c, th) }] : []));
   const H = 400;
   const [l, r, t, b] = [44, 14, 22, 44];
+  const [left, right] = own
+    ? [Math.min(-4, ...P.map((c) => c.g - 3)), Math.max(24, th.g + 6, ...P.map((c) => c.g + 4))]
+    : [-22, 78];
+  const top = own ? Math.max(16, ...P.map((c) => c.y + 2)) : 16;
+  const step = own && right - left <= 45 ? 5 : 20;
+  const ticks = (from: number, to: number, by: number) =>
+    Array.from({ length: Math.floor(to / by) - Math.ceil(from / by) + 1 }, (_, i) => (Math.ceil(from / by) + i) * by);
   const bold = html`font-weight="700"`;
   const T = (x: number, y: number, s: string, anchor = 'middle', colour = GREY, extra: Html | string = '') =>
     html`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="13" fill="${colour}" ${extra}>${s}</text>`;
   const draw = (W: number) => {
-    const x = (v: number) => l + ((v + 22) * (W - l - r)) / 100;
-    const y = (v: number) => t + ((16 - v) * (H - t - b)) / 16;
+    const x = (v: number) => l + ((v - left) * (W - l - r)) / (right - left);
+    const y = (v: number) => t + ((top - v) * (H - t - b)) / top;
     const h: Html[] = [
-      ...[0, 5, 10, 15].flatMap((v) => [
+      ...ticks(0, top, top > 40 ? 20 : 5).flatMap((v) => [
         html`<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" stroke="#2a2321" />`,
         T(l - 8, y(v) + 4, v + '%', 'end'),
       ]),
-      ...[-20, 0, 20, 40, 60].map((v) => T(x(v), H - 24, v + '%')),
-      T(W - r, H - 5, 'Forecast profit growth a year', 'end'),
+      ...ticks(left, right, step).map((v) => T(x(v), H - 24, v + '%')),
+      T(W - r, H - 5, own ? 'Growth rate approved by you' : 'Forecast profit growth a year', 'end'),
       T(4, 13, 'Dividend yield', 'start'),
       html`<line x1="${x(th.g)}" x2="${x(th.g)}" y1="${t}" y2="${H - b}" stroke="#8c7a66" stroke-dasharray="5 5" /><line
           x1="${l}"

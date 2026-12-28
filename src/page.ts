@@ -7,6 +7,7 @@ import { html, type Html } from './ui/html';
 import { loadTradingView } from './ui/tradingview';
 import { listen } from './events';
 import { analyse } from './views/analyse';
+import { COMPARE, compare } from './views/compare';
 import { groups } from './views/groups';
 import { ideas } from './views/ideas';
 import { news } from './views/news';
@@ -47,7 +48,7 @@ function menu({ state }: Context, tabs: Tab[], tab: Tab) {
 function charts({ data, state }: Context) {
   const today = data.META.date;
   show('ix', priceLine(data.INDEX, today, null, 0));
-  show('gi', scatter(data.ALL, state.type, state.watch));
+  show('gi', scatter(data.ALL, state.type, state.watch, !data.META.demo));
   for (const t of new Set([...state.watch, ...state.asked])) {
     const s = state.get(t);
     if (s?.s) show('c-' + t, priceLine(s.s, today, value(s, state.assume).v));
@@ -70,7 +71,9 @@ type Local = { files: Files; panel: () => Html; tabs: Tab[] };
 
 export function start(data: Data, local?: Local) {
   const context: Context = { data, state: createState(data, local?.files), panel: local?.panel };
-  const tabs = [...TABS, ...(local?.tabs ?? [])];
+  // With only the owner's companies there is nothing to find
+  const own = TABS.map((x) => (local && x.id === 'ideas' ? { ...x, title: COMPARE, view: compare } : x));
+  const tabs = [...own, ...(local?.tabs ?? [])];
   const details = () => [...document.querySelectorAll<HTMLDetailsElement>('#view details')];
 
   const render: Render = (keep = false) => {

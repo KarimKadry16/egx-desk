@@ -3,7 +3,7 @@ import { jumps, type Row } from '../src/calc/prices.ts';
 import { addDays, dueDay, fullLabel, lastFinalDay } from './calendar.ts';
 import { merge, problem, withoutRepeats } from './check.ts';
 import { LoadError, type Eodhd } from './eodhd.ts';
-import { INDEX, type Store } from './store.ts';
+import { INDEX, LIMIT, type Store } from './store.ts';
 
 const lastDay = (rows: Row[] | undefined) => rows?.at(-1)?.[0] ?? '';
 const text = (e: unknown) => (e instanceof LoadError ? e.message : 'Something went wrong. The old prices stay.');
@@ -66,6 +66,13 @@ async function explainJumps(store: Store, api: Eodhd, t: string, rows: Row[], no
   if (dates.length)
     store.changeCompany(t, (c) => (c.events ??= []).push(...dates.map((date) => ({ date, status: 'ask' as const }))));
   if (failed) throw failed;
+}
+
+/** Requests a load needs at most. A long list is loaded over several days, so a full day is always enough. */
+export function loadNeeds(store: Store, now: Date) {
+  const { shares, index } = waiting(store, now);
+  const names = !Object.keys(store.symbols()).length && shares.length > 0;
+  return Math.min(LIMIT, shares.length + +index + +names);
 }
 
 async function loadOne(store: Store, api: Eodhd, t: string, now: Date) {
