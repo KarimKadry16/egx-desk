@@ -1,5 +1,5 @@
 // Loads closing prices and splits with as few requests as possible
-import { jumps, type Row } from '../src/calc/prices.ts';
+import { jumps, turnover, type Row } from '../src/calc/prices.ts';
 import { addDays, dueDay, fullLabel, lastFinalDay } from './calendar.ts';
 import { merge, problem, withoutRepeats } from './check.ts';
 import { LoadError, type Eodhd } from './eodhd.ts';
@@ -8,15 +8,15 @@ import { INDEX, LIMIT, type Store } from './store.ts';
 const lastDay = (rows: Row[] | undefined) => rows?.at(-1)?.[0] ?? '';
 const text = (e: unknown) => (e instanceof LoadError ? e.message : 'Something went wrong. The old prices stay.');
 
-/** Companies and index without the prices of the last trading day, the oldest first */
+/** Companies and index without the prices of the last trading day: the oldest first, then the most traded */
 export function waiting(store: Store, now: Date) {
   const due = dueDay(now);
   const last = (t: string) => lastDay(store.prices(t)?.rows);
   const shares = store
     .watchlist()
-    .map((t) => ({ t, last: last(t) }))
+    .map((t) => ({ t, last: last(t), traded: turnover(store.prices(t)?.rows ?? []) || 0 }))
     .filter((x) => x.last < due)
-    .sort((a, b) => (a.last < b.last ? -1 : a.last > b.last ? 1 : 0));
+    .sort((a, b) => (a.last < b.last ? -1 : a.last > b.last ? 1 : b.traded - a.traded));
   return { shares, index: last(INDEX) < due };
 }
 
@@ -94,10 +94,14 @@ async function loadOne(store: Store, api: Eodhd, t: string, now: Date) {
   return { last: lastDay(merged.rows), fresh: lastDay(merged.rows) > lastDay(stored) };
 }
 
-export async function loadPrices(store: Store, api: Eodhd, now: Date): Promise<string[]> {
+export const loadPrices = async (store: Store, api: Eodhd, now: Date) => (await loadAll(store, api, now)).messages;
+
+export async function loadAll(store: Store, api: Eodhd, now: Date) {
+  const failed: string[] = [];
   const before = api.used();
   const { shares, index } = waiting(store, now);
-  if (!shares.length && !index) return ['All prices are up to date. No request was needed.'];
+  if (!shares.length && !index)
+    return { messages: ['All prices are up to date. No request was needed.'], failed, asked: false };
   const out: string[] = [];
   const updated: string[] = [];
   const newest = store
@@ -113,8 +117,10 @@ export async function loadPrices(store: Store, api: Eodhd, now: Date): Promise<s
     try {
       const r = await loadOne(store, api, t, now);
       if (r.fresh) updated.push(t);
-      else if (t !== INDEX && last && last === newest) nothingNew = true;
+      // A share without a trade on that day says nothing about the others once one had new prices
+      else if (t !== INDEX && last && last === newest && !updated.length) nothingNew = true;
     } catch (e) {
+      failed.push(`${t}: ${text(e)}`);
       out.push(`${t}: ${text(e)}`);
       if (e instanceof LoadError && e.stop) {
         const rest = jobs.slice(i).map((x) => x.t);
@@ -133,7 +139,7 @@ export async function loadPrices(store: Store, api: Eodhd, now: Date): Promise<s
   if (updated.length) out.unshift(`New prices for ${updated.join(', ')}.`);
   else if (nothingNew)
     out.unshift('No newer closing prices yet. They may arrive later today, or the exchange was closed.');
-  return [...out, `Requests used now: ${api.used() - before}.`];
+  return { messages: [...out, `Requests used now: ${api.used() - before}.`], failed, asked: true };
 }
 
 export async function checkSplits(store: Store, api: Eodhd, now: Date): Promise<string[]> {

@@ -82,6 +82,13 @@
   - Sectors and reservations with their sources are in `private/local/profiles.json`.
 - Company size uses the newest confirmed number of shares. If a report prints only the capital, the number is calculated from it, marked as calculated, and waits for the owner's check like every figure.
 - The index and the companies each show their own date. Prices from different days on one page are named.
+- Automatic loading while the program runs (`local/auto.ts`), always in Cairo time:
+  - First try at 18:00 on a trading day, with one request for the most traded company. Only if the day is there, the rest is loaded. Otherwise again every 90 minutes, at most 4 times an evening and twice the next morning.
+  - It looks at the clock every minute, so it catches up after a pause or sleep. It never starts a load that the requests left today could not finish. The limit of 20 a day stays.
+  - The time at which the prices of a day are first seen is noted. After ten trading days the first page suggests a better time; the owner decides.
+  - If it stops, the first page says why, with the last successful day. While the prices are not from the last trading day, a bar on every page calls them old. An open page also notices if the program has ended.
+  - It can be switched off. The button stays.
+- TradingView's chart stands directly below the closing price, labelled "Today, about 15 minutes delayed, only for viewing". Nothing is read out of it.
 - Loading prices and checking for splits are offered only if the requests left today are enough.
 
 ## Decisions of the owner, 27 December 2026

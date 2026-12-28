@@ -96,3 +96,38 @@ test('load prices, decide about a split, change the watchlist', async ({ page },
   await expect(page.getByRole('button', { name: 'Prices are up to date' })).toBeDisabled();
   expect(bad).toEqual([]);
 });
+
+test('automatic loading: switch, new prices without a reload, and a program that has stopped', async ({ page }) => {
+  await page.clock.install();
+  await page.route(/tradingview/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await page.goto('/');
+  const auto = page.locator('[data-auto]');
+  await expect(auto).toContainText('Automatic loading is on.');
+  await auto.getByRole('button', { name: 'Switch automatic loading off' }).click();
+  await expect(auto).toContainText('Automatic loading has stopped. It is switched off.');
+  await expect(auto).toContainText('Last successful day:');
+  await auto.getByRole('button', { name: 'Switch automatic loading on' }).click();
+  await expect(auto).toContainText('Automatic loading is on.');
+
+  // The program loads something while the page is open
+  const answer = await (await page.request.get('/api/page')).json();
+  answer.data.BRIEF.a[0] = 'A new closing value';
+  answer.status.auto.old = 'Old prices: invented.';
+  await page.route('**/api/page', (r) => r.fulfill({ json: answer }));
+  await page.clock.fastForward(61_000);
+  await expect(page.locator('main h1')).toHaveText('A new closing value');
+  await expect(page.locator('#stale')).toHaveText('Old prices: invented.');
+  await page.goto('/#summary');
+  await expect(page.locator('#stale')).toBeVisible();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator('#stale')).toBeInViewport();
+
+  await page.unroute('**/api/page');
+  await page.route('**/api/page', (r) => r.abort());
+  await page.clock.fastForward(61_000);
+  await page.clock.fastForward(61_000);
+  await expect(page.locator('#stale')).toContainText('EGX Desk is not running');
+  await page.unroute('**/api/page');
+  await page.clock.fastForward(61_000);
+  await expect(page.locator('#stale')).toHaveCount(0);
+});

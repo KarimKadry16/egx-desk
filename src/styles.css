@@ -593,6 +593,26 @@ summary {
 .stick {
   top: 56px;
 }
+/* Local mode: old prices are called old wherever the reader is on the page */
+html:has(#stale) {
+  scroll-padding-top: 112px;
+}
+body:has(#stale) .stick {
+  top: 94px;
+}
+#stale {
+  position: sticky;
+  top: 32px;
+  z-index: 8;
+  margin: 0;
+  max-width: none;
+  padding: 6px 16px;
+  background: #5a1f12;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
 /* Local mode: another colour than the demo */
 .demo.own {
   background: var(--good);

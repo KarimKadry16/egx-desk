@@ -5,6 +5,7 @@ import { parseEnv } from 'node:util';
 import type { Settings } from '../src/state.ts';
 import type {
   AnalystFile,
+  AutoFile,
   Checks,
   CompanyFigures,
   CompanyFile,
@@ -129,6 +130,14 @@ export class Store {
   /** ticker: name, from the provider's list of the exchange */
   symbols = () => this.read<Record<string, string>>('symbols.json', {});
   saveSymbols = (list: Record<string, string>) => this.write('symbols.json', list);
+
+  /** automatic loading: switch, time, tries and arrival times */
+  auto = (): AutoFile => ({ on: true, first: '18:00', tries: [], arrivals: [], ...this.read('auto.json', {}) });
+  changeAuto(change: (a: AutoFile) => void) {
+    const a = this.auto();
+    change(a);
+    this.write('auto.json', a);
+  }
 
   requests = () => this.read<RequestEntry[]>('requests.json', []);
   saveRequests = (list: RequestEntry[]) => this.write('requests.json', list.slice(-2000));

@@ -53,7 +53,7 @@ export const priceLabel = (s: Stock) =>
   </p>`;
 export const chartPlace = (t: string) =>
   html`<div class="live">
-    <p style="margin:0;font-weight:700">TradingView: today, about 15 minutes delayed, only for viewing</p>
+    <p style="margin:0;font-weight:700">Today, about 15 minutes delayed, only for viewing</p>
     ${t === 'EGX30' ? '' : html`<p class="small dim" style="margin:4px 0 0">The official Egyptian closing price is an average price. It can differ from the last trade shown in a broker app, especially for shares that trade little.</p>`}
     <div class="tv" data-tv="${t}"></div>
   </div>`;
