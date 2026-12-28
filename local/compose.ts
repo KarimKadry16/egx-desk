@@ -6,6 +6,7 @@ import { autoStatus } from './auto.ts';
 import type { Eodhd } from './eodhd.ts';
 import { companyAnalysts } from './analysts.ts';
 import { companyFigures } from './figures.ts';
+import { newsPage } from './news.ts';
 import { splitsToCheck, waiting } from './load.ts';
 import { INDEX, LIMIT, type Store } from './store.ts';
 import type { CompanyCheck, CompanyFigures, Page, Question, RatingCheck } from './types.ts';
@@ -155,7 +156,18 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
   return {
     ...{ settings: store.settings(), figures, ratings, notices: { items, settings: told } },
     data: {
-      ...{ STOCKS, DAILY, ALL, YIELD2: {}, RATE: {}, DEFAULT: watch, ASKED: [], HOLD: {}, NEWS: [] },
+      ...{
+        STOCKS,
+        DAILY,
+        ALL,
+        YIELD2: {},
+        RATE: {},
+        DEFAULT: watch,
+        ASKED: [],
+        HOLD: {},
+        NEWS: [],
+        news: newsPage(store, now),
+      },
       INDEX: shown.map((r) => [short(r[0]), r[4]]),
       BRIEF: {
         a: end
@@ -177,7 +189,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
         indexTitle: `${INDEX}, last ${INDEX_DAYS} trading days`,
         indexNote: 'Closing values from EODHD.',
         indexLevels: '',
-        newsNote: 'News comes in a later package.',
+        newsNote: '',
         ...{ companies: 'companies', groupsHow: GROUPS_HOW, groupsNote: GROUPS_NOTE, priceNote: '' },
       },
     },

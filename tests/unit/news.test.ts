@@ -1,0 +1,265 @@
+import { describe, expect, it } from 'vitest';
+import { compose } from '../../local/compose.ts';
+import {
+  allowed,
+  isMarket,
+  isPriceList,
+  isRumour,
+  mentions,
+  News,
+  newsPage,
+  readFeed,
+  sameEvent,
+  SOURCES,
+} from '../../local/news.ts';
+import { createState } from '../../src/state.ts';
+import { news as newsView } from '../../src/views/news.ts';
+import { overview } from '../../src/views/overview.ts';
+import { world } from '../local/world.ts';
+
+const NOW = '2026-12-28T18:00:00Z';
+type Item = { title: string; link: string; date?: string; text?: string };
+/** An invented feed */
+const feed = (items: Item[]) =>
+  `<?xml version="1.0"?><rss><channel><title>Invented</title>${items
+    .map(
+      (x) =>
+        `<item><title>${x.title}</title><link>${x.link}</link><pubDate>${x.date ?? 'Mon, 28 Dec 2026 14:00:00 +0000'}</pubDate><description><![CDATA[<p>${x.text ?? 'Text.'}</p>]]></description></item>`,
+    )
+    .join('')}</channel></rss>`;
+const quiet = (host: string) => feed([{ title: 'Something else', link: `https://${host}/else` }]);
+
+function setup(answers: Record<string, string | number> = {}) {
+  const w = world(['XAAA', 'XBBB'], NOW);
+  w.store.saveSymbols({ XAAA: 'Amber Mills Company', XBBB: 'Blue Quay (BQ)' });
+  w.store.saveNewsNames({ XAAA: ['Amber Mills', 'مطاحن العنبر'] });
+  const asked: string[] = [];
+  const news = new News(
+    w.store,
+    () => w.clock.now,
+    async (url) => {
+      asked.push(decodeURI(url));
+      const host = new URL(url).hostname;
+      const own = Object.entries(answers).find(([k]) => decodeURI(url).includes(k))?.[1];
+      const x = own ?? (url.endsWith('robots.txt') ? 'User-agent: *\nDisallow: /wp-admin/' : quiet(host));
+      return new Response(typeof x === 'string' ? x : '', { status: typeof x === 'string' ? 200 : x });
+    },
+    0,
+  );
+  const page = () => newsPage(w.store, w.clock.now);
+  return { w, news, asked, page };
+}
+const view = (w: ReturnType<typeof world>, chosen = 'All') => {
+  const { data } = compose(w.store, w.api, w.clock.now);
+  const c = { data, state: createState(data) };
+  c.state.news = chosen;
+  return { news: newsView(c).text, first: overview(c).text };
+};
+
+describe('reading a feed', () => {
+  it('takes headline, link and date, without markup', () => {
+    const xml = feed([
+      { title: '<![CDATA[Amber &#8220;Mills&#8221; &amp; Co <b>grows</b>]]>', link: 'https://example.com/a' },
+    ]);
+    expect(readFeed(xml, 'example.com', new Date(NOW))).toEqual([
+      {
+        title: 'Amber “Mills” & Co grows',
+        url: 'https://example.com/a',
+        at: '2026-12-28T14:00:00.000Z',
+        start: 'Text.',
+      },
+    ]);
+  });
+  it('leaves out items without a date or with a link to another place', () => {
+    const bad = [
+      { title: 'A', link: 'https://example.com/a', date: 'soon' },
+      { title: 'B', link: 'https://example.com/b', date: 'Mon, 28 Dec 2037 14:00:00 +0000' },
+      { title: 'C', link: 'https://elsewhere.com/c' },
+      { title: 'D', link: 'http://example.com/d' },
+      { title: 'E', link: 'javascript:alert(1)' },
+      { title: 'F', link: 'https://example.com@elsewhere.com/f' },
+      { title: '', link: 'https://example.com/g' },
+    ];
+    expect(readFeed(feed(bad), 'example.com', new Date(NOW))).toEqual([]);
+    expect(readFeed('<html>Attention</html>', 'example.com', new Date(NOW))).toEqual([]);
+  });
+  it('follows robots.txt', () => {
+    expect(allowed('', '/feed')).toBe(true);
+    expect(allowed('User-agent: *\nDisallow:', '/feed')).toBe(true);
+    expect(allowed('User-agent: *\nDisallow: /', '/feed')).toBe(false);
+    expect(allowed('User-agent: *\nDisallow: /\nAllow: /feed', '/feed')).toBe(true);
+    expect(allowed('User-agent: Other\nDisallow: /', '/feed')).toBe(true);
+    expect(allowed('User-agent: Other\nUser-agent: *\nDisallow: */feed$', '/category/x/feed')).toBe(false);
+    expect(allowed('User-agent: *\nDisallow: /\nUser-agent: Other\nAllow: /', '/feed')).toBe(false);
+  });
+});
+
+describe('finding companies and the market', () => {
+  it('finds whole names in different Arabic spellings', () => {
+    const names = ['مطاحن العنبر', 'الأزرق للموانئ', 'AMB'];
+    for (const x of [
+      'أرباح «مطاحن العنبر» ترتفع',
+      'وأرباح لمطاحن العنبر',
+      'اتفاق للازرق للموانى',
+      'بالأزرق للموانئ',
+      'AMB grows',
+    ])
+      expect([x, mentions(x, names)]).toEqual([x, true]);
+    for (const x of ['مطاحن العنبرية', 'AMBER grows', 'الأزرق', ''])
+      expect([x, mentions(x, names)]).toEqual([x, false]);
+    expect(mentions('ab grows', ['ab'])).toBe(false);
+  });
+  it('knows headlines about the Egyptian market, not those from abroad', () => {
+    for (const x of [
+      'EGX30 closes higher',
+      'البورصة المصرية تغلق على ارتفاع',
+      'Annual inflation in Egypt slows',
+      'البنك المركزي يطرح أذون خزانة',
+    ])
+      expect([x, isMarket(x)]).toEqual([x, true]);
+    for (const x of ['البنك المركزي الأوروبي يثبت أسعار الفائدة', 'Football results', 'الأسهم الأمريكية ترتفع'])
+      expect([x, isMarket(x)]).toEqual([x, false]);
+  });
+  it('knows rumours and daily price lists', () => {
+    for (const x of [
+      'مصادر: صفقة قريبة',
+      'مصادر لـ«الجريدة»',
+      'مصدر مطلع يكشف',
+      'Amber Mills is said to sell',
+      'Sources say so',
+      'شائعات البيع',
+    ])
+      expect([x, isRumour(x)]).toEqual([x, true]);
+    for (const x of ['مصادر الطاقة المتجددة', 'مصادرة بضائع', 'Amber Mills opens a mill'])
+      expect([x, isRumour(x)]).toEqual([x, false]);
+    expect(isPriceList('سعر الدولار في مصر اليوم')).toBe(true);
+    expect(isPriceList('Egyptian pound at 1.23/1.24 against dollar')).toBe(true);
+    expect(isPriceList('أسعار الفائدة في مصر')).toBe(false);
+  });
+  it('joins the same event only if words, figures and day fit', () => {
+    const at = '2026-12-28T10:00:00Z';
+    const a = { title: 'Amber Mills opens third mill in Delta city', at };
+    expect(sameEvent(a, { title: 'Amber Mills opens its third mill in Delta', at })).toBe(true);
+    expect(sameEvent(a, { title: a.title, at: '2026-12-26T10:00:00Z' })).toBe(false);
+    expect(sameEvent({ title: 'Amber Mills profit rises 5%', at }, { title: 'Amber Mills profit rises 7%', at })).toBe(
+      false,
+    );
+    expect(sameEvent(a, { title: 'Amber Mills appoints new chairman', at })).toBe(false);
+  });
+});
+
+describe('loading news', () => {
+  const [first, second] = [SOURCES[0]!, SOURCES[1]!];
+  const mine = (host: string, n = 1, title = 'Amber Mills opens third mill in Delta') => ({
+    title,
+    link: `https://${host}/${n}`,
+  });
+  it('keeps headlines about own companies and the market, with source, date and link', async () => {
+    const { w, news, page, asked } = setup({
+      [first.host + '/category']: feed([
+        mine(first.host),
+        { title: 'EGX30 closes higher', link: `https://${first.host}/2`, date: 'Sun, 27 Dec 2026 23:30:00 +0000' },
+        { title: 'Nothing of interest', link: `https://${first.host}/3` },
+        { title: 'Sources say Amber Mills is for sale', link: `https://${first.host}/4` },
+      ]),
+    });
+    await news.tick();
+    const p = page();
+    expect(p.items.map((x) => [x.about, x.market, x.day, x.links[0]!.source])).toEqual([
+      [['XAAA'], false, '2026-12-28', 'Al Borsa'],
+      // After midnight in Cairo
+      [[], true, '2026-12-28', 'Al Borsa'],
+    ]);
+    expect(p.sources[0]).toMatchObject({ left: first.feeds.length, ok: '28 Dec 2026, 20:00 Cairo time' });
+    // Nobody learns the watchlist, and the text of the article is not stored
+    expect(asked.join()).not.toMatch(/XAAA|XBBB|Amber|Blue|العنبر/);
+    expect(JSON.stringify(w.store.news())).not.toContain('Text.');
+    const text = view(w);
+    for (const page of [text.news, text.first]) {
+      expect(page).toContain('Amber Mills opens third mill in Delta');
+      expect(page).toContain(`href="https://${first.host}/1"`);
+    }
+    expect(text.news).toContain('28 December 2026</span>');
+    expect(view(w, 'XBBB').news).toContain('No headline found for XBBB. That does not mean that nothing happened.');
+    expect(view(w, 'Market').news).not.toContain('Amber Mills opens');
+  });
+  it('shows one event once with all its links, and nothing twice after the next look', async () => {
+    const { w, news, page } = setup({
+      [first.host + '/category']: feed([mine(first.host)]),
+      [second.host + '/category']: feed([mine(second.host, 1, 'Amber Mills opens its third mill in Delta')]),
+    });
+    await news.tick();
+    expect(page().items).toHaveLength(1);
+    expect(page().items[0]!.links.map((l) => l.source)).toEqual(['Al Borsa', 'Amwal Al Ghad']);
+    await news.tick(); // too early
+    w.clock.now = new Date('2026-12-28T22:30:00Z');
+    await news.tick();
+    expect(page().items).toHaveLength(1);
+    expect(page().items[0]!.links).toHaveLength(2);
+  });
+  it('a source that fails keeps its old headlines and never stops the others', async () => {
+    const answers: Record<string, string | number> = {
+      [first.host + '/category']: feed([mine(first.host)]),
+      [second.host + '/category']: feed([mine(second.host, 2, 'Amber Mills appoints a chairman')]),
+    };
+    const { w, news, page } = setup(answers);
+    await news.tick();
+    answers[first.host + '/category'] = 403;
+    w.clock.now = new Date('2026-12-29T06:00:00Z');
+    await news.tick();
+    const p = page();
+    expect(p.items).toHaveLength(2);
+    expect(p.sources[0]).toMatchObject({
+      error: 'The website does not allow automatic reading at the moment.',
+      ok: '28 Dec 2026, 20:00 Cairo time',
+    });
+    expect(p.sources[1]!.error).toBeUndefined();
+    expect(view(w).news).toContain('Last success: 28 Dec 2026, 20:00 Cairo time.');
+    expect(view(w).first).toMatch(/1 of 4\s+sources did not work at the last look/);
+  });
+  it('a block, an empty feed and robots.txt are respected', async () => {
+    const { news, page, asked } = setup({
+      [first.host + '/robots.txt']: 'User-agent: *\nDisallow: /category/',
+      ['//' + second.host + '/robots.txt']: '<html>Attention Required</html>',
+      [SOURCES[2]!.host + '/category']: '<rss></rss>',
+      [SOURCES[3]!.host + '/robots.txt']: 404,
+    });
+    await news.tick();
+    expect(page().sources.map((s) => !!s.error)).toEqual([true, true, true, false]);
+    expect(asked.filter((x) => x.includes(first.host) || x.includes('//' + second.host))).toHaveLength(2);
+  });
+  it('can be switched off by source, looks at most every ten minutes by hand, and takes names', async () => {
+    const { w, news, asked, page } = setup({
+      [first.host + '/category']: feed([mine(first.host, 1, 'Azure Port grows')]),
+    });
+    expect(await news.act({ source: second.id, on: false })).toBe('Saved.');
+    expect(await news.act({ load: true })).toBe('Looked for news.');
+    expect(asked.some((x) => x.includes('//' + second.host))).toBe(false);
+    expect(page().sources[1]).toMatchObject({ on: false });
+    expect(await news.act({ load: true })).toContain('less than ten minutes ago');
+    expect(page().names).toEqual({ XAAA: ['Amber Mills', 'مطاحن العنبر'], XBBB: ['Blue Quay'] });
+    expect(page().items).toEqual([]);
+    expect(await news.act({ t: 'XBBB', names: 'Blue Quay، Azure Port, ab' })).toBe('Saved.');
+    w.clock.now = new Date('2026-12-28T18:11:00Z');
+    await news.act({ load: true });
+    expect(page().items[0]!.about).toEqual(['XBBB']);
+    for (const bad of [{}, null, { t: 'XZZZ', names: 'a' }, { t: 'XAAA', names: 5 }, { source: 'x', on: true }])
+      expect(await news.act(bad)).toBe('Not saved.');
+  });
+  it('forgets headlines after 60 days and companies that left the watchlist', async () => {
+    const { w, news, page } = setup({ [first.host + '/category']: feed([mine(first.host)]) });
+    await news.tick();
+    w.store.saveWatchlist(['XBBB']);
+    expect(page().items).toEqual([]);
+    w.clock.now = new Date('2027-03-15T10:00:00Z');
+    await news.tick();
+    expect(w.store.news().items).toEqual([]);
+  });
+  it('shows text from outside only as text', async () => {
+    const { w, news } = setup({
+      [first.host + '/category']: feed([mine(first.host, 1, 'Amber Mills &lt;img src=x onerror=alert(1)&gt; grows')]),
+    });
+    await news.tick();
+    expect(view(w).news).not.toContain('<img');
+  });
+});

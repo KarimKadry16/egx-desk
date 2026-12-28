@@ -190,6 +190,32 @@ export interface NewsItem {
   l: Source[];
 }
 
+/** A real headline, local mode only. No text of the article is stored. */
+export interface NewsHeadline {
+  id: string;
+  title: string;
+  lang: 'ar' | 'en';
+  /** exact time, and the day in Cairo */
+  at: string;
+  day: string;
+  /** companies of the watchlist */
+  about: string[];
+  /** about the Egyptian market */
+  market: boolean;
+  /** all websites that report the same event */
+  links: { source: string; url: string; title: string }[];
+}
+export interface NewsPage {
+  items: NewsHeadline[];
+  today: string;
+  /** last look, as text */
+  tried?: string;
+  sources: { id: string; name: string; home: string; on: boolean; ok?: string; error?: string; left: number }[];
+  byHand: Source[];
+  /** names that are looked for, by ticker */
+  names: Record<string, string[]>;
+}
+
 /** Dated or version-specific texts, so that none are written into the program */
 export interface Meta {
   demo: boolean;
@@ -230,6 +256,8 @@ export interface Data {
   HOLD: Holdings;
   INDEX: Point[];
   NEWS: NewsItem[];
+  /** real headlines, local mode only */
+  news?: NewsPage;
   BRIEF: { a: Section; b: Section[]; c: Section[]; l: Source[] };
   META: Meta;
 }

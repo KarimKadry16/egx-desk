@@ -10,6 +10,8 @@ import type {
   CompanyFigures,
   CompanyFile,
   GrowthFile,
+  NewsFile,
+  NewsNames,
   NoticeFile,
   PriceFile,
   RequestEntry,
@@ -149,6 +151,16 @@ export class Store {
     change(f);
     this.write('notices.json', f);
   }
+
+  /** headlines from free feeds */
+  news = (): NewsFile => ({ items: [], off: [], sources: {}, ...this.read('news.json', {}) });
+  changeNews(change: (f: NewsFile) => void) {
+    const f = this.news();
+    change(f);
+    this.write('news.json', f);
+  }
+  newsNames = () => this.read<NewsNames>('names.json', {});
+  saveNewsNames = (names: NewsNames) => this.write('names.json', names);
 
   requests = () => this.read<RequestEntry[]>('requests.json', []);
   saveRequests = (list: RequestEntry[]) => this.write('requests.json', list.slice(-2000));

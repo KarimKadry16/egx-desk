@@ -68,6 +68,8 @@ describe('privacy guard', { timeout: 30_000 }, () => {
       expect(findProblems('a', 'see https://example.com/' + x, { ...terms, links }, '')).toHaveLength(1);
     expect(findProblems('a', 'see https://example.com/c', { ...terms, links }, '')).toEqual([]);
     expect(privateLinks(null, null)).toEqual([]);
+    const news = { items: [{ links: [{ url: 'https://example.com/own-news' }] }] };
+    expect(privateLinks(null, null, null, news)).toEqual(['https://example.com/own-news']);
   });
   it('allows the example settings file', () => {
     expect(find('', '.env.example')).toEqual([]);

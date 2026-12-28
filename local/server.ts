@@ -9,6 +9,7 @@ import type { Eodhd } from './eodhd.ts';
 import { ratingId, ratingProblem, ratingSeal } from './analysts.ts';
 import { checkSplits, decide, loadNeeds } from './load.ts';
 import { cairo } from './calendar.ts';
+import { News } from './news.ts';
 import { goodSettings } from './notices.ts';
 import { figureId, seal, unusable } from './figures.ts';
 import { TICKER, type Store } from './store.ts';
@@ -24,7 +25,7 @@ const SETTINGS: Record<string, 'text' | 'list' | 'object'> = {
 };
 const kind = (x: unknown) =>
   typeof x === 'string' ? 'text' : Array.isArray(x) ? 'list' : x && typeof x === 'object' ? 'object' : '';
-type Options = { store: Store; api: Eodhd; pages: string; now?: () => Date; auto?: Auto };
+type Options = { store: Store; api: Eodhd; pages: string; now?: () => Date; auto?: Auto; news?: News };
 
 /** All files of the page, read once: a later build cannot change a running dashboard */
 function readPages(dir: string) {
@@ -37,7 +38,14 @@ function readPages(dir: string) {
   return files;
 }
 
-export function localServer({ store, api, pages, now = () => new Date(), auto = new Auto(store, api, now) }: Options) {
+export function localServer({
+  store,
+  api,
+  pages,
+  now = () => new Date(),
+  auto = new Auto(store, api, now),
+  news = new News(store, now),
+}: Options) {
   const files = readPages(pages);
   const version =
     files
@@ -141,6 +149,7 @@ export function localServer({ store, api, pages, now = () => new Date(), auto = 
         '/api/check',
         '/api/auto',
         '/api/notices',
+        '/api/news',
       ].includes(path)
     ) {
       const own = hosts.some((h) => req.headers.origin === 'http://' + h);
@@ -155,6 +164,9 @@ export function localServer({ store, api, pages, now = () => new Date(), auto = 
         const ok = keep(path, JSON.parse(text || '{}'));
         return send(ok ? 200 : 400, JSON.stringify({ messages: [ok ? 'Saved.' : 'Not saved.'] }));
       }
+      // Reading feeds takes a while and must not keep the prices waiting
+      if (path === '/api/news')
+        return send(200, JSON.stringify({ messages: [await news.act(JSON.parse(text || '{}'))] }));
       if (auto.busy)
         return send(
           200,
