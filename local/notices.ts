@@ -7,6 +7,7 @@ import type { Stock } from '../src/data/types.ts';
 import { ASSUMPTIONS, type Assumptions } from '../src/settings.ts';
 import { addDays, cairo, fullLabel } from './calendar.ts';
 import type { Store } from './store.ts';
+import { yearEnd } from './figures.ts';
 import type { CompanyFigures, Notice, NoticeSettings } from './types.ts';
 
 const KEPT = 60;
@@ -25,11 +26,14 @@ export const goodSettings = (x: any): x is Partial<NoticeSettings> =>
       : ['move', 'signal', 'report', 'mac'].includes(k) && typeof v === 'boolean',
   );
 
+/** `last`: publication one year earlier; missing for the first full year after a changed year-end */
+type Due = { full: boolean; end: string; last?: string; start?: string };
 /**
  * Reports that should be published by now: last year's date of publication, one year later.
  * The full year is due until its figures are entered; a later quarter does not replace it.
+ * After a change of the year-end, the first full year is due when the last report to the same day is a year old.
  */
-export function reportsDue(file: CompanyFigures, today: string) {
+export function reportsDue(file: CompanyFigures, today: string): Due[] {
   const end = (id: string) =>
     file.figures.flatMap((f) => (f.report === id ? [f.day] : [])).reduce((a, b) => (a > b ? a : b), '');
   const year = file.reports.year?.kind === 'statement' ? end('year') : '';
@@ -37,11 +41,23 @@ export function reportsDue(file: CompanyFigures, today: string) {
     .filter(([, r]) => r.kind === 'statement')
     .map(([id, r]) => ({ id, end: end(id), published: r.published }))
     .filter((r) => r.end && (r.id === 'year' || r.end > year));
-  return all.flatMap((r) => {
-    const next = yearLater(r.end);
-    const there = r.id !== 'year' && all.some((x) => x.end >= addDays(next, -10));
-    return there || yearLater(r.published) > today ? [] : [{ full: r.id === 'year', end: next, last: r.published }];
-  });
+  const moved = yearEnd(file);
+  const newYear = moved && year && year < moved.next.to ? moved : undefined;
+  const due = all
+    // The old year-end does not come again, and the report to the new one is the full year below
+    .filter((r) => !newYear || (r.id !== 'year' && r.end !== newYear.short.to))
+    .flatMap((r): Due[] => {
+      const next = yearLater(r.end);
+      const there = r.id !== 'year' && all.some((x) => x.end >= addDays(next, -10));
+      return there || yearLater(r.published) > today ? [] : [{ full: r.id === 'year', end: next, last: r.published }];
+    });
+  if (newYear) {
+    const same = all.find((r) => r.end === newYear.short.to);
+    // Without such a report: three months, the time a company usually needs
+    const from = same ? yearLater(same.published) : addDays(newYear.next.to, 90);
+    if (from <= today) due.unshift({ full: true, start: newYear.next.from, end: newYear.next.to });
+  }
+  return due;
 }
 
 /** Compares with the last look, stores and returns what is new. The first look only remembers. */
@@ -53,6 +69,7 @@ export function look(store: Store, stocks: Record<string, Stock>, now: Date): No
   const today = cairo(now).day;
   const found: Omit<Notice, 'at'>[] = [];
   const seen = { ...file.seen };
+  const texts = new Map<string, string>();
 
   for (const t of store.watchlist()) {
     const s = stocks[t];
@@ -96,24 +113,40 @@ export function look(store: Store, stocks: Record<string, Stock>, now: Date): No
     seen[t] = { day, ...((known ?? before?.signal) ? { signal: known ?? before?.signal } : {}) };
 
     if (!file.report) continue;
-    if (s.remarks?.old)
-      found.push({
-        ...{ id: `old-${t}-${s.remarks.old}`, kind: 'report', t, short: 'figures are old' },
-        text: s.remarks.old,
-      });
+    if (s.remarks?.old) {
+      // Told once for each period. If only the explanation is new, the notice is corrected without a new message.
+      const id = `old-${t}-${s.remarks.old.split('. ')[0]}`;
+      const told = file.done.some((x) => x.startsWith(id));
+      if (told) texts.set(id, s.remarks.old);
+      else found.push({ ...{ id, kind: 'report', t, short: 'figures are old' }, text: s.remarks.old });
+    }
     for (const r of figures[t] ? reportsDue(figures[t], today) : []) {
       const name = r.full ? `full-year report to ${fullLabel(r.end)}` : `report to ${fullLabel(r.end)}`;
       found.push({
         ...{ id: `report-${t}-${r.end}`, kind: 'report', t, short: `${name} expected` },
-        text: `The ${name} is expected: last year’s was published on ${fullLabel(r.last)}. The real date can differ.`,
+        text: r.last
+          ? `The ${name} is expected: last year’s was published on ${fullLabel(r.last)}. The real date can differ.`
+          : `The full-year report from ${fullLabel(r.start!)} to ${fullLabel(r.end)} is expected ${r.end.slice(5) === '12-31' ? `in early ${+r.end.slice(0, 4) + 1}` : 'now'}, exact date not known. It is the first full year after the company changed its year-end.`,
       });
     }
   }
+  // A full year that the company no longer has, noticed before the change was known
+  const wrong = (x: Notice) => {
+    const y = yearEnd(figures[x.t]);
+    return !!y && x.id === `report-${x.t}-${yearLater(y.last)}`;
+  };
+  const kept = file.items
+    .filter((x) => !wrong(x))
+    .map((x) => {
+      const [, text] = [...texts].find(([id]) => x.id.startsWith(id)) ?? [];
+      return text ? { ...x, text } : x;
+    });
+  const corrected = JSON.stringify(kept) !== JSON.stringify(file.items);
   const fresh = found.filter((x) => !file.done.includes(x.id)).map((x): Notice => ({ ...x, at: today }));
-  if (fresh.length || JSON.stringify(seen) !== JSON.stringify(file.seen))
+  if (fresh.length || corrected || JSON.stringify(seen) !== JSON.stringify(file.seen))
     store.changeNotices((f) => {
       f.seen = seen;
-      f.items = [...fresh, ...f.items].slice(0, KEPT);
+      f.items = [...fresh, ...kept].slice(0, KEPT);
       f.done = [...f.done, ...fresh.map((x) => x.id)].slice(-1000);
     });
   return fresh;

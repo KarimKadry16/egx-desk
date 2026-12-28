@@ -2,8 +2,8 @@
 import { sharesChanged, splitFactor, type PriceEvent } from '../src/calc/prices.ts';
 import { above } from '../src/calc/scores.ts';
 import type { ReportRow, SharesCount, Stock } from '../src/data/types.ts';
-import { fullLabel } from './calendar.ts';
-import type { Answer, Checks, CompanyCheck, CompanyFigures, Figure, FigureKey, GrowthFile } from './types.ts';
+import { addDays, fullLabel } from './calendar.ts';
+import type { Answer, Checks, CompanyCheck, CompanyFigures, Figure, FigureKey, GrowthFile, YearEnd } from './types.ts';
 
 /** What each figure is called and what it means, in simple words */
 const NAMES: Record<FigureKey, [name: string, meaning: string]> = {
@@ -70,6 +70,35 @@ function twelveMonths(plus: Figure[], minus: Figure[]) {
   return { from: a![0], to: new Date(Date.parse(b![0]) - 864e5).toISOString().slice(0, 10) };
 }
 
+/** Figures of a whole year. The dividend and payouts have the day of the payment, equity and debt are of one day. */
+const OF_THE_YEAR: FigureKey[] = ['profit', 'profitPlain', 'eps', 'revenue', 'cash', 'invest', 'interest', 'staff'];
+/** Why a figure must not stand for the last full year: a short period, or another year than the profit */
+function wrongPeriod(c: CompanyFigures, f: Figure): string {
+  if (f.newer) return '';
+  const year = c.figures.find((x) => x.key === 'profit' && !x.newer);
+  if (OF_THE_YEAR.includes(f.key)) {
+    if (f.from && !twelveMonths([f], [])) return 'The period is not a full year, so it is not used.';
+    if (c.yearEnd && f.key === 'profit' && !f.from)
+      return 'The company changed its year-end, so the first day of the period is needed.';
+    if (year && f.day !== year.day) return 'The figure is not from the same year as the profit.';
+  }
+  if (year && /^(profit|eps)Before$/.test(f.key) && months(f.day, year.day) !== 12)
+    return 'The figure is not from the year before.';
+  return '';
+}
+/** The change is only used if its days fit together and it has an official source */
+export function yearEnd(c?: CompanyFigures): YearEnd | undefined {
+  const y = c?.yearEnd;
+  if (
+    !y ||
+    ![y.last, y.short?.from, y.short?.to, y.next?.from, y.next?.to, y.published].every((d) => DAY.test(d ?? ''))
+  )
+    return;
+  const fits = y.short.from === addDays(y.last, 1) && y.next.from === addDays(y.short.to, 1);
+  const full = !!twelveMonths([{ from: y.next.from, day: y.next.to } as Figure], []);
+  return fits && full && y.short.to > y.short.from && /^https:\/\//.test(y.source?.[1] ?? '') ? y : undefined;
+}
+
 export const figureId = (f: Figure) => (f.newer ? 'new-' : '') + (f.part ? f.part + '-' : '') + f.key;
 /** An answer counts only for exactly what the owner saw */
 export const seal = (c: CompanyFigures, f: Figure) =>
@@ -96,7 +125,7 @@ export function unusable(c: CompanyFigures, f: Figure): string {
   if (f.key === 'capital' && !f.divide) return 'The value of one share is missing.';
   if (f.divide != null && !(f.key === 'capital' && f.divide > 0)) return 'The figure cannot be read.';
   if (f.key !== 'shares' && !f.currency) return 'The currency is missing.';
-  return '';
+  return wrongPeriod(c, f);
 }
 
 const big = (x: number) => {
@@ -112,6 +141,7 @@ const total = (f: Figure) =>
   f.divide
     ? `${amount(f).toLocaleString('en-GB', { maximumFractionDigits: 0 })} shares, calculated: the capital divided by ${f.currency} ${f.divide} a share`
     : `${f.currency ? f.currency + ' ' : ''}${big(amount(f))}`;
+const dayMonth = (day: string) => fullLabel(day).slice(0, -5);
 const off = (a: number, b: number) => Math.abs(a / b - 1);
 const pct = (x: number) => (x * 100).toFixed(1) + '%';
 
@@ -305,9 +335,17 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
   if (raw('equity')! <= 0) warnings.push('The equity is not positive.');
 
   const year = find('profit') ?? find('equity');
+  const moved = yearEnd(file);
+  // Until the first full year after the change is entered
+  const newYear = moved && year && year.day < moved.next.to ? moved : undefined;
+  const fromTo = (a: string, b: string) => `${fullLabel(a)} to ${fullLabel(b)}`;
   const old =
     year && today && months(year.day, today) > OLD_MONTHS
-      ? `Old figures: ${year.period}. The calculations use them until the next full year is published.`
+      ? `Old figures: ${year.period}. ${
+          newYear
+            ? `The company moved the end of its year from ${dayMonth(newYear.last)} to ${dayMonth(newYear.next.to)}, with a short period from ${fromTo(newYear.short.from, newYear.short.to)}, which is not used as a year. The calculations use the old figures until the next full year, ${fromTo(newYear.next.from, newYear.next.to)}, is published.`
+            : 'The calculations use them until the next full year is published.'
+        }`
       : '';
   const said = (key: FigureKey) => find(key)?.remark;
   const pe = [
@@ -352,6 +390,9 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
   const recent = last12();
   const remarks: Stock['remarks'] = {
     ...(old ? { old } : {}),
+    ...(old && newYear
+      ? { oldSource: [`${newYear.source[0]}, ${fullLabel(newYear.published)}`, newYear.source[1]] }
+      : {}),
     ...(eps != null && pe.length ? { pe } : {}),
     ...(bv != null && equityNotes.length ? { equity: equityNotes } : {}),
     ...(dps != null && paidOut ? { yield: paidOut } : {}),
