@@ -84,7 +84,7 @@ export interface NoticeFile extends NoticeSettings {
 /** private/local/news.json */
 export interface NewsFile {
   /** newest first; `links[].source` is the id of the source */
-  items: Omit<NewsHeadline, 'day'>[];
+  items: Omit<NewsHeadline, 'day' | 'named'>[];
   /** sources the owner has switched off */
   off: string[];
   tried?: string;

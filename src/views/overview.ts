@@ -3,7 +3,7 @@ import { html } from '../ui/html';
 import { showsTradingView } from '../ui/tradingview';
 import { priceDays } from './company-notes';
 import { chartPlace } from './own';
-import { latestNews } from './own-news';
+import { short } from './briefing';
 import { ring } from './ring';
 import { readChoice, sources } from './widgets';
 
@@ -30,6 +30,21 @@ function enter({ state }: Context) {
     </table>
   </details>`;
 }
+
+/** Demo: the newest invented news */
+const latest = ({ data }: Context) =>
+  html`<section class="sec">
+    <h2>Latest news</h2>
+    ${data.NEWS.length ? '' : html`<p class="dim">${data.META.newsNote}</p>`}${data.NEWS.slice(0, 3).map(
+      (n) =>
+        html`<div class="art">
+          <span class="kick small">${n.t.join(', ')}</span> <span class="small dim">${n.d}</span>
+          <h3 style="margin:2px 0 6px;color:var(--ink);font-size:18px">${n.h}</h3>
+          <p>${n.a}</p>
+        </div>`,
+    )}
+    <p style="margin-top:16px"><a href="#news">All news</a></p>
+  </section>`;
 
 export function overview(c: Context) {
   const { data, state } = c;
@@ -82,10 +97,17 @@ export function overview(c: Context) {
         <h1>${data.BRIEF.a[0]}</h1>
       </div>
     </div>
-    ${c.panel?.()}${readChoice(state)}
+    ${c.panel?.()}${data.news ? '' : readChoice(state)}
     <p>${data.BRIEF.a[1]}</p>
     ${
-      state.read !== '30'
+      data.news
+        ? html`${short(c, true)}
+            <p style="margin:16px 0"><a href="#news">3 minutes and all headlines</a></p>
+            ${sources(data.BRIEF.l)}`
+        : ''
+    }
+    ${
+      !data.news && state.read !== '30'
         ? data.BRIEF.b.map(
             (x) =>
               html`<h3 class="kick">${x[0]}</h3>
@@ -93,7 +115,7 @@ export function overview(c: Context) {
           )
         : ''
     }${
-      state.read === 'full'
+      !data.news && state.read === 'full'
         ? [
             data.BRIEF.c.map(
               (x) =>
@@ -121,20 +143,5 @@ export function overview(c: Context) {
         <p class="small dim" style="margin:8px 0 0">${data.META.indexLevels}</p>
       </section>
     </div>
-    ${showsTradingView(data) ? chartPlace('EGX30') : ''}
-    <section class="sec">
-      <h2>Latest news</h2>
-      ${data.news ? latestNews(data.news) : ''}${data.NEWS.length || data.news ? '' : html`<p class="dim">${data.META.newsNote}</p>`}${data.NEWS.slice(
-        0,
-        3,
-      ).map(
-        (n) =>
-          html`<div class="art">
-            <span class="kick small">${n.t.join(', ')}</span> <span class="small dim">${n.d}</span>
-            <h3 style="margin:2px 0 6px;color:var(--ink);font-size:18px">${n.h}</h3>
-            <p>${n.a}</p>
-          </div>`,
-      )}
-      <p style="margin-top:16px"><a href="#news">All news</a></p>
-    </section>`;
+    ${showsTradingView(data) ? chartPlace('EGX30') : ''} ${data.news ? '' : latest(c)}`;
 }

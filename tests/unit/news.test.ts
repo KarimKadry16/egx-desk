@@ -53,6 +53,7 @@ const view = (w: ReturnType<typeof world>, chosen = 'All') => {
   const { data } = compose(w.store, w.api, w.clock.now);
   const c = { data, state: createState(data) };
   c.state.news = chosen;
+  c.state.read = 'full';
   return { news: newsView(c).text, first: overview(c).text };
 };
 
@@ -145,6 +146,15 @@ describe('finding companies and the market', () => {
       false,
     );
     expect(sameEvent(a, { title: 'Amber Mills appoints new chairman', at })).toBe(false);
+    // The same exact amount and half of the words
+    const bills = { title: 'Bank accepts bids of 123.4 million dollars for treasury bills', at };
+    expect(
+      sameEvent(bills, { title: 'Bank accepts offers of 123.4 million dollars for treasury bills at 4.8% yield', at }),
+    ).toBe(true);
+    expect(
+      sameEvent(bills, { title: 'Bank accepts offers of 123.9 million dollars for treasury bills at 4.8% yield', at }),
+    ).toBe(false);
+    expect(sameEvent(bills, { title: 'Port earns 123.4 million', at })).toBe(false);
   });
 });
 
@@ -179,9 +189,9 @@ describe('loading news', () => {
       expect(page).toContain('Amber Mills opens third mill in Delta');
       expect(page).toContain(`href="https://${first.host}/1"`);
     }
-    expect(text.news).toContain('28 December 2026</span>');
+    expect(text.news).toContain('28 December 2026');
     expect(view(w, 'XBBB').news).toContain('No headline found for XBBB. That does not mean that nothing happened.');
-    expect(view(w, 'Market').news).not.toContain('Amber Mills opens');
+    expect(view(w, 'Market').news.split('data-all')[1]).not.toContain('Amber Mills opens');
   });
   it('shows one event once with all its links, and nothing twice after the next look', async () => {
     const { w, news, page } = setup({

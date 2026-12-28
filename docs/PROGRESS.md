@@ -7,7 +7,7 @@
 | 2 Clean code with the same behaviour | Done                                                         |
 | 3 Data source                        | Local mode with prices done; first company figures in review |
 | 4 Daily update                       | Open                                                         |
-| 5 News and analyst agent             | Headlines in local mode done; summaries are tested next      |
+| 5 News and analyst agent             | Headlines and reading lengths in local mode done             |
 | 6 Charts and levels                  | Open                                                         |
 | 7 Watchlist and analysis on demand   | Open                                                         |
 | 8 Whole market, groups and planner   | Open                                                         |
@@ -106,7 +106,15 @@
 - Companies are found on this computer by names that the user can change, also in Arabic. No website learns the watchlist.
 - Headlines with unnamed sources or rumours are left out and counted. Daily currency and gold price lists are left out.
 - A source that fails keeps its older headlines. The page names it, the reason and the last success. A block and `robots.txt` are respected.
-- Next: a test of summaries written by a free language model on the owner's computer. Only if it is good enough, the three reading lengths follow.
+- A free language model was tested with 20 articles and failed: wrong names, wrong amounts. Decision of the owner: no language model.
+
+## Package 5, second part: three reading lengths by fixed rules (local mode only)
+
+- **30 seconds** (News page and first page): index, the three largest price moves of the own companies, unread notices, and up to five headlines of today and yesterday (Cairo time). Without one: "No headline found in the last 2 days".
+- **3 minutes:** the same, and each company with news of the last seven days: headlines, price move, and profit, earnings per share, dividend and P/E. Only figures the owner has confirmed; otherwise a dash with the reason.
+- **Full article:** the same, and all headlines with the filters.
+- Order of headlines: own company in the headline, own company in the first lines, market; then more websites, then newer. A second headline about the same company is left out of the 30 seconds unless it brings in another company.
+- Every headline and every price move shows its date. All texts are fixed sentences: no reason for a move, no effect on value, no prediction.
 
 ## Package 3, real gain in the own portfolio (local mode only)
 
@@ -132,6 +140,145 @@ These replace earlier plans, such as a private website with a login.
 - **Press reports** are never the source of a company figure.
 - **Charts:** free TradingView widget. Data is never read out of it, and its name and link stay visible.
 - **Links from outside data** may only open https addresses.
+
+## Topics for the Handbook
+
+The Handbook is not built yet. This list collects its content. Every new feature is added here in the same pull request. Simple English, invented companies only: Amber Mills (XAAA) and Blue Quay (XBBB). All amounts are invented.
+
+"Local" means: only in the private version on the own computer, not in the public demo.
+
+### 1. Start and first page
+
+- **What it shows:** the index, new notices, the state of the prices, the largest price moves, the most important headlines, the portfolio and a chart of the index.
+- **Step by step:** 1. Open "EGX Desk.command". 2. Keep the small black window open, because closing it stops the program. 3. Read the first page from top to bottom. 4. Click a company for its own page.
+- **How to read it:** look at the dates first. The index and the companies can be from different days; the page then says so.
+- **What it does not say:** why a price moved, or what will happen next.
+
+### 2. Automatic loading, the red bar and the free requests (local)
+
+- **What it shows:** the panel "My prices" says up to which day prices are stored, how many of the 20 free requests are used, and when the next try is.
+- **Step by step:** 1. Leave the program running in the evening. It looks for new prices by itself, from 18:00 Cairo time on. 2. If something is missing, press "Load new prices". 3. If the page says that no requests are left, wait until the time shown. 4. "Switch automatic loading off" stops it.
+- **How to read it:** the red bar "Old prices" means that newer prices should exist, but are not stored. It gives the day of your prices and the reason: loading has stopped, the prices are late, or the exchange was closed. One request loads one company or the index. The count starts again at midnight in Greenwich, which is at night in Cairo.
+- **What it does not say:** a red bar does not mean that the stored prices are wrong. They are only from an earlier day.
+
+### 3. Two prices on one page (local)
+
+- **What it shows:** the closing price, used for all calculations, and a chart from TradingView, about 15 minutes delayed, only for viewing.
+- **Step by step:** 1. Use the closing price with its date for every comparison. 2. Use the chart only to see the day.
+- **How to read it:** the official Egyptian closing price is an average price. It can differ from the last trade in a broker app, above all for shares that trade little.
+- **What it does not say:** neither price promises that you can buy or sell at it.
+
+### 4. The box "New" and Mac notifications (local)
+
+- **What it shows:** large price moves, changed signals, old figures and reports that should come soon.
+- **Step by step:** 1. Read the box at the top of the first page. 2. Press "Mark all as read"; the notices stay under "Earlier notices". 3. Open "Choose what I am told" to choose the kinds and the size of a move. 4. Press "Show a test notification". 5. If nothing appears, open System Settings, Notifications, "Script Editor", and allow notifications. The Mac shows them under this name, because the program uses this part of the Mac to send them. Also check that no Focus is on.
+- **How to read it:** each notice appears once and has a date. A changed signal says whether the price or your own limits were the reason.
+- **What it does not say:** a notice is no advice to buy or sell. A date for a report is only expected, from last year's date. A notification never contains holdings or amounts.
+
+### 5. News in three lengths (local)
+
+- **What it shows:** _30 seconds:_ index, three largest price moves, new notices, up to five headlines of today and yesterday. _3 minutes:_ also each company with news in the last seven days and its confirmed figures. _Full article:_ also all headlines, with filters.
+- **Step by step:** 1. Choose a length. 2. Read headline, date and source. 3. Click the source to read the article there. 4. "Look for news now" looks again. 5. To correct a company name, open "Sources and names", change the names, also in Arabic, and separate them with commas.
+- **How to read it:** headlines come from the free news feeds of the websites named beside them. First come headlines that name your company, then articles that name it only in the text, then market news. "Named only in the text" means that the article may be mainly about another company.
+- **What it does not say:** "No headline found" does not mean "nothing happened". A source may have failed, may use another name, or may not report it. The program does not check the articles. A price move beside a headline does not mean that the news caused it.
+
+### 6. Watchlist and analysing a stock
+
+- **What it shows:** one page for each company: price, figures, scores, model value, dividend, levels and the main risk.
+- **Step by step:** 1. Add a ticker, for example XAAA, on "Watchlist". 2. Click the company. 3. Choose 30 seconds, 3 minutes or the full length. 4. For a company without data, enter figures yourself.
+- **How to read it:** a dash means that a figure is missing, with the reason beside it. P/E is the price divided by the earnings per share: a P/E of 8 means that you pay eight years of today's earnings.
+- **What it does not say:** a low P/E alone does not make a share cheap. Earnings can fall or contain a one-off gain.
+
+### 7. Check figures (local)
+
+- **What it shows:** each figure from a company report beside a picture of its place in the report.
+- **Step by step:** 1. Compare the figure with the marked place. 2. Check the unit and the period. 3. Press "Correct", "Wrong" or "Not sure".
+- **How to read it:** only figures marked "Correct" are used. If a figure changes later, it has to be checked again.
+- **What it does not say:** "Correct" means that the figure was copied correctly, not that the report is right or the company is good.
+
+### 8. A changed financial year (local)
+
+- **What it shows:** a warning when a company moves the end of its year.
+- **Step by step:** 1. Read the period beside each figure. 2. Read the warning "Old figures". 3. Wait for the first full new year; a notice tells you when it is expected.
+- **How to read it:** example: Amber Mills ended its year in June and now ends it in December. In between there is a period of only six months. It is never used as a year, because half a year of profit would make the P/E look twice as high. The last full year stays in use and is marked as old.
+- **What it does not say:** how the business did since then. For that, look at the newer results and the last 12 months, which are only for information.
+
+### 9. Splits and free shares (local)
+
+- **What it shows:** a question when a price jumps or a split is reported.
+- **Step by step:** 1. Read the question under "My prices". 2. Check the announcement of the company. 3. Answer whether it was a real split.
+- **How to read it:** at a split of 2 for 1 you have twice as many shares at half the price. Your wealth is the same. After your answer, older prices are adjusted.
+- **What it does not say:** until you decide, there are no levels, no price move and no gain for this company. A merger is not a split.
+
+### 10. Model value and my signal
+
+- **What it shows:** an estimate of what a share is worth under your assumptions, and whether the price is below, between or above your limits.
+- **Step by step:** 1. Open a company. 2. Read the starting figure, the growth rate and its reason. 3. Look at the table with lower and higher growth. 4. Change your limits with the sliders if you want.
+- **How to read it:** example: model value EGP 100, limits 25% below and above. At a price of EGP 75 or less the signal is "At or below my lower limit", at EGP 125 or more "At or above my upper limit", else "Between my limits". "Uncertain" means that older and newer figures lead to different signals. Banks have their own formula.
+- **What it does not say:** the model value is not a price target. A small change of growth can change it a lot. The signal only compares two numbers and is no advice.
+
+### 11. Opinions of analysts
+
+- **What it shows:** published ratings and price targets with house, date and link.
+- **Step by step (local):** 1. Open "Check figures". 2. Open the link and compare. 3. Mark the opinion "Correct". Then it appears on the page of the company.
+- **How to read it:** look at the date. Opinions older than three months are marked "Old". A target from before a split is marked or adjusted.
+- **What it does not say:** they are opinions, not facts. They never change the model value, the scores or your signal. "No opinion found" is neither good nor bad.
+
+### 12. Support and resistance
+
+- **What it shows:** prices where the share has turned before, and levels for the next trading day.
+- **Step by step:** 1. Open a company. 2. Read the nearest support below and the nearest resistance above. 3. See how many days touched the level.
+- **How to read it:** support is a price where falls have stopped, resistance a price where rises have stopped. More touches make a level more noticeable. If a share trades little, levels are less reliable.
+- **What it does not say:** what the company is worth, or that a level will hold. Levels often break after news.
+
+### 13. Summary table and scores
+
+- **What it shows:** all companies in one table: scores, signals, opinions, levels, value and dividend.
+- **Step by step:** 1. Read the total score. 2. Look at the five parts: value, growth, quality, safety and capital return. 3. Open the company behind an unusual number.
+- **How to read it:** scores run from 0 to 100. The total is the average of the known parts and needs at least three of them. A star means that only three were known.
+- **What it does not say:** a high score is no advice to buy. It is a sorting aid with simple formulas.
+
+### 14. Growth and income
+
+- **What it shows:** companies in groups: growth, income, both, or not divided.
+- **Step by step:** 1. Set the two lines with the sliders. 2. Read the chart: growth in one direction, dividend yield in the other. 3. Read the lists and the warnings.
+- **How to read it:** growth means that the return should come mainly from rising profits, income mainly from dividends. "Leans to" means that a company is below both lines but closer to one.
+- **What it does not say:** the yield uses the last dividend, not the next one. In the local version the growth rate is your approved assumption, not a forecast of the company.
+
+### 15. Compare my stocks (local) and Find stocks (demo)
+
+- **What it shows:** which companies meet your filters for P/E, return on equity, dividend yield and debt.
+- **Step by step:** 1. Move the sliders. 2. Read "Filters met". 3. Look at each tick, cross and dash.
+- **How to read it:** "3 of 3 known" means that one figure is missing and three filters are met. A dash counts neither for nor against a company.
+- **What it does not say:** meeting more filters does not make a share a good investment. The debt of banks cannot be compared.
+
+### 16. Portfolio planner
+
+- **What it shows:** how an amount could be divided, and three examples of its value after one year beside a bank deposit.
+- **Step by step:** 1. Enter the amount and the mix of growth and income. 2. Set your rules. 3. Tick companies yourself or press "Fill with the top matches". 4. Change the share of each company. 5. Read the warnings, then the three cases.
+- **How to read it:** weak: no growth, falling price, half the dividend. Middle: half of the growth. Strong: the full growth, counted up to 40%. Only whole shares are counted; the rest stays in cash. If cash is left, a second value shows the result with interest on it (local).
+- **What it does not say:** the cases are examples, not limits; a loss can be larger than in the weak case. Fees, tax and changes of the pound are not included. The planner buys nothing.
+
+### 17. Inflation and "In today's money" (local)
+
+- **What it shows:** what a later amount could buy at today's prices, and which growth rates are below inflation.
+- **Step by step:** 1. Open "Portfolio planner" and read "In today's money" under each case. 2. Once a month, look up the new annual urban inflation of CAPMAS. 3. Enter the figure, its month and its source under "Worth in today's money". The page reminds you when the figure is older than two months.
+- **How to read it:** example with 10% inflation: EGP 1,000 become EGP 1,080. That looks like a gain of 8%. But what cost EGP 1,000 now costs EGP 1,100. In today's money you have about EGP 982. So a gain below inflation is a loss in buying power. "Below inflation" beside a growth rate means the same for a company: its profit grows in pounds, but buys less each year.
+- **What it does not say:** the figure is past inflation, not a forecast. It changes no model value and no signal.
+
+### 18. My portfolio (local)
+
+- **What it shows:** for each purchase, each company and all together: price gain, gain with dividends, and real gain after inflation.
+- **Step by step:** 1. Under "Add a purchase", enter company, date, number of shares and price as they were on that day. 2. Under "Add a dividend", enter the whole amount you received and the date. 3. If you sold shares, lower the number of that purchase. 4. Under "Price index to check", compare "in a year" of each month with the annual urban inflation of CAPMAS for the same month. 5. Press "Correct" or "Wrong". A difference of 0.1 comes from rounding.
+- **How to read it:** example: 100 shares of Blue Quay for EGP 1,000, worth EGP 1,250 today. The price gain is 25%. With EGP 50 of dividends it is 30%. If prices rose by 20% since the purchase, the EGP 1,000 are EGP 1,200 in today's money, so the real gain is much smaller: about 9%. "Date missing" means that the program cannot know how much inflation to count, so it shows no real gain for that purchase.
+- **What it does not say:** the newest months of inflation are missing, because the price index is published some weeks later. They are never estimated. Until they arrive, the real gain looks a little too high. Fees, tax and sales are not included, and gains are not per year.
+
+### 19. Privacy and the public demo
+
+- **What it shows:** a green bar "Private: real data, only on this computer", or "Demo data" on the public website.
+- **Step by step:** 1. Look at the bar at the top. 2. Enter holdings only in your own version. 3. Never send anybody the folder "private" or the file ".env".
+- **How to read it:** the demo has the same design, but invented companies and figures.
+- **What it does not say:** nothing in the demo is about a real company.
 
 ## Later
 

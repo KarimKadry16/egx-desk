@@ -200,6 +200,8 @@ export interface NewsHeadline {
   day: string;
   /** companies of the watchlist */
   about: string[];
+  /** those that are named in the headline itself */
+  named: string[];
   /** about the Egyptian market */
   market: boolean;
   /** all websites that report the same event */
@@ -207,6 +209,8 @@ export interface NewsHeadline {
 }
 export interface NewsPage {
   items: NewsHeadline[];
+  /** notices the owner has not read yet */
+  notices: { t: string; text: string; at: string }[];
   today: string;
   /** last look, as text */
   tried?: string;
