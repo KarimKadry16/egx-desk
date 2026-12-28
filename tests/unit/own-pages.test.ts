@@ -208,6 +208,7 @@ describe('requests left today', () => {
       load: 8,
       splits: 0,
       due: '',
+      auto: { on: true, first: '18:00', stopped: false, text: '', last: '', old: '', arrival: { days: 0 } },
       last: '27 Dec 2026',
       warnings: [],
       questions: [],

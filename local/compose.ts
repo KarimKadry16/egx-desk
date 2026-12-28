@@ -2,6 +2,7 @@
 import { priceEarnings, adjust, jumps, turnover, type Row } from '../src/calc/prices.ts';
 import type { Company, Data, Point, Source } from '../src/data/types.ts';
 import { addDays, cairo, dueDay, fullLabel, label } from './calendar.ts';
+import { autoStatus } from './auto.ts';
 import type { Eodhd } from './eodhd.ts';
 import { companyAnalysts } from './analysts.ts';
 import { companyFigures } from './figures.ts';
@@ -36,7 +37,7 @@ const reportLinks = (file?: CompanyFigures): Source[] =>
     return r ? [[`${r.title}, published ${fullLabel(r.published)}`, r.url] as Source] : [];
   });
 
-export function compose(store: Store, api: Eodhd, now: Date): Page {
+export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(store, api.left(), now)): Page {
   const watch = store.watchlist();
   const names = store.symbols();
   const companies = store.companies();
@@ -141,8 +142,6 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
     warnings.push(
       `${watch.length} companies and the index need ${daily} requests a day, but only ${LIMIT} are free. The oldest prices are loaded first, so some prices will be older.`,
     );
-  if (last && last < due)
-    warnings.push(`Prices for ${fullLabel(due)} are not loaded yet, or the exchange was closed on that day.`);
   const twoDays = !!end && !!last && end[0] !== last;
   if (twoDays)
     warnings.push(
@@ -182,6 +181,7 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
       },
     },
     status: {
+      auto,
       ...{ key: !!store.key(), used: api.used(), limit: LIMIT },
       load: jobs.shares.length + +jobs.index + +(noNames && jobs.shares.length > 0),
       splits: splitsToCheck(store, now).length,

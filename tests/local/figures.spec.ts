@@ -87,7 +87,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   const shown = await stock.locator('.facts').innerText();
   const price = +shown.match(/Closing price\s+([\d.]+)/)![1]!;
   await expect(stock).toContainText('Closing price of 24 December 2026, used for all calculations');
-  await expect(stock).toContainText('TradingView: today, about 15 minutes delayed, only for viewing');
+  await expect(stock).toContainText('Today, about 15 minutes delayed, only for viewing');
   await expect(stock).toContainText('The official Egyptian closing price is an average price');
   expect(shown).toContain((price / 2.5).toFixed(1));
   await expect(stock.locator('[data-remarks]')).toContainText('P/E and profit: Invented one-off gain.');

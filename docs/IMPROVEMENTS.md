@@ -50,6 +50,8 @@
 | 3 | High | The date above the headline belonged to the companies while the index was already one day newer | `own-pages.test.ts` |
 | 3 | Medium | The button suggested loading prices although the requests left today were not enough | `own-pages.test.ts` |
 | 3 | Low | The planner asked for 100% and said at the same time that a part stays in cash | `own-pages.test.ts` |
+| 3 | Medium | A company without a trade on a day could keep the others from loading their new prices | `auto.test.ts` |
+| 3 | Medium | An open page kept showing its prices without a hint when the program had ended | `local.spec.ts` |
 
 ## Open
 

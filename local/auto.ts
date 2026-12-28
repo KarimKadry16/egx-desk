@@ -1,0 +1,234 @@
+// Loads new prices by itself while the program is running. All times are times in Cairo.
+import { lookup } from 'node:dns/promises';
+import { addDays, atCairo, cairo, dueDay, FINAL_FROM, fullLabel, isTradingDay, tradingDay } from './calendar.ts';
+import type { Eodhd } from './eodhd.ts';
+import { loadAll, loadNeeds } from './load.ts';
+import { INDEX, LIMIT, type Store } from './store.ts';
+import type { AutoFile, AutoStatus, Try } from './types.ts';
+
+/** Tries on the evening of a trading day, tries on a later day, and the time between two */
+export const EVENING = 4;
+export const LATER = 2;
+const GAP = 90 * 60e3;
+const MORNING = '08:00';
+/** Trading days until a better time is suggested: two weeks */
+export const DAYS = 10;
+/** The latest first try, so that at least two tries fit into the evening */
+const LATEST = '22:00';
+
+export const goodTime = (x: unknown): x is string =>
+  typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) && x >= FINAL_FROM && x <= LATEST;
+
+const lastOf = (store: Store, t: string) => store.prices(t)?.rows.at(-1)?.[0] ?? '';
+const newest = (store: Store) =>
+  store
+    .watchlist()
+    .map((t) => lastOf(store, t))
+    .reduce((a, b) => (a > b ? a : b), '');
+/** The day whose prices are wanted: today only from the first try on, before that the trading day before */
+export function wanted(now: Date, first: string) {
+  const { day, time } = cairo(now);
+  return tradingDay(time >= first ? day : addDays(day, -1));
+}
+function nextEvening(now: Date, first: string) {
+  let { day } = cairo(now);
+  while (!isTradingDay(day) || atCairo(day, first) <= now) day = addDays(day, 1);
+  return atCairo(day, first);
+}
+
+export type Step = {
+  why: 'off' | 'empty' | 'key' | 'done' | 'wait' | 'requests' | 'go';
+  next?: Date;
+  /** tries made and possible in this part of the day */
+  tries?: [number, number];
+};
+/** What to do now. Sends nothing. */
+export function nextStep(store: Store, left: number, now: Date): Step {
+  const a = store.auto();
+  const watch = store.watchlist();
+  if (!a.on) return { why: 'off' };
+  if (!watch.length) return { why: 'empty' };
+  if (!store.key()) return { why: 'key' };
+  const { day: today, time } = cairo(now);
+  const day = wanted(now, a.first);
+  const later = nextEvening(now, a.first);
+  const index = lastOf(store, INDEX);
+  if (index >= day && watch.every((t) => lastOf(store, t) >= day)) return { why: 'done', next: later };
+
+  const evening = day === today;
+  const tries = a.tries.filter((x) => x.day === day);
+  const last = tries.at(-1);
+  // The day has arrived. A company without a price of that day is only asked for again on the same evening.
+  if (!evening && newest(store) >= day && index >= day && last?.result !== 'failed')
+    return { why: 'done', next: later };
+
+  const own = tries.filter((x) => x.auto && cairo(new Date(x.at)).day === today).length;
+  const most = evening ? EVENING : LATER;
+  const count: [number, number] = [own, most];
+  const morning = (d: string) => new Date(Math.min(+atCairo(d, MORNING), +later));
+  if (own >= most) return { why: 'wait', next: evening ? morning(addDays(today, 1)) : later, tries: count };
+  // Somebody who starts the program at night after a pause does not wait for the morning
+  if (!evening && last && time < MORNING) return { why: 'wait', next: morning(today), tries: count };
+  if (last && +now - Date.parse(last.at) < GAP) {
+    const next = new Date(Date.parse(last.at) + GAP);
+    const tomorrow = addDays(today, 1);
+    return { why: 'wait', next: evening && cairo(next).day !== today ? morning(tomorrow) : next, tries: count };
+  }
+  // A long list is loaded over several days
+  if (left < Math.min(loadNeeds(store, now), LIMIT - EVENING)) {
+    const reset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+    return { why: 'requests', next: reset, tries: count };
+  }
+  return { why: 'go', tries: count };
+}
+
+/** Loads, and notes the result and when the prices of a day were seen for the first time */
+export async function loadAndNote(store: Store, api: Eodhd, now: Date, auto: boolean): Promise<string[]> {
+  const before = newest(store);
+  const day = auto ? wanted(now, store.auto().first) : dueDay(now);
+  const r = await loadAll(store, api, now);
+  if (!r.asked) return r.messages;
+  const after = newest(store);
+  const at = now.toISOString();
+  const entry: Try = {
+    ...{ at, day, auto, result: r.failed.length ? 'failed' : after > before ? 'new' : 'none' },
+    ...(r.failed.length ? { text: r.failed.join(' ') } : {}),
+  };
+  store.changeAuto((a) => {
+    if (after > before && before) {
+      const empty = a.tries.findLast((x) => x.result === 'none' && Date.parse(x.at) >= +atCairo(after, FINAL_FROM));
+      a.arrivals = [...a.arrivals, { day: after, seen: at, ...(empty ? { notBefore: empty.at } : {}) }].slice(-60);
+    }
+    a.tries = [...a.tries, entry].slice(-200);
+    if (after > before) a.loaded = at;
+  });
+  return r.messages;
+}
+
+/** After two weeks: a better time for the first try, from what was really seen */
+export function suggestion(a: AutoFile): AutoStatus['arrival'] {
+  // Prices found the next day say nothing about their arrival if nobody looked on the evening before
+  const seen = a.arrivals
+    .filter((x) => cairo(new Date(x.seen)).day === x.day || x.notBefore)
+    .slice(-DAYS)
+    .map((x) => {
+      const { day, time } = cairo(new Date(x.seen));
+      return day === x.day ? time : '24:00';
+    })
+    .sort();
+  if (seen.length < DAYS) return { days: seen.length };
+  // On at least eight of ten days the prices were there at this time, rounded to half an hour
+  const at = seen[Math.ceil(DAYS * 0.8) - 1]!;
+  const days = seen.length;
+  if (at === '24:00')
+    return {
+      days,
+      text: `On ${seen.filter((x) => x === '24:00').length} of the last ${days} trading days the prices came only after the evening. The try on the next morning is the important one. Another time would not help.`,
+    };
+  const half = Math.round((+at.slice(0, 2) * 60 + +at.slice(3)) / 30) * 30;
+  const time = `${String(Math.floor(half / 60)).padStart(2, '0')}:${String(half % 60).padStart(2, '0')}`;
+  const there = `On ${seen.filter((x) => x <= at).length} of the last ${days} trading days the prices were there by ${at}, Cairo time.`;
+  return goodTime(time) && time !== a.first
+    ? { days, time, text: `${there} A first try at ${time} would fit better than ${a.first} and save requests.` }
+    : { days, text: `${there} The first try at ${a.first} fits.` };
+}
+
+const when = (d: Date | undefined) => {
+  if (!d) return '';
+  const { day, time } = cairo(d);
+  return `${fullLabel(day)}, ${time} Cairo time`;
+};
+
+/** What the first page says about automatic loading. `fault`: why the running program cannot load. */
+export function autoStatus(store: Store, left: number, now: Date, fault = ''): AutoStatus {
+  const a = store.auto();
+  const s = nextStep(store, left, now);
+  const last = newest(store);
+  const lastTry = a.tries.at(-1);
+  const failed = s.why !== 'done' && lastTry?.result === 'failed' ? lastTry : undefined;
+  const reason =
+    s.why === 'off'
+      ? 'It is switched off.'
+      : s.why === 'key'
+        ? 'No EODHD key was found in the file .env.'
+        : s.why === 'empty'
+          ? 'The watchlist is empty.'
+          : fault ||
+            (failed ? `The last try on ${when(new Date(failed.at))} did not work: ${failed.text}` : '') ||
+            (s.why === 'requests' ? 'Not enough free requests are left today.' : '');
+  const due = dueDay(now);
+  const day = wanted(now, a.first);
+  // Somebody looked after the close and found nothing newer: then the exchange may have been closed
+  const looked = a.tries.findLast((x) => x.result === 'none' && Date.parse(x.at) >= +atCairo(due, FINAL_FROM));
+  let old = '';
+  if (last && last < due)
+    old =
+      `Old prices: your companies are from ${fullLabel(last)}, not from ${fullLabel(due)}. ` +
+      (reason
+        ? `Automatic loading has stopped.`
+        : looked
+          ? `At the last look, ${when(new Date(looked.at))}, there were no newer ones. They may arrive late, or the exchange was closed.`
+          : day < due
+            ? `Today’s prices usually arrive in the evening.`
+            : `The program is about to look for newer ones.`);
+  return {
+    ...{ on: a.on, first: a.first, stopped: !!reason, last: fullLabel(last), old },
+    text: reason
+      ? `Automatic loading has stopped. ${reason}`
+      : s.why === 'done'
+        ? 'Automatic loading is on. All expected prices are there.'
+        : `Automatic loading is on. ${s.tries?.[0] ? `Tried ${s.tries[0]} of ${s.tries[1]} times today without all prices.` : 'New prices are not loaded yet.'}`,
+    ...(s.next && !['off', 'key', 'empty'].includes(s.why) ? { next: when(s.next) } : {}),
+    ...(a.loaded ? { loaded: when(new Date(a.loaded)) } : {}),
+    arrival: suggestion(a),
+  };
+}
+
+/** Is the provider reachable? Asks only for its address, which costs no request. */
+const reachable = () =>
+  lookup('eodhd.com').then(
+    () => true,
+    () => false,
+  );
+
+export class Auto {
+  fault = '';
+  /** one load at a time, also when the owner presses the button */
+  busy = false;
+  private store: Store;
+  private api: Eodhd;
+  private now: () => Date;
+  private online: () => Promise<boolean>;
+  constructor(store: Store, api: Eodhd, now = () => new Date(), online = reachable) {
+    this.store = store;
+    this.api = api;
+    this.now = now;
+    this.online = online;
+  }
+  status = () => autoStatus(this.store, this.api.left(), this.now(), this.fault);
+
+  /** Called every minute. Looks at the clock, so it also catches up after a sleep. */
+  async tick() {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      if (nextStep(this.store, this.api.left(), this.now()).why === 'go') {
+        if (!(await this.online())) {
+          this.fault = 'This computer has no connection to the internet. The program tries again every minute.';
+          return;
+        }
+        await loadAndNote(this.store, this.api, this.now(), true);
+      }
+      this.fault = '';
+    } catch (e) {
+      const known = e instanceof Error && e.message.startsWith('The file private');
+      this.fault = known ? (e as Error).message : 'An unexpected error. The program tries again every minute.';
+    } finally {
+      this.busy = false;
+    }
+  }
+  start() {
+    void this.tick();
+    return setInterval(() => void this.tick(), 60e3);
+  }
+}

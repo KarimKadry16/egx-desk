@@ -10,6 +10,8 @@ import { panel } from './views/my-prices';
 import './styles.css';
 
 const NOTE = 'egx-note';
+/** How often the page asks the program for news */
+const CHECK = 60e3;
 const VERSION = document.querySelector<HTMLMetaElement>('meta[name=version]')!.content;
 const post = (path: string, body: unknown, keepalive = false) =>
   fetch('/api/' + path, {
@@ -42,6 +44,19 @@ function unsaved(failed: boolean) {
 }
 const sendSettings = async (changes: Partial<Settings>, replace = false) =>
   (await post('settings', { changes, replace }, true)).ok;
+
+/** On every page: these prices are not the newest ones, or the program does not run */
+function bar(text: string) {
+  let box = document.getElementById('stale');
+  if (!text) return box?.remove();
+  if (!box) {
+    box = document.createElement('p');
+    box.id = 'stale';
+    box.setAttribute('role', 'status');
+    document.querySelector('.demo')!.after(box);
+  }
+  if (box.textContent !== text) box.textContent = text;
+}
 
 /** Instead of an empty page */
 function restart(reason: string) {
@@ -77,6 +92,7 @@ async function run() {
     } else save(browser);
   }
 
+  bar(page.status.auto.old);
   let list = page.figures;
   let ratings = page.ratings;
   const openRatings = () => ratings.flatMap((c) => c.items).filter((x) => !x.problem && !x.answer).length;
@@ -87,6 +103,37 @@ async function run() {
     tabs: [{ id: 'figures', title: 'Check figures', view: () => figures(list, ratings) }],
   });
 
+  // New prices appear by themselves, and a program that has stopped is noticed
+  const seen = (p: Page) => JSON.stringify([p.data, p.status]);
+  let shown = seen(page);
+  let silent = 0;
+  setInterval(async () => {
+    let fresh: Page;
+    try {
+      const r = await fetch('/api/page', { signal: AbortSignal.timeout(20000) });
+      fresh = await r.json();
+      // The program runs, but for example a file is damaged
+      if (!r.ok) return bar((fresh as { messages?: string[] }).messages?.[0] ?? 'The data could not be read.');
+    } catch {
+      if (++silent > 1)
+        bar(
+          `EGX Desk is not running, so no new prices are loaded. The prices on this page are from ${page.data.META.date}. Please start EGX Desk again.`,
+        );
+      return;
+    }
+    silent = 0;
+    if (fresh.version !== VERSION) return bar('EGX Desk was updated. Please reload this page.');
+    bar(fresh.status.auto.old);
+    // Not while the owner is typing
+    if (seen(fresh) === shown || document.activeElement?.matches('input, select, textarea')) return;
+    shown = seen(fresh);
+    list = fresh.figures;
+    ratings = fresh.ratings;
+    page.status = fresh.status;
+    Object.assign(page.data, fresh.data);
+    show(true);
+  }, CHECK);
+
   document.addEventListener('click', async (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('button');
     if (!b) return;
@@ -94,7 +141,14 @@ async function run() {
     if (d.step) {
       document.querySelectorAll<HTMLButtonElement>('button[data-step]').forEach((x) => (x.disabled = true));
       b.textContent = 'Working…';
-      void step(d.step, d.step === 'decide' ? { t: d.t, date: d.date, split: d.split === '1' } : {});
+      void step(
+        d.step,
+        d.step === 'decide'
+          ? { t: d.t, date: d.date, split: d.split === '1' }
+          : d.step === 'auto'
+            ? { ...(d.on ? { on: d.on === 'true' } : {}), first: d.first }
+            : {},
+      );
     } else if (d.settle) {
       if (d.settle === 'browser' && !(await sendSettings(browser, true).catch(() => false))) return unsaved(true);
       settle();

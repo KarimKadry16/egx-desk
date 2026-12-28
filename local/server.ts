@@ -3,10 +3,11 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, relative, sep } from 'node:path';
+import { Auto, goodTime, loadAndNote } from './auto.ts';
 import { compose } from './compose.ts';
 import type { Eodhd } from './eodhd.ts';
 import { ratingId, ratingProblem, ratingSeal } from './analysts.ts';
-import { checkSplits, decide, loadNeeds, loadPrices } from './load.ts';
+import { checkSplits, decide, loadNeeds } from './load.ts';
 import { cairo } from './calendar.ts';
 import { figureId, seal, unusable } from './figures.ts';
 import { TICKER, type Store } from './store.ts';
@@ -22,7 +23,7 @@ const SETTINGS: Record<string, 'text' | 'list' | 'object'> = {
 };
 const kind = (x: unknown) =>
   typeof x === 'string' ? 'text' : Array.isArray(x) ? 'list' : x && typeof x === 'object' ? 'object' : '';
-type Options = { store: Store; api: Eodhd; pages: string; now?: () => Date };
+type Options = { store: Store; api: Eodhd; pages: string; now?: () => Date; auto?: Auto };
 
 /** All files of the page, read once: a later build cannot change a running dashboard */
 function readPages(dir: string) {
@@ -35,18 +36,27 @@ function readPages(dir: string) {
   return files;
 }
 
-export function localServer({ store, api, pages, now = () => new Date() }: Options) {
+export function localServer({ store, api, pages, now = () => new Date(), auto = new Auto(store, api, now) }: Options) {
   const files = readPages(pages);
   const version =
     files
       .get('/index.html')
       ?.toString()
       .match(/name="version" content="([^"]*)"/)?.[1] ?? '';
-  let busy = false;
 
   /** Answers a request that changes something. Returns the messages for the page. */
   async function act(path: string, body: any): Promise<string[]> {
-    if (path === '/api/load') return loadPrices(store, api, now());
+    if (path === '/api/load') return loadAndNote(store, api, now(), false);
+    if (path === '/api/auto') {
+      const { on, first } = body ?? {};
+      if (typeof on !== 'boolean' && !goodTime(first)) return ['Not saved.'];
+      store.changeAuto((a) => {
+        if (typeof on === 'boolean') a.on = on;
+        if (goodTime(first)) a.first = first;
+      });
+      if (goodTime(first)) return [`Saved. The first try is now at ${first}, Cairo time.`];
+      return [on ? 'Automatic loading is on.' : 'Automatic loading is off. The button still works.'];
+    }
     if (path === '/api/splits') return checkSplits(store, api, now());
     if (path === '/api/decide')
       return [decide(store, String(body.t), String(body.date), body.split === true) ? 'Saved.' : 'Nothing to decide.'];
@@ -108,8 +118,18 @@ export function localServer({ store, api, pages, now = () => new Date() }: Optio
     if (!hosts.includes(req.headers.host ?? '')) return send(403, '{}');
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
     if (path === '/api/page' && req.method === 'GET')
-      return send(200, JSON.stringify({ version, ...compose(store, api, now()) }));
-    if (['/api/load', '/api/splits', '/api/decide', '/api/watchlist', '/api/settings', '/api/check'].includes(path)) {
+      return send(200, JSON.stringify({ version, ...compose(store, api, now(), auto.status()) }));
+    if (
+      [
+        '/api/load',
+        '/api/splits',
+        '/api/decide',
+        '/api/watchlist',
+        '/api/settings',
+        '/api/check',
+        '/api/auto',
+      ].includes(path)
+    ) {
       const own = hosts.some((h) => req.headers.origin === 'http://' + h);
       if (req.method !== 'POST' || !own || req.headers['content-type'] !== 'application/json') return send(403, '{}');
       // A page that was still open when a newer version was started
@@ -122,12 +142,16 @@ export function localServer({ store, api, pages, now = () => new Date() }: Optio
         const ok = keep(path, JSON.parse(text || '{}'));
         return send(ok ? 200 : 400, JSON.stringify({ messages: [ok ? 'Saved.' : 'Not saved.'] }));
       }
-      if (busy) return send(200, JSON.stringify({ messages: ['Still working on the last step.'] }));
-      busy = true;
+      if (auto.busy)
+        return send(
+          200,
+          JSON.stringify({ messages: ['Still working on the last step. Please try again in a moment.'] }),
+        );
+      auto.busy = true;
       try {
         return send(200, JSON.stringify({ messages: await act(path, JSON.parse(text || '{}')) }));
       } finally {
-        busy = false;
+        auto.busy = false;
       }
     }
     if (req.method !== 'GET') return send(405, '{}');

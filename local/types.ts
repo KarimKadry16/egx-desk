@@ -20,7 +20,42 @@ export type RequestEntry = { day: string; at: string; name: string; status: numb
 
 export type Question = { t: string; name: string; date: string; ratio?: number };
 /** What the panel on the page shows */
+/** One load, by the program itself or by the button */
+export interface Try {
+  at: string;
+  /** the day whose prices were wanted */
+  day: string;
+  auto: boolean;
+  result: 'new' | 'none' | 'failed';
+  text?: string;
+}
+/** private/local/auto.json */
+export interface AutoFile {
+  on: boolean;
+  /** first try on the evening of a trading day, Cairo time */
+  first: string;
+  tries: Try[];
+  /** when the prices of a day were seen for the first time; `notBefore`: a look before found nothing */
+  arrivals: { day: string; seen: string; notBefore?: string }[];
+  /** last load that brought new prices */
+  loaded?: string;
+}
+export interface AutoStatus {
+  on: boolean;
+  first: string;
+  stopped: boolean;
+  text: string;
+  /** last day with prices */
+  last: string;
+  /** shown on every page while the prices are not from the last trading day */
+  old: string;
+  next?: string;
+  loaded?: string;
+  /** noted days, and after two weeks a text and perhaps a better time */
+  arrival: { days: number; text?: string; time?: string };
+}
 export interface Status {
+  auto: AutoStatus;
   key: boolean;
   used: number;
   limit: number;

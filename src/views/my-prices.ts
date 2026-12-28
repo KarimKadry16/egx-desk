@@ -39,6 +39,19 @@ export function panel(
       ${s.load && !enough(s.load) ? '' : html`<button class="go" data-step="load" ${s.key && s.load ? '' : 'disabled'}>${s.load ? `Load new prices (up to ${requests(s.load)})` : 'Prices are up to date'}</button>`}${s.splits && enough(s.splits) ? html`<button data-step="splits" ${s.key ? '' : 'disabled'}>Check for splits (${requests(s.splits)})</button>` : ''}
     </div>
     ${short.length ? html`<p class="small dim" style="margin:10px 0 0" data-short>Not enough requests left today: ${left} left, ${short.join(', ')}. The next ${s.limit} are free from ${nextRequests(now)}.</p>` : ''}
+    <div data-auto style="margin:14px 0 0">
+      <p style="margin:0;color:var(${s.auto.stopped ? '--low' : '--ink'})">
+        ${s.auto.stopped ? html`<b>${s.auto.text}</b>` : s.auto.text}
+        ${s.auto.stopped ? `Last successful day: ${s.auto.last ? longDay(s.auto.last) : 'none yet'}.` : ''}
+      </p>
+      <p class="small dim" style="margin:4px 0 0">
+        ${s.auto.next ? `Next try: ${s.auto.next}. ` : ''}${s.auto.loaded ? `Last load with new prices: ${s.auto.loaded}. ` : ''}${s.auto.arrival.text ?? (s.auto.arrival.days ? `Arrival of the prices noted on ${s.auto.arrival.days} of 10 trading days.` : '')}
+      </p>
+      <div class="row" style="margin-top:8px">
+        <button data-step="auto" data-on="${!s.auto.on}">Switch automatic loading ${s.auto.on ? 'off' : 'on'}</button
+        >${s.auto.arrival.time ? html`<button data-step="auto" data-first="${s.auto.arrival.time}">Use ${s.auto.arrival.time} from now on</button>` : ''}
+      </div>
+    </div>
     <div role="status" id="own-note">
       ${messages.map((m) => html`<p style="margin:10px 0 0;color:var(--gold)">${m}</p>`)}
     </div>

@@ -61,7 +61,7 @@ export function stock(c: Context, t: string, inList = false) {
       ${s.last12 && s.last12.eps > 0 ? html`<div><span>P/E ${s.last12.period}, calculated, before the employees’ part</span><b>${f(s.p / s.last12.eps, 1)}</b></div>` : ''}
       <div><span>Dividend yield</span><b>${s.dps != null ? f((s.dps / s.p) * 100, 1) + '%' : '–'}</b></div>
     </div>
-    ${remarkBox(s)}${sigbox(c, t, s)}${valuePanel(s, state.assume)}${s.report ? reportPanel(s.report) : ''}${data.META.demo ? '' : ratingPanel(c, t, s)}
+    ${showsTradingView(data) ? chartPlace(t) : ''}${remarkBox(s)}${sigbox(c, t, s)}${valuePanel(s, state.assume)}${s.report ? reportPanel(s.report) : ''}${data.META.demo ? '' : ratingPanel(c, t, s)}
     ${levelBox(c, t)}
     ${
       s.s && (state.read !== '30' || !data.DAILY[t])
@@ -72,7 +72,7 @@ export function stock(c: Context, t: string, inList = false) {
               ${data.META.demo ? 'not adjusted for share issues' : 'adjusted only for confirmed splits'}.${data.META.tradingView ? html` <a href="https://www.tradingview.com/symbols/EGX-${t}/" target="_blank" rel="noopener">Open the live chart on TradingView</a>` : ''}
             </p>`
         : ''
-    }${showsTradingView(data) ? chartPlace(t) : ''}
+    }
     ${
       state.read === '30' || s.missing
         ? ''

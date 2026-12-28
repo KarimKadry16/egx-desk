@@ -11,16 +11,29 @@ export const addDays = (day: string, n: number) =>
   new Date(Date.parse(day + 'T00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const weekday = (day: string) => new Date(day + 'T00:00Z').getUTCDay();
 
+/** The moment of a time in Cairo, also when summer time begins or ends */
+export function atCairo(day: string, time: string) {
+  const target = Date.parse(`${day}T${time}Z`);
+  let at = target;
+  for (let i = 0; i < 2; i++) {
+    const seen = cairo(new Date(at));
+    at += target - Date.parse(`${seen.day}T${seen.time}Z`);
+  }
+  return new Date(at);
+}
+export const isTradingDay = (day: string) => weekday(day) <= 4;
+/** This day, or the last trading day before it */
+export function tradingDay(day: string) {
+  while (!isTradingDay(day)) day = addDays(day, -1);
+  return day;
+}
+
 /** Last day whose closing prices are final. Public holidays are not known here. */
 export function lastFinalDay(now: Date) {
   const { day, time } = cairo(now);
   return time >= FINAL_FROM ? day : addDays(day, -1);
 }
-export function dueDay(now: Date) {
-  let day = lastFinalDay(now);
-  while (weekday(day) > 4) day = addDays(day, -1);
-  return day;
-}
+export const dueDay = (now: Date) => tradingDay(lastFinalDay(now));
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "2026-12-24" as "24 Dec" */
