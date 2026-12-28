@@ -176,6 +176,14 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(warned).toContainText('XBBB, uncertain.');
   await expect(warned).toContainText('An invented lower budget.');
   await expect(warned).toContainText('An invented reservation.');
+  // Past inflation beside the results: changed by the owner and saved
+  await page.fill('#inflation-rate', '25');
+  await page.press('#inflation-rate', 'Tab');
+  await expect(page.locator('#inflation')).toContainText('you need EGP 62,500 at 25% inflation');
+  await expect(page.locator('[data-real]')).toHaveCount(4);
+  await page.selectOption('#inflation-month', { index: 23 });
+  await expect(page.locator('[data-old-inflation]')).toContainText('older than two months');
+  await expect.poll(async () => (await settings(page)).inflation?.rate).toBe(25);
 
   await page.goto('/#summary');
 

@@ -183,10 +183,24 @@ export interface CompanyFigures {
     { title: string; kind: 'statement' | 'decision' | 'press'; url: string; published: string; note?: string }
   >;
   figures: Figure[];
+  /** the company moved the end of its financial year */
+  yearEnd?: YearEnd;
   /** why profit divided by shares differs from the printed earnings per share */
   gap?: string;
   /** which profits give the last 12 months: ids of figures to add and to subtract */
   last12?: { plus: string[]; minus: string[]; note?: string };
+}
+/** A changed end of the financial year. All days as "2026-12-31". */
+export interface YearEnd {
+  /** last day of the last full year before the change */
+  last: string;
+  /** the short period in between. It is never used as a year. */
+  short: { from: string; to: string };
+  /** first full year after the change */
+  next: { from: string; to: string };
+  /** official source, and the day it was published */
+  source: Source;
+  published: string;
 }
 export interface Figure {
   key: FigureKey;

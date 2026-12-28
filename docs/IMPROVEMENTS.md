@@ -53,10 +53,13 @@
 | 3 | High | The date above the headline belonged to the companies while the index was already one day newer | `own-pages.test.ts` |
 | 3 | Medium | The button suggested loading prices although the requests left today were not enough | `own-pages.test.ts` |
 | 3 | Low | The planner asked for 100% and said at the same time that a part stays in cash | `own-pages.test.ts` |
+| 3 | Medium | The planner showed end values without saying what the money will buy, and growth rates without saying that they include inflation | `own-pages.test.ts` |
 | 3 | Medium | A company without a trade on a day could keep the others from loading their new prices | `auto.test.ts` |
 | 3 | Medium | An open page kept showing its prices without a hint when the program had ended | `local.spec.ts` |
 | 3 | Medium | The planner compared the shares with the deposit without saying that the cash part earns nothing | `own-pages.test.ts` |
 | 3 | Low | "Uncertain" was written twice, and "listed below" stood on pages with nothing below | `own-pages.test.ts` |
+| 3 | High | After a changed year-end the program expected a yearly report to a day that no longer exists. Found by the owner | `notices.test.ts` |
+| 3 | Medium | Nothing stopped a short financial year from being entered as a full year | `figures.test.ts` |
 
 ## Open
 

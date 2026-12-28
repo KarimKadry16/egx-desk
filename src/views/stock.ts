@@ -61,7 +61,7 @@ export function stock(c: Context, t: string, inList = false) {
       ${s.last12 && s.last12.eps > 0 ? html`<div><span>P/E ${s.last12.period}, calculated, before the employees’ part</span><b>${f(s.p / s.last12.eps, 1)}</b></div>` : ''}
       <div><span>Dividend yield</span><b>${s.dps != null ? f((s.dps / s.p) * 100, 1) + '%' : '–'}</b></div>
     </div>
-    ${showsTradingView(data) ? chartPlace(t) : ''}${remarkBox(s)}${sigbox(c, t, s)}${valuePanel(s, state.assume)}${s.report ? reportPanel(s.report) : ''}${data.META.demo ? '' : ratingPanel(c, t, s)}
+    ${showsTradingView(data) ? chartPlace(t) : ''}${remarkBox(s)}${sigbox(c, t, s)}${valuePanel(s, state.assume, state.inflation)}${s.report ? reportPanel(s.report) : ''}${data.META.demo ? '' : ratingPanel(c, t, s)}
     ${levelBox(c, t)}
     ${
       s.s && (state.read !== '30' || !data.DAILY[t])
@@ -172,7 +172,7 @@ function full(state: State, s: Stock, m: ReturnType<typeof value>) {
     <p>${s.basis}</p>
     <p>
       Ten years are forecast.
-      ${s.bank ? (s.approved ? 'The growth rate is not used for banks. ' : '') : `Growth starts at ${f(s.g * 100, 0)}% a year for five years and then ${toLongRate(s.g * 100, state.assume.gt)} ${state.assume.gt}%. `}The
+      ${s.bank ? (s.approved ? 'The growth rate is not used for banks. ' : '') : `Growth starts at ${f(s.g * 100, 0)}% a year${s.approved ? ' (in pounds, including inflation)' : ''} for five years and then ${toLongRate(s.g * 100, state.assume.gt)} ${state.assume.gt}%. `}The
       required return starts at ${state.assume.r0}% and falls to ${state.assume.r1}%, on the assumption that Egyptian
       interest rates come down over the decade.
     </p>
