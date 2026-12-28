@@ -1,16 +1,24 @@
 import { CASES, type CaseName, type planResult } from '../calc/planner';
-import type { PlanSettings } from '../settings';
+import { today } from '../calc/inflation';
+import { INFLATION, type Inflation, type PlanSettings } from '../settings';
 import { f, pc } from '../ui/format';
 import { html, type Html } from '../ui/html';
+import { inflationPanel } from './inflation';
 
 /** `warnings`: local mode, where growth is a rate the owner has approved */
-export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings, warnings?: Html[]) {
+export function planView(
+  result: ReturnType<typeof planResult>,
+  pl: PlanSettings,
+  warnings?: Html[],
+  inflation: Inflation = INFLATION,
+  month?: string,
+) {
   const own = !!warnings;
   /** The public demo keeps the text of the mockup */
   const twoValues = own && result.cash >= 1;
   const { rows, tot, cash, interest, R, dep, goal, nG, nI } = result;
   const mx = Math.max(goal, dep, R.strong.end, pl.amt) * 1.02 || 1;
-  const bar = (l: string, sub: string, v: number, c: string, more = '') =>
+  const bar = (l: string, sub: string, v: number, c: string, more: Html | string = '') =>
     html`<div class="out" ${more ? html`style="margin-bottom:0"` : ''}>
         <span>${l}<br /><span class="small dim">${sub}</span></span>
         <div class="t">
@@ -25,11 +33,22 @@ export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings
         >
       </div>
       ${more ? html`<p class="small" style="margin:4px 0 18px">${more}</p>` : ''}`;
-  /** the second value of each case */
-  const plus = (k: CaseName) =>
-    twoValues
-      ? `If the cash also earned the deposit interest: EGP ${f(R[k].end + interest, 0)} (${pc(((R[k].end + interest) / pl.amt - 1) * 100)})`
+  const amount = (x: number) => `EGP ${f(x, 0)} (${pc((x / pl.amt - 1) * 100)})`;
+  /** end values in today's money; local mode only */
+  const real = (first: number, second?: number) =>
+    own && pl.amt
+      ? html`<span data-real
+          ><b>In today’s money: ${amount(today(first, inflation.rate))}</b
+          >${second == null ? '' : `, with interest on the cash ${amount(today(second, inflation.rate))}`}</span
+        >`
       : '';
+  /** the second value of each case, and both in today's money */
+  const plus = (k: CaseName) => {
+    const second = twoValues ? R[k].end + interest : undefined;
+    return own
+      ? html`${second == null ? '' : html`If the cash also earned the deposit interest: ${amount(second)}<br />`}${real(R[k].end, second)}`
+      : '';
+  };
   const ds = (k: CaseName) => `price ${R[k].pr < 0 ? '-' : '+'}${f(Math.abs(R[k].pr), 0)}, dividends +${f(R[k].dv, 0)}`;
   const extra = (x: number) => (pl.amt ? (x / pl.amt) * 100 : 0);
   /** `x`: interest on the cash */
@@ -139,7 +158,7 @@ export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings
         : html`<section class="sec">
               <h2>4. Possible value after one year</h2>
               <div class="panel">
-                ${bar('Weak case', ds('weak'), R.weak.end, '#8c6a4a', plus('weak'))}${bar('Middle case', ds('mid'), R.mid.end, '#cc8200', plus('mid'))}${bar('Strong case', ds('strong'), R.strong.end, '#f5a02c', plus('strong'))}${bar('Deposit', 'at ' + pl.dep + '% interest', dep, '#3987e5')}
+                ${bar('Weak case', ds('weak'), R.weak.end, '#8c6a4a', plus('weak'))}${bar('Middle case', ds('mid'), R.mid.end, '#cc8200', plus('mid'))}${bar('Strong case', ds('strong'), R.strong.end, '#f5a02c', plus('strong'))}${bar('Deposit', 'at ' + pl.dep + '% interest', dep, '#3987e5', real(dep))}
                 <p class="small dim">The white line marks the amount you put in.</p>
                 ${twoValues ? html`<p data-cash><b>EGP ${f(cash, 0)} stays in cash.</b> In the three cases this cash earns nothing, but the deposit earns ${pl.dep}% on the full amount. The second value of each case shows the result if the cash also earned the deposit interest (EGP ${f(interest, 0)}).</p>` : ''}
                 <p style="margin-top:14px">
@@ -169,6 +188,7 @@ export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings
                       data-pl="dep"
                   /></label>
                 </div>
+                ${own ? inflationPanel(pl.amt, inflation, month) : ''}
               </div>
             </section>
             <section class="sec">
@@ -184,8 +204,9 @@ export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings
                 case.${own ? ' A lower budget of a company is not contained in any case.' : ''}
               </p>
               <p>
-                Not included: trading fees, tax and changes in the value of the pound. The deposit rate is only a
-                starting value; your bank will offer a different rate.
+                Not included: trading fees, tax and changes in the value of the
+                pound.${own ? ' Past inflation is shown beside each result.' : ''} The deposit rate is only a starting
+                value; your bank will offer a different rate.
               </p>
             </section>`
     }`;

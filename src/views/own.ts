@@ -1,11 +1,13 @@
 // Parts of a stock page that only local mode has: figures from the reports and ratings entered by hand
 import { priceEarnings } from '../calc/prices';
 import { outlook, STEP, type Line } from '../calc/valuation';
-import type { Assumptions } from '../settings';
+import { belowInflation } from '../calc/inflation';
+import { INFLATION, type Assumptions, type Inflation } from '../settings';
 import type { ReportRow, Stock } from '../data/types';
 import type { Context } from '../state';
 import { dayText, f, longDay, pc } from '../ui/format';
-import { html, link } from '../ui/html';
+import { html, link, type Html } from '../ui/html';
+import { belowMark, growthNote } from './inflation';
 import { amount, noOpinion, opinions, type Opinion } from './widgets';
 
 const table = (rows: ReportRow[]) =>
@@ -140,15 +142,16 @@ export const recentBasis = (s: Stock) =>
     : '';
 
 /** Model value with everything that belongs beside it */
-export function valuePanel(s: Stock, a: Assumptions) {
+export function valuePanel(s: Stock, a: Assumptions, inflation: Inflation = INFLATION) {
   const o = outlook(s, a);
   const { approved } = s;
   if (!approved || !o.main.v || !o.low || !o.high) return '';
   const label = (d: number) =>
     s.bank
       ? `Return on equity ${d ? (d > 0 ? '2.5 points higher' : '2.5 points lower') : `as in the last full year, ${f(s.roe, 1)}%`}`
-      : `Growth ${rate(s.g + d)}, ${d ? (d > 0 ? 'higher' : 'lower') : 'approved'}`;
-  const row = (name: string, x: Line, main = false) =>
+      : html`Growth ${rate(s.g + d)},
+        ${d ? (d > 0 ? 'higher' : 'lower') : 'approved'}${belowMark((s.g + d) * 100, inflation)}`;
+  const row = (name: string | Html, x: Line, main = false) =>
     html`<tr>
       <td class="name" style="white-space:normal">${name}</td>
       <td style="white-space:normal">
@@ -187,7 +190,11 @@ export function valuePanel(s: Stock, a: Assumptions) {
     </div>
     <p class="small">${s.basis}</p>
     ${s.bank ? html`<p class="small"><b>The growth rate of ${rate(s.g)} is not used in the formula for banks.</b> Lower and higher values come from the return on equity.</p>` : ''}
-    <p class="small dim">Growth rate approved by you on ${dayText(approved.day)}: ${rate(s.g)}. ${approved.reason}</p>
+    <p class="small dim">
+      Growth rate approved by you on ${dayText(approved.day)}:
+      ${rate(s.g)}${belowInflation(s.g * 100, inflation.rate) ? ', below inflation' : ''}. ${approved.reason}
+    </p>
+    ${growthNote(inflation)}
     ${approved.budget ? html`<p class="small" style="color:var(--mid)"><b>Risk, lower budget:</b> ${approved.budget.text} Source: ${link(...approved.budget.source)}.</p>` : ''}
     <p class="small dim" style="margin-bottom:0"><b>Main risk:</b> ${s.risk}</p>
   </section>`;

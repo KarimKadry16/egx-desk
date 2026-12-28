@@ -5,6 +5,7 @@ import type { Context } from '../state';
 import { f } from '../ui/format';
 import { html, type Html } from '../ui/html';
 import { companyNotes, isUncertain, labels, notesSection, priceDays, sizeText } from './company-notes';
+import { belowMark, growthNote, inflationPanel } from './inflation';
 import { planView } from './plan-result';
 import { emptyPage, percent } from './widgets';
 
@@ -97,7 +98,8 @@ export function planner(c: Context) {
                   >${c.n}
                   <span class="small dim">${c.t}${other ? ', used in the other group' : ''}</span
                   >${own ? html`<br /><span class="small dim">${sizeText(c, data.STOCKS[c.t])}</span>${labels(data.STOCKS[c.t], state.assume)}` : ''}</span
-                ><span>${percent(c.g, 0)}</span><span>${percent(c.y)}</span></label
+                ><span>${percent(c.g, 0)}${own ? belowMark(c.g, state.inflation) : ''}</span
+                ><span>${percent(c.y)}</span></label
               >`;
             })
           : html`<p class="dim">No company passes these rules.</p>`
@@ -185,16 +187,18 @@ export function planner(c: Context) {
     </section>
     <section class="sec">
       <h2>2. My companies</h2>
+      ${own ? growthNote(state.inflation, true) : ''}
       <div class="two" style="margin-top:0;align-items:start">
         ${list('G', 'Growth', 'Companies in the groups Growth and Both.')}${list('I', 'Income', 'Companies in the groups Income and Both.')}
       </div>
     </section>
     ${
       chosen.length
-        ? planView(result, pl, own ? planWarnings(c, result) : undefined)
+        ? planView(result, pl, own ? planWarnings(c, result) : undefined, state.inflation)
         : html`<section class="sec">
             <h2>3. Split and possible results</h2>
             <p>Tick companies above, or fill the lists with the top matches of your rules.</p>
+            ${own ? html`<div class="panel">${inflationPanel(pl.amt, state.inflation)}</div>` : ''}
           </section>`
     }
     ${own ? notesSection(c) : ''}

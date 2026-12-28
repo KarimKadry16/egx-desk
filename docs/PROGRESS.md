@@ -67,6 +67,7 @@
 - Banks: the share of the profit that stays in the bank comes from its last full year, instead of 66% for all. The page says which year. The growth rate is not used in the formula for banks, and the page says so. The public demo keeps the 66% of the mockup.
 - Every approved company also shows the values with a rate 5 points lower and higher (banks: return on equity 2.5 points lower and higher). If one of them leads to another signal, the page says so.
 - If the last full year is old, a value from the earnings of the last 12 months stands beside it, only for information. If it leads to another signal, or cannot be calculated, the page writes "Uncertain" instead of a signal.
+- Inflation (local mode only): the planner shows every end value also in today's money, and the amount that keeps the buying power. The figure is past inflation with month and source, can be changed, is saved as its own setting and is marked when it is older than two months. Approved growth rates are named as "in pounds, including inflation" and marked "below inflation". No model value, signal or case uses it.
 - Published analyst ratings can be entered by hand with source, date and link. After three months they are marked as old. Nothing is estimated.
 - A figure can carry a remark, such as a one-off gain. It stays visible beside the figure, under P/E and dividend yield, and in the summary table.
 - Yearly figures are marked "Old" when their year ended more than 15 months ago. Several newer periods can be shown beside them.

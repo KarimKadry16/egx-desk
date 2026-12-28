@@ -110,7 +110,12 @@ export function scatter(all: Company[], th: GroupLines, watch: string[], own = f
         T(l - 8, y(v) + 4, v + '%', 'end'),
       ]),
       ...ticks(left, right, step).map((v) => T(x(v), H - 24, v + '%')),
-      T(W - r, H - 5, own ? 'Growth rate approved by you' : 'Forecast profit growth a year', 'end'),
+      T(
+        W - r,
+        H - 5,
+        own ? 'Growth rate approved by you, including inflation' : 'Forecast profit growth a year',
+        'end',
+      ),
       T(4, 13, 'Dividend yield', 'start'),
       html`<line x1="${x(th.g)}" x2="${x(th.g)}" y1="${t}" y2="${H - b}" stroke="#8c7a66" stroke-dasharray="5 5" /><line
           x1="${l}"
