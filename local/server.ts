@@ -20,7 +20,7 @@ const TYPES: Record<string, string> = {
 /** Settings the page may save, and their kind */
 const SETTINGS: Record<string, 'text' | 'list' | 'object'> = {
   ...{ read: 'text', asked: 'list', mine: 'object', hold: 'object', assume: 'object' },
-  ...{ type: 'object', plan: 'object', filter: 'object', ratings: 'object' },
+  ...{ type: 'object', plan: 'object', filter: 'object', ratings: 'object', inflation: 'object' },
 };
 const kind = (x: unknown) =>
   typeof x === 'string' ? 'text' : Array.isArray(x) ? 'list' : x && typeof x === 'object' ? 'object' : '';

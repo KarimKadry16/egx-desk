@@ -6,6 +6,7 @@ import { GROUP_COLOURS } from '../ui/charts';
 import { f } from '../ui/format';
 import { html } from '../ui/html';
 import { labels, notesSection, priceDays } from './company-notes';
+import { belowMark, growthNote } from './inflation';
 import { dividendWarning, emptyPage, kindOf, percent, slide } from './widgets';
 
 export function groups(c: Context) {
@@ -54,7 +55,7 @@ export function groups(c: Context) {
                         >${c.n}, ${c.sec.toLowerCase()}.${own ? '' : notes(c)}</span
                       >${own ? labels(data.STOCKS[c.t], state.assume) : ''}
                     </td>
-                    <td>${percent(c.g)}</td>
+                    <td>${percent(c.g)}${own ? belowMark(c.g, state.inflation) : ''}</td>
                     <td>${percent(c.y)}</td>
                     <td>${f(c.pe, 1)}</td>
                   </tr>`,
@@ -107,6 +108,7 @@ export function groups(c: Context) {
         Only companies with both figures are drawn. A hollow dot is below both lines and only leans to that group.
         Labels show the watchlist and the outer points; point at a dot for the rest.
       </p>
+      ${own ? growthNote(state.inflation) : ''}
     </section>
     ${V ? html`<p style="margin-top:18px">${own ? 'My portfolio' : 'Sample portfolio'} by value: ${sh('Growth')}% growth, ${sh('Income')}% income, ${sh('Both')}% both.</p>` : ''}
     <section class="panel" style="margin-top:18px">

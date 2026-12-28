@@ -47,6 +47,16 @@ export const PLAN: PlanSettings = {
   ...{ goal: 50, dep: 20, fall: 30, pick: [], w: {} },
 };
 
+/** Past inflation to compare with, %, its month ("2026-11") and source. Local mode only. */
+export interface Inflation {
+  rate: number;
+  month: string;
+  source: string;
+}
+export const INFLATION: Inflation = {
+  ...{ rate: 14.3, month: '2026-11', source: 'CAPMAS, annual urban inflation, Egypt' },
+};
+
 /** Find stocks: highest P/E, lowest return on equity, lowest yield, highest debt to equity */
 export interface SearchFilter {
   pe: number;

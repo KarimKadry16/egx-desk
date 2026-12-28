@@ -2,14 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { compose } from '../../local/compose.ts';
 import { figureId, seal } from '../../local/figures.ts';
 import type { CompanyFigures, Status } from '../../local/types.ts';
+import { addMonths, belowInflation, isOldMonth, needed, today } from '../../src/calc/inflation.ts';
 import { leftOut, planFill, planList, planResult } from '../../src/calc/planner.ts';
 import type { Row } from '../../src/calc/prices.ts';
 import type { Company, Stock } from '../../src/data/types.ts';
-import { GROUP_LINES, PLAN } from '../../src/settings.ts';
+import { inflationSetting } from '../../src/events.ts';
+import { GROUP_LINES, INFLATION, PLAN } from '../../src/settings.ts';
 import { createState, type Context } from '../../src/state.ts';
 import { compare } from '../../src/views/compare.ts';
 import { groups } from '../../src/views/groups.ts';
 import { panel } from '../../src/views/my-prices.ts';
+import { inflationPanel } from '../../src/views/inflation.ts';
 import { overview } from '../../src/views/overview.ts';
 import { planner, planWarnings } from '../../src/views/planner.ts';
 import { planView } from '../../src/views/plan-result.ts';
@@ -244,6 +247,71 @@ describe('the cash part and the deposit', () => {
     expect(r.cash).toBe(0);
     expect(text).not.toContain('also earned');
     expect(view({ gp: 0, w: { XAAA: 120 } }).r.interest).toBe(0);
+  });
+});
+
+describe('inflation', () => {
+  const c = { t: 'XAAA', n: 'X', sec: 'X', g: 8, y: 10, pe: 5, p: 25, m: 20, G: 'I' as const };
+  const view = (rate = 14.3, own = true) => {
+    const pl = { ...PLAN, amt: 5000, gp: 50, dep: 20, fall: 30 };
+    return plain(planView(planResult([c], pl), pl, own ? [] : undefined, { ...INFLATION, rate }, '2026-12'));
+  };
+  it('gives the value in today’s money and the amount that keeps the buying power', () => {
+    expect([54622, 59623, 60000].map((x) => Math.round(today(x, 14.3)))).toEqual([47788, 52164, 52493]);
+    expect(Math.round(needed(50000, 14.3))).toBe(57150);
+    expect(today(100, 0)).toBe(100);
+  });
+  it('stands beside the three cases, their second values and the deposit', () => {
+    const text = view();
+    for (const x of [
+      'In today’s money: EGP 3,828 (-23.4%), with interest on the cash EGP 4,265 (-14.7%)',
+      'In today’s money: EGP 4,681 (-6.4%), with interest on the cash EGP 5,118 (+2.4%)',
+      'In today’s money: EGP 4,768 (-4.6%), with interest on the cash EGP 5,206 (+4.1%)',
+      'In today’s money: EGP 5,249 (+5.0%)',
+      'as much as today with EGP 5,000, you need EGP 5,715 at 14.3% inflation',
+      'This is past inflation (November 2026, CAPMAS, annual urban inflation, Egypt), not a forecast.',
+    ])
+      expect(text).toContain(x);
+    // The results themselves stay as they were
+    expect(text).toContain('EGP 5,350+7.0%');
+    expect(view(10)).toContain('you need EGP 5,500 at 10% inflation');
+  });
+  it('is not in the public demo', () => {
+    expect(view(14.3, false)).not.toMatch(/inflation|today’s money/);
+  });
+  it('says when the figure is older than two months', () => {
+    expect(['2026-12', '2027-01', '2027-02'].map((now) => isOldMonth('2026-11', now))).toEqual([false, false, true]);
+    expect(isOldMonth('damaged', '2026-12')).toBe(true);
+    expect([addMonths('2026-12', 1), addMonths('2027-01', -1)]).toEqual(['2027-01', '2026-12']);
+    expect(plain(inflationPanel(1, INFLATION, '2027-01'))).not.toContain('older than two months');
+    expect(plain(inflationPanel(1, INFLATION, '2027-02'))).toContain('This inflation figure is older than two months.');
+    // A month that is no longer in the list stays chosen
+    expect(inflationPanel(1, { ...INFLATION, month: '2020-01' }, '2027-02').text).toMatch(/value="2020-01"\s+selected/);
+    expect(inflationPanel(1, { ...INFLATION, source: '<img src=x>' }, '2027-02').text).not.toContain('<img');
+  });
+  it('can be changed with month and source, within limits', () => {
+    const x = { ...INFLATION };
+    inflationSetting(x, 'rate', '12.5');
+    inflationSetting(x, 'month', '2027-01');
+    inflationSetting(x, 'source', ' CAPMAS ');
+    expect(x).toEqual({ rate: 12.5, month: '2027-01', source: 'CAPMAS' });
+    inflationSetting(x, 'rate', '900');
+    inflationSetting(x, 'month', '2027-13');
+    expect(x).toMatchObject({ rate: 100, month: '2027-01' });
+  });
+  it('is named beside the approved growth rates, which are marked if they are lower', () => {
+    expect([14.2, 14.3, null, -2].map((g) => belowInflation(g, 14.3))).toEqual([true, false, false, true]);
+    const { c } = setup();
+    c.state.plan.size = 0;
+    for (const page of [groups(c), planner(c)]) {
+      expect(plain(page)).toContain('Growth rates are in pounds and include inflation.');
+      expect(plain(page)).toMatch(/4(\.0)?% ?below inflation/);
+    }
+    // The figure can be changed before a company is chosen
+    expect(planner(c).text).toContain('data-inflation="rate"');
+    c.state.inflation.rate = 3.5;
+    expect(plain(groups(c))).toMatch(/3\.0% ?below inflation/);
+    expect(plain(groups(c))).not.toMatch(/4\.0% ?below inflation/);
   });
 });
 

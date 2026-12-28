@@ -3,11 +3,13 @@ import type { Data, Holdings, Stock } from './data/types';
 import type { Html } from './ui/html';
 import {
   ASSUMPTIONS,
+  INFLATION,
   GROUP_LINES,
   PLAN,
   SEARCH,
   type Assumptions,
   type GroupLines,
+  type Inflation,
   type PlanSettings,
   type SearchFilter,
 } from './settings';
@@ -24,6 +26,8 @@ export interface Settings {
   assume: Assumptions;
   type: GroupLines;
   plan: PlanSettings;
+  /** local mode only */
+  inflation: Inflation;
   filter: SearchFilter;
   /** published analyst ratings entered by hand, local mode only */
   ratings: Record<string, OwnRating[]>;
@@ -63,6 +67,7 @@ export function createState(data: Data, files?: Files) {
     assume: { ...ASSUMPTIONS, ...load('assume', {}) },
     type: { ...GROUP_LINES, ...load('type', {}) },
     plan: { ...structuredClone(PLAN), ...load('plan', {}) },
+    inflation: { ...INFLATION, ...load('inflation', {}) },
     filter: { ...SEARCH, ...load('filter', {}) },
     ratings: load<Record<string, OwnRating[]>>('ratings', {}),
   };

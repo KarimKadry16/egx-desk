@@ -1,8 +1,9 @@
 // What happens when the visitor clicks, types or moves a slider
+import { isMonth } from './calc/inflation';
 import { planFill, planList } from './calc/planner';
 import { addRating, readRating } from './calc/ratings';
 import type { Stock } from './data/types';
-import type { PlanSettings, Side } from './settings';
+import type { Inflation, PlanSettings, Side } from './settings';
 import type { Context, ReadLength } from './state';
 import type { Render } from './page';
 import { isUncertain } from './views/company-notes';
@@ -61,6 +62,13 @@ export function planSetting(pl: PlanSettings, key: string, el: HTMLInputElement 
   else pl[k] = Math.max(+min || 0, Math.min(max === '' ? 1e12 : +max, +value || 0));
   if (k === 'n') pl.n = Math.round(pl.n);
   if (k === 'gp') pl.w = {};
+}
+
+/** Takes the inflation figure, its month or its source */
+export function inflationSetting(x: Inflation, key: string, value: string) {
+  if (key === 'rate') x.rate = Math.max(0, Math.min(100, +value || 0));
+  else if (key === 'month' && isMonth(value)) x.month = value;
+  else if (key === 'source') x.source = value.trim().slice(0, 80);
 }
 
 export function listen({ data, state }: Context, render: Render) {
@@ -194,6 +202,11 @@ export function listen({ data, state }: Context, render: Render) {
         pl.w = {};
       } else pl.w[d.w!] = Math.max(0, Math.min(100, +el.value || 0));
       planned();
+      document.getElementById(el.id)?.focus({ preventScroll: true });
+    } else if (d.inflation) {
+      inflationSetting(state.inflation, d.inflation, el.value);
+      state.save('inflation');
+      render(true);
       document.getElementById(el.id)?.focus({ preventScroll: true });
     } else if (d.a) {
       state.assume[d.a as keyof typeof state.assume] = +el.value;
