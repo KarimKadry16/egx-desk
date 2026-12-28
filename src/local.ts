@@ -7,6 +7,7 @@ import type { Settings } from './state';
 import { html } from './ui/html';
 import { figures } from './views/figures';
 import { panel } from './views/my-prices';
+import { noticeBox } from './views/notices';
 import './styles.css';
 
 const NOTE = 'egx-note';
@@ -99,12 +100,12 @@ async function run() {
   const waiting = () => list.flatMap((c) => c.items).filter((x) => !x.problem && !x.answer).length;
   const show = start(page.data, {
     files: { saveWatch: (tickers) => void step('watchlist', { tickers }), saved, save },
-    panel: () => panel(page.status, messages, parts, waiting(), openRatings()),
+    panel: () => html`${noticeBox(page.notices)}${panel(page.status, messages, parts, waiting(), openRatings())}`,
     tabs: [{ id: 'figures', title: 'Check figures', view: () => figures(list, ratings) }],
   });
 
   // New prices appear by themselves, and a program that has stopped is noticed
-  const seen = (p: Page) => JSON.stringify([p.data, p.status]);
+  const seen = (p: Page) => JSON.stringify([p.data, p.status, p.notices]);
   let shown = seen(page);
   let silent = 0;
   setInterval(async () => {
@@ -126,19 +127,42 @@ async function run() {
     bar(fresh.status.auto.old);
     // Not while the owner is typing
     if (seen(fresh) === shown || document.activeElement?.matches('input, select, textarea')) return;
+    take(fresh);
+  }, CHECK);
+  const take = (fresh: Page) => {
     shown = seen(fresh);
     list = fresh.figures;
     ratings = fresh.ratings;
     page.status = fresh.status;
+    page.notices = fresh.notices;
     Object.assign(page.data, fresh.data);
     show(true);
-  }, CHECK);
+  };
+  /** Notices: read, settings, test. The page stays where it is. */
+  const notices = async (body: unknown) => {
+    try {
+      const done = await post('notices', body);
+      if (!done.ok || (await done.json()).messages?.[0] !== 'Saved.') throw new Error();
+      take(await (await fetch('/api/page')).json());
+      unsaved(false);
+    } catch {
+      unsaved(true);
+    }
+  };
+  document.addEventListener('change', (e) => {
+    const x = e.target as HTMLInputElement;
+    const k = x.dataset?.notice;
+    if (!k) return;
+    if (k === 'limit' && !(x.checkValidity() && x.value)) return void x.reportValidity();
+    void notices({ set: { [k]: k === 'limit' ? +x.value : x.checked } });
+  });
 
   document.addEventListener('click', async (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('button');
     if (!b) return;
     const d = b.dataset;
-    if (d.step) {
+    if (d.notices) void notices({ [d.notices]: true });
+    else if (d.step) {
       document.querySelectorAll<HTMLButtonElement>('button[data-step]').forEach((x) => (x.disabled = true));
       b.textContent = 'Working…';
       void step(

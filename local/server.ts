@@ -9,6 +9,7 @@ import type { Eodhd } from './eodhd.ts';
 import { ratingId, ratingProblem, ratingSeal } from './analysts.ts';
 import { checkSplits, decide, loadNeeds } from './load.ts';
 import { cairo } from './calendar.ts';
+import { goodSettings } from './notices.ts';
 import { figureId, seal, unusable } from './figures.ts';
 import { TICKER, type Store } from './store.ts';
 
@@ -46,7 +47,18 @@ export function localServer({ store, api, pages, now = () => new Date(), auto = 
 
   /** Answers a request that changes something. Returns the messages for the page. */
   async function act(path: string, body: any): Promise<string[]> {
-    if (path === '/api/load') return loadAndNote(store, api, now(), false);
+    if (path === '/api/load') {
+      const messages = await loadAndNote(store, api, now(), false);
+      auto.look();
+      return messages;
+    }
+    if (path === '/api/notices') {
+      if (body?.test === true) auto.test();
+      else if (body?.read === true) store.changeNotices((f) => f.items.forEach((x) => (x.read = true)));
+      else if (goodSettings(body?.set)) store.changeNotices((f) => Object.assign(f, body.set));
+      else return ['Not saved.'];
+      return ['Saved.'];
+    }
     if (path === '/api/auto') {
       const { on, first } = body ?? {};
       if (typeof on !== 'boolean' && !goodTime(first)) return ['Not saved.'];
@@ -128,6 +140,7 @@ export function localServer({ store, api, pages, now = () => new Date(), auto = 
         '/api/settings',
         '/api/check',
         '/api/auto',
+        '/api/notices',
       ].includes(path)
     ) {
       const own = hosts.some((h) => req.headers.origin === 'http://' + h);

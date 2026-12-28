@@ -12,6 +12,9 @@ import { groups } from '../../src/views/groups.ts';
 import { panel } from '../../src/views/my-prices.ts';
 import { overview } from '../../src/views/overview.ts';
 import { planner, planWarnings } from '../../src/views/planner.ts';
+import { planView } from '../../src/views/plan-result.ts';
+import { companyNotes } from '../../src/views/company-notes.ts';
+import { ASSUMPTIONS } from '../../src/settings.ts';
 import { summary } from '../../src/views/summary.ts';
 import { bars, figure, invented, world } from '../local/world.ts';
 
@@ -99,6 +102,22 @@ describe('the own companies on the pages that compare', () => {
       expect(text).not.toMatch(/NaN|undefined|\[object|sample|forecast by|Demo/);
     }
   });
+  it('an uncertain company says so once, and points to nothing that is not there', () => {
+    const { page } = setup();
+    const s = { ...page.data.STOCKS.XAAA!, bank: 0, eps: 5, b: 5, bv: 20 } as Stock;
+    s.remarks = { old: 'Old figures: July 2024 to June 2025. Until the next full year.' };
+    s.approved = { ...s.approved!, recent: { b: 0.5 } } as Stock['approved'];
+    const note = companyNotes(s, ASSUMPTIONS)[0]!;
+    expect(note.label).toBe('Uncertain');
+    expect(note.text).toMatch(/^Old figures: July 2024 to June 2025\. .* The last full year gives /);
+    expect(note.text).not.toMatch(/uncertain|below\./i);
+    // Old, but not uncertain: the label is not repeated either
+    delete s.approved;
+    expect(companyNotes(s, ASSUMPTIONS)[0]).toMatchObject({
+      label: 'Old figures',
+      text: expect.stringMatching(/^July 2024/),
+    });
+  });
   it('name each day if the prices are from different days', () => {
     const { c } = setup(undefined, { a: '2026-12-24', b: '2026-12-22', index: '2026-12-24' });
     expect(plain(groups(c))).toMatch(/Closing prices of different days: .*24 December 2026.*22 December 2026/);
@@ -180,6 +199,51 @@ describe('planner rules', () => {
     expect(warnings(4000, 26)).toContain('26% of the amount goes into XBBB.');
     expect(warnings(10000, 25)).toContain('XBBB trades little for this amount.');
     expect(warnings(4000, 25)).toContain('XBBB, lower budget. An invented lower budget.');
+  });
+});
+
+describe('the cash part and the deposit', () => {
+  // Invented: 100 shares at 25, dividend 10%, growth 8%. The rest of the 5,000 stays in cash.
+  const c = { t: 'XAAA', n: 'X', sec: 'X', g: 8, y: 10, pe: 5, p: 25, m: 20, G: 'I' as const };
+  const view = (pl: Partial<typeof PLAN>) => {
+    const all = { ...PLAN, amt: 5000, gp: 50, dep: 20, fall: 30, ...pl };
+    const r = planResult([c], all);
+    return { r, text: plain(planView(r, all, [])) };
+  };
+  it('the cases stay as they were; the interest on the cash is a second value', () => {
+    const { r, text } = view({});
+    expect(r.cash).toBe(2500);
+    expect(r.interest).toBe(500);
+    // Weak: -750 + 125, middle: +100 + 250, strong: +200 + 250
+    expect([r.R.weak.end, r.R.mid.end, r.R.strong.end].map(Math.round)).toEqual([4375, 5350, 5450]);
+    for (const x of ['4,875 (-2.5%)', '5,850 (+17.0%)', '5,950 (+19.0%)'])
+      expect(text).toContain(`If the cash also earned the deposit interest: EGP ${x}`);
+    expect(text).toContain(
+      'EGP 2,500 stays in cash. In the three cases this cash earns nothing, but the deposit earns 20% on the full amount.',
+    );
+  });
+  it('the comparison with the deposit names both values, whichever is higher', () => {
+    const both =
+      'In the middle case you end with EGP 5,350, or EGP 5,850 if the cash also earned the deposit interest.';
+    expect(view({}).text).toContain(
+      `${both} With the deposit it is EGP 6,000. The deposit ends higher, and without the risk of loss in EGP, compared with both values.`,
+    );
+    expect(view({ dep: 10 }).text).toContain(
+      'The deposit is higher than the first value, but not higher than the second.',
+    );
+    expect(view({ dep: 2 }).text).toMatch(/The deposit ends lower, .* compared with both values\./);
+  });
+  it('the hoped gain says so if the interest makes a difference', () => {
+    expect(view({ goal: 8 }).text).toContain(
+      'is above the middle case, and needs the full growth you approved. If the cash also earned the deposit interest, it would be within the middle case.',
+    );
+    expect(view({ goal: 50 }).text).not.toContain('it would be');
+  });
+  it('without cash there is only one value, and spending too much earns no interest', () => {
+    const { r, text } = view({ gp: 0 });
+    expect(r.cash).toBe(0);
+    expect(text).not.toContain('also earned');
+    expect(view({ gp: 0, w: { XAAA: 120 } }).r.interest).toBe(0);
   });
 });
 

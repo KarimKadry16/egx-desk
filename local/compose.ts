@@ -43,6 +43,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
   const companies = store.companies();
   const [allFigures, checks, cross, growth] = [store.figures(), store.checks(), store.cross(), store.growth()];
   const found = store.analysts();
+  const { items, done: _done, seen: _seen, ...told } = store.notices();
   const profiles = store.profiles();
   const ALL: Company[] = [];
   const figures: CompanyCheck[] = [];
@@ -152,7 +153,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
   const jobs = waiting(store, now);
   const noNames = !Object.keys(names).length;
   return {
-    ...{ settings: store.settings(), figures, ratings },
+    ...{ settings: store.settings(), figures, ratings, notices: { items, settings: told } },
     data: {
       ...{ STOCKS, DAILY, ALL, YIELD2: {}, RATE: {}, DEFAULT: watch, ASKED: [], HOLD: {}, NEWS: [] },
       INDEX: shown.map((r) => [short(r[0]), r[4]]),

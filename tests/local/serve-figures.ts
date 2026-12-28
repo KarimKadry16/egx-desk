@@ -85,6 +85,10 @@ w.setProfiles({
     audit: { text: 'An invented reservation.', source: ['Invented report, page 3', 'https://example.com/audit'] },
   },
 });
+w.store.changeNotices((f) => {
+  const x = { kind: 'move' as const, t: 'XBBB', at: '2026-12-24' };
+  f.items = [{ ...x, id: 'a', short: '', text: 'The closing price went up 6.1% on 24 Dec 2026.' }];
+});
 const picture = w.store.picture('XAAA', 'eps.png');
 mkdirSync(dirname(picture), { recursive: true });
 // The smallest possible picture

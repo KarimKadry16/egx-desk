@@ -35,7 +35,7 @@ async function start(shares = SHARES) {
     from: [string, string],
     to: [string, string],
     change?: (time: string, day: string) => void,
-    minutes = 5,
+    minutes = 15,
   ) => {
     const asked: string[] = [];
     for (let at = +atCairo(...from); at <= +atCairo(...to); at += minutes * 60e3) {

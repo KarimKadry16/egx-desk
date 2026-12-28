@@ -102,10 +102,12 @@ export function planResult(chosen: Chosen[], pl: PlanSettings) {
     const dv = rows.reduce((a, x) => a + x.v * x.k[k][1], 0);
     return { pr, dv, end: pl.amt + pr + dv, pc: pl.amt ? ((pr + dv) / pl.amt) * 100 : 0 };
   };
+  const cash = pl.amt - rows.reduce((a, x) => a + x.v, 0);
   return {
-    ...{ rows, nG, nI },
+    ...{ rows, nG, nI, cash },
+    /** what the cash would earn at the deposit interest. The three cases do not contain it. */
+    interest: (Math.max(cash, 0) * pl.dep) / 100,
     tot: rows.reduce((a, x) => a + x.w, 0),
-    cash: pl.amt - rows.reduce((a, x) => a + x.v, 0),
     R: { weak: result('weak'), mid: result('mid'), strong: result('strong') },
     dep: pl.amt * (1 + pl.dep / 100),
     goal: pl.amt * (1 + pl.goal / 100),

@@ -2,7 +2,9 @@
 import { lookup } from 'node:dns/promises';
 import { addDays, atCairo, cairo, dueDay, FINAL_FROM, fullLabel, isTradingDay, tradingDay } from './calendar.ts';
 import type { Eodhd } from './eodhd.ts';
+import { compose } from './compose.ts';
 import { loadAll, loadNeeds } from './load.ts';
+import { look, message, notifyMac, type Notify } from './notices.ts';
 import { INDEX, LIMIT, type Store } from './store.ts';
 import type { AutoFile, AutoStatus, Try } from './types.ts';
 
@@ -199,7 +201,11 @@ export class Auto {
   private api: Eodhd;
   private now: () => Date;
   private online: () => Promise<boolean>;
-  constructor(store: Store, api: Eodhd, now = () => new Date(), online = reachable) {
+  private notify: Notify;
+  /** Cairo day of the last look at the notices */
+  private looked = '';
+  constructor(store: Store, api: Eodhd, now = () => new Date(), online = reachable, notify = notifyMac) {
+    this.notify = notify;
     this.store = store;
     this.api = api;
     this.now = now;
@@ -207,17 +213,30 @@ export class Auto {
   }
   status = () => autoStatus(this.store, this.api.left(), this.now(), this.fault);
 
+  /** Notes what is new. `tell`: also as one Mac notification, only after an automatic load. */
+  look(tell = false) {
+    const now = this.now();
+    this.looked = cairo(now).day;
+    const fresh = look(this.store, compose(this.store, this.api, now).data.STOCKS, now);
+    if (tell && fresh.length && this.store.notices().mac) this.notify(message(fresh));
+  }
+  test = () =>
+    this.notify({ title: 'EGX Desk: test', body: 'Notifications work. This is what a notice will look like.' });
+
   /** Called every minute. Looks at the clock, so it also catches up after a sleep. */
   async tick() {
     if (this.busy) return;
     this.busy = true;
     try {
+      // Before the first load, so that there is something to compare with, and once a day for reports that are due
+      if (this.looked !== cairo(this.now()).day) this.look();
       if (nextStep(this.store, this.api.left(), this.now()).why === 'go') {
         if (!(await this.online())) {
           this.fault = 'This computer has no connection to the internet. The program tries again every minute.';
           return;
         }
         await loadAndNote(this.store, this.api, this.now(), true);
+        this.look(true);
       }
       this.fault = '';
     } catch (e) {

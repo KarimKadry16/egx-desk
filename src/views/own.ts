@@ -95,7 +95,7 @@ export function remarkBox(s: Stock) {
   const basis = basisNotes(s);
   return old || pe.length || equity.length || paid || basis.length
     ? html`<div class="note" data-remarks style="margin:12px 0 0">
-        ${old ? html`<p style="margin:0 0 6px"><b>${old}</b></p>` : ''}
+        ${old ? html`<p style="margin:0 0 6px"><b>${old} Newer results are listed below.</b></p>` : ''}
         ${basis.map(([title, text]) => html`<p style="margin:0 0 6px"><b>${title}:</b> ${text}</p>`)}
         ${pe.map((x) => html`<p style="margin:0 0 6px"><b>P/E and profit:</b> ${x}</p>`)}
         ${equity.map((x) => html`<p style="margin:0 0 6px"><b>Equity:</b> ${x}</p>`)}
