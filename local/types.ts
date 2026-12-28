@@ -1,6 +1,6 @@
 import type { PriceEvent, Row } from '../src/calc/prices.ts';
 import type { Settings } from '../src/state.ts';
-import type { Data, SharesCount } from '../src/data/types.ts';
+import type { Analyst, Data, SharesCount } from '../src/data/types.ts';
 
 /** private/local/prices/TICKER.json */
 export interface PriceFile {
@@ -38,6 +38,8 @@ export type Page = {
   /** of the running program; the page compares it with its own */
   version?: string;
   data: Data;
+  /** opinions of analysts to be checked */
+  ratings: RatingCheck[];
   status: Status;
   /** private/local/settings.json; null before the first save */
   settings: Partial<Settings> | null;
@@ -55,6 +57,18 @@ export interface GrowthFile {
   risk: string;
   /** the company's own budget, if it is lower than the last profit */
   budget?: { text: string; source: [name: string, url: string] };
+}
+
+/** private/local/analysts.json, one entry per ticker. How to search: docs/ANALYST_SEARCH.md */
+export interface AnalystFile {
+  /** day of the last search, also if nothing was found */
+  searched: string;
+  ratings: Analyst[];
+}
+export interface RatingCheck {
+  t: string;
+  name: string;
+  items: (Analyst & { id: string; seal: string; day: string; problem: string; answer: Answer | '' })[];
 }
 
 export type FigureKey =

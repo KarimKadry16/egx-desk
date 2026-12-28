@@ -52,6 +52,27 @@ mill.last12 = { plus: ['profit', 'new-profit'], minus: ['new-profitBefore'] };
 w.setFigures({ XAAA: file, XBBB: mill });
 for (const f of mill.figures)
   w.store.saveCheck('XBBB', figureId(f), { answer: 'correct', seal: seal(mill, f), at: '' }, '2026-12-27');
+w.setAnalysts({
+  XAAA: { searched: '2026-12-20', ratings: [] },
+  XBBB: {
+    searched: '2026-12-21',
+    ratings: [
+      {
+        ...{ house: 'Invented Research', rating: 'Overweight', kind: 'Fair value', target: 44, currency: 'EGP' },
+        ...{ date: '2026-01-15', link: 'https://example.com/article', saw: 'article', note: 'An invented note.' },
+      },
+      {
+        ...{
+          house: 'Invented Group',
+          rating: 'Buy',
+          date: '2026-01-10',
+          link: 'https://t.me/invented',
+          saw: 'original',
+        },
+      },
+    ],
+  },
+});
 w.setGrowth({
   XBBB: {
     ...{ rate: 5, approved: '2026-12-27', reason: 'Invented reason.', risk: 'Invented risk.' },

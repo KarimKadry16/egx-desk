@@ -3,6 +3,7 @@ import {
   figures,
   findProblems,
   localEntries,
+  privateLinks,
   localPrices,
   privateTerms,
   watchlistTerms,
@@ -55,6 +56,13 @@ describe('privacy guard', { timeout: 30_000 }, () => {
     expect(findProblems('a', 'profit 7,654,321 or 7654321', all, '')).toHaveLength(1);
     expect(findProblems('a', 'version 7.77', all, '')).toEqual([]);
     expect(localEntries(null, null).holdings).toEqual([]);
+    const links = privateLinks(
+      { XAAA: { ratings: [{ link: 'https://example.com/a' }] } },
+      { XAAA: { budget: { source: ['Paper', 'https://example.com/b'] } }, XBBB: {} },
+    );
+    expect(findProblems('a', 'see https://example.com/b', { ...terms, links }, '')).toHaveLength(1);
+    expect(findProblems('a', 'see https://example.com/c', { ...terms, links }, '')).toEqual([]);
+    expect(privateLinks(null, null)).toEqual([]);
   });
   it('allows the example settings file', () => {
     expect(find('', '.env.example')).toEqual([]);

@@ -8,7 +8,7 @@
 // It prints where something was found, never the full text that was found.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { findProblems, localEntries, localPrices, privateTerms, watchlistTerms } from './guard-rules.mjs';
+import { findProblems, localEntries, privateLinks, localPrices, privateTerms, watchlistTerms } from './guard-rules.mjs';
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28 });
 const list = (s) => s.split('\0').filter(Boolean);
@@ -53,6 +53,7 @@ if (terms) {
   const own = localEntries(optional('settings.json'), optional('figures.json'));
   terms.holdings.push(...own.holdings);
   for (const x of own.figures) terms.figures.add(x);
+  terms.links = privateLinks(optional('analysts.json'), optional('growth.json'));
   if (existsSync(new URL('symbols.json', local))) {
     const names = json('symbols.json');
     for (const t of terms.watchlist ?? []) if (names[t]) terms.names.add(names[t]);

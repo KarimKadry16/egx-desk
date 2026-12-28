@@ -58,7 +58,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   // Figures: nothing counts before the check
   await page.goto('/#s-XAAA');
   await expect(page.locator('#a-XAAA')).toContainText('No model value. The company figures wait for your check');
-  await expect(page.locator('#a-XAAA')).toContainText('No analyst coverage found.');
+  await expect(page.locator('#a-XAAA')).toContainText('No analyst coverage found, searched on 20 December 2026.');
   await page.goto('/#figures');
   await expect(page.locator('#k-XAAA')).toContainText('0 of 8 checked');
   await expect(page.locator('#f-XAAA-dps')).toContainText('Only found in a press report, so it is not used.');
@@ -115,7 +115,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await page.goto('/#s-XBBB');
   const mill = page.locator('#a-XBBB');
   await expect(mill).toContainText('This value is uncertain, see the warning below.');
-  await expect(mill.locator('.two').first()).toContainText('Uncertain');
+  await expect(mill.locator('[data-signal]')).toContainText('Uncertain');
   const values = mill.locator('[data-values]');
   await expect(values).toContainText('Warning: the starting year is old.');
   await expect(values.locator('tbody tr')).toHaveCount(5);
@@ -135,6 +135,31 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(page.locator('main')).toContainText('with earnings per share: ');
   await expect(page.locator('main')).not.toContainText('This page does not use your companies yet');
   await expect(page.locator('main')).toContainText('XBBB, risk for the model value, lower budget:');
+
+  // Opinions found by a search: shown only after the check, and never from sources that are not allowed
+  const summary = page.locator('[data-opinions]');
+  await expect(summary).toContainText('1 opinion waits for your check');
+  await expect(summary).toContainText('No analyst coverage found, searched on 20 December 2026.');
+  await expect(summary).not.toContainText('Invented Research');
+  await page.goto('/#s-XBBB');
+  const signal = await mill.locator('[data-signal]').innerText();
+  await page.goto('/#figures');
+  const found = page.locator('#ratings');
+  await expect(found).toContainText('Fair value: EGP 44.00, as published.');
+  await expect(found).toContainText('Not used: This kind of source is not allowed.');
+  await found
+    .getByRole('group', { name: /Invented Research/ })
+    .getByRole('button', { name: 'Correct' })
+    .click();
+  await expect(found.getByRole('button', { name: 'Correct' })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await page.goto('/#s-XBBB');
+  const box = mill.locator('[data-opinions]');
+  await expect(box).toContainText('Opinions of analysts, not facts');
+  await expect(box).toContainText('Invented Research: Overweight');
+  await expect(box).toContainText('An invented note.');
+  await expect(box).not.toContainText('Invented Group');
+  expect(await mill.locator('[data-signal]').innerText()).toBe(signal);
 
   // Ratings
   await page.goto('/#s-XAAA');
@@ -158,11 +183,15 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await page.reload();
   await expect(stock.locator('.rated')).toHaveCount(2);
   await page.goto('/#summary');
-  await expect(page.locator('main')).toContainText('Buy, Invented Bank');
+  await expect(page.locator('main')).toContainText('Invented Bank: Buy');
+  // On a phone nothing of an opinion is cut off
+  await page.setViewportSize({ width: 360, height: 900 });
+  expect(
+    await page.locator('[data-opinions] .scroll').evaluate((e) => e.scrollWidth - e.clientWidth),
+  ).toBeLessThanOrEqual(0);
   await expect(page.locator('main')).toContainText('XAAA: Invented one-off gain.');
   await expect(page.locator('main')).toContainText(`printed: ${(price / 2.5).toFixed(1)}`);
   await expect(page.locator('main')).toContainText('XAAA: P/E of the last 12 months, calculated');
-  await expect(page.locator('main')).toContainText('No analyst coverage found');
 
   for (const width of [360, 768, 1300]) {
     await page.setViewportSize({ width, height: 900 });

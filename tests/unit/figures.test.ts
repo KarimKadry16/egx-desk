@@ -135,8 +135,9 @@ describe('figures from the reports', () => {
     expect(file('2,500').src).toBe('Operational, but not covered after investment');
     expect(file('500').src).toBe('Not covered by cash flow');
     // Interest received is a part of free cash flow, and the page says when the dividend needs it
-    expect(file('2,500', '600')).toMatchObject({ fcf: 2.1, ocf: 2.5, src: 'Operational' });
+    expect(file('2,500', '600')).toMatchObject({ fcf: 2.1, ocf: 2.5, src: 'Mixed' });
     expect(file('2,500', '600').why).toContain('only together with the interest received (EGP 0.60 a share)');
+    expect(file('4,000', '600').src).toBe('Operational');
     expect(file('4,000', '600').why).not.toContain('interest');
     // Without the interest nobody knows whether the dividend is covered after investment
     expect(file('2,500', '')).toMatchObject({ fcf: undefined, src: 'Not known yet' });

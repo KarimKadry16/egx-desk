@@ -7,8 +7,8 @@ import type { Context } from '../state';
 import { dayText, f, longDay, pc } from '../ui/format';
 import { html, link } from '../ui/html';
 import { noLevels } from './levels';
-import { basisNotes, recentBasis, signalNotes } from './own';
-import { kindText, NO_COVERAGE, ownRatings, scoreCell, slide, tone } from './widgets';
+import { basisNotes, marks, recentBasis, signalNotes } from './own';
+import { amount, kindText, noOpinion, opinions, scoreCell, slide, tone } from './widgets';
 
 export function summary(c: Context) {
   const { data, state } = c;
@@ -18,14 +18,10 @@ export function summary(c: Context) {
       .map((t) => ({ t, s: state.get(t)!, v: value(state.get(t)!, state.assume).v, c: scores(state.get(t)!) }))
       .sort((a, b) => (b.c.all ?? -1) - (a.c.all ?? -1)),
     wait = all.filter((t) => !state.get(t));
-  /** newest rating: text and price target */
+  /** demo only: rating and average target */
   const rated = (t: string): { text: string; target: number | null } => {
     const a = data.RATE[t];
-    if (data.META.demo) return a ? { text: `${a[0]} (${a[2]})`, target: a[1] } : { text: '–', target: null };
-    const r = ownRatings(c, t)[0];
-    return r
-      ? { text: `${r.rating}, ${r.source}, ${dayText(r.date)}${r.old ? ' (old)' : ''}`, target: r.now }
-      : { text: NO_COVERAGE, target: null };
+    return a ? { text: `${a[0]} (${a[2]})`, target: a[1] } : { text: '–', target: null };
   };
   /** lower and higher value beside the model value */
   const range = (s: Stock) => {
@@ -79,7 +75,7 @@ export function summary(c: Context) {
       ${k.flatMap((x) => [...basisNotes(x.s).map((n) => n.join(': ')), ...(x.s.remarks?.pe ?? []), ...(x.s.remarks?.equity ?? []).map((r) => `Equity: ${r}`)].map((r) => html`<p class="small dim" style="margin:8px 0 0"><b>${x.t}:</b> ${r}</p>`))}
     </section>
     <section class="sec">
-      <h2>Signals and ratings</h2>
+      <h2>${data.META.demo ? 'Signals and ratings' : 'Signals'}</h2>
       <div class="panel">
         <div class="sl">
           ${slide('mos', 'Lower limit, below model value', 0, 50, 'a', state.assume.mos)}${slide('up', 'Upper limit, above model value', 0, 80, 'a', state.assume.up)}
@@ -91,9 +87,13 @@ export function summary(c: Context) {
                 <th class="name">Stock</th>
                 <th>Price against value</th>
                 <th style="text-align:left">Signal from my limits</th>
-                <th style="text-align:left">Analyst rating</th>
-                <th>${data.META.demo ? 'Average target' : 'Price target'}</th>
-                <th>Target against price</th>
+                ${
+                  data.META.demo
+                    ? html`<th style="text-align:left">Analyst rating</th>
+                        <th>Average target</th>
+                        <th>Target against price</th>`
+                    : ''
+                }
               </tr>
             </thead>
             <tbody>
@@ -109,9 +109,13 @@ export function summary(c: Context) {
                   >
                     ${g[0]}${notes.map((n) => html`<br /><span class="small dim" style="font-weight:400">${n}</span>`)}
                   </td>
-                  <td style="text-align:left">${a.text}</td>
-                  <td>${f(a.target)}</td>
-                  <td>${a.target ? pc((a.target / x.s.p - 1) * 100) : '–'}</td>
+                  ${
+                    data.META.demo
+                      ? html`<td style="text-align:left">${a.text}</td>
+                          <td>${f(a.target)}</td>
+                          <td>${a.target ? pc((a.target / x.s.p - 1) * 100) : '–'}</td>`
+                      : ''
+                  }
                 </tr>`;
               })}
             </tbody>
@@ -119,11 +123,51 @@ export function summary(c: Context) {
         </div>
         <p class="small dim" style="margin:12px 0 0">
           The limits are sample settings until you change them. The signal compares two numbers and knows nothing about
-          your situation.
-          ${data.META.demo ? 'The number of analysts is in brackets.' : 'Ratings are the published ones you entered, the newest for each company.'}
+          your situation. ${data.META.demo ? 'The number of analysts is in brackets.' : ''}
         </p>
       </div>
     </section>
+    ${
+      data.META.demo
+        ? ''
+        : html`<section class="sec">
+            <h2>Opinions of analysts, not facts</h2>
+            <div class="panel" data-opinions>
+              <p class="small dim">They never change the model value, the scores or my signal.</p>
+              <div class="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th class="name">Stock</th>
+                      <th style="text-align:left">Opinion</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${k.map((x) => {
+                      const all = opinions(c, x.t);
+                      if (!all.length)
+                        return html`<tr>
+                          ${nm(x)}
+                          <td class="dim" style="text-align:left;white-space:normal">${noOpinion(x.s)}</td>
+                        </tr>`;
+                      return all.map(
+                        (r) =>
+                          html`<tr>
+                            ${nm(x)}
+                            <td style="text-align:left;white-space:normal;min-width:170px">
+                              <b>${r.house}: ${r.rating}</b
+                              ><br />${r.target == null ? 'No price target' : `${r.kind ?? 'Price target'} ${amount(r.target, r.to, r.currency)}${r.split ? ', adjusted for the split' : ''}`},
+                              ${link(dayText(r.date), r.link)}${marks(r).map((m) => html`<br /><span class="small" style="color:var(--mid)">${m}</span>`)}
+                            </td>
+                          </tr>`,
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>`
+    }
     <section class="sec">
       <h2>Support and resistance</h2>
       <div class="panel scroll">

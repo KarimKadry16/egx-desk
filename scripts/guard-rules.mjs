@@ -75,6 +75,13 @@ export function localEntries(settings, figuresFile) {
   return { holdings: pairs.map((x) => x.slice(0, 2).join(',')), figures: figures(printed.join(' ; ')) };
 }
 
+/** Links to published opinions and budgets: they would show which companies the owner follows */
+export const privateLinks = (analysts, growth) =>
+  [
+    ...Object.values(analysts ?? {}).flatMap((x) => x.ratings.map((r) => r.link)),
+    ...Object.values(growth ?? {}).flatMap((x) => (x.budget ? [x.budget.source[1]] : [])),
+  ].filter(Boolean);
+
 /** Rare closing prices from the local files: three in one file mean that real prices were copied */
 export const localPrices = (files) =>
   new Set(
@@ -89,6 +96,8 @@ export function findProblems(file, text, terms, email) {
   if (email && text.toLowerCase().includes(email.toLowerCase()))
     out.push(`${file}: contains the private email address`);
   if (!terms || file === 'package-lock.json') return out;
+
+  if (terms.links?.some((x) => text.includes(x))) out.push(`${file}: link from the private files`);
 
   // The watchlist counts in any spelling, also in small letters
   const all = new Set(text.toUpperCase().match(/(?<![A-Z0-9])[A-Z0-9]{2,8}(?![A-Z0-9])/g) ?? []);

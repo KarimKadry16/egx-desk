@@ -3,10 +3,11 @@ import { adjust, jumps, turnover, type Row } from '../src/calc/prices.ts';
 import type { Data, Point, Source } from '../src/data/types.ts';
 import { addDays, cairo, dueDay, fullLabel, label } from './calendar.ts';
 import type { Eodhd } from './eodhd.ts';
+import { companyAnalysts } from './analysts.ts';
 import { companyFigures } from './figures.ts';
 import { splitsToCheck, waiting } from './load.ts';
 import { INDEX, LIMIT, type Store } from './store.ts';
-import type { CompanyCheck, CompanyFigures, Page, Question } from './types.ts';
+import type { CompanyCheck, CompanyFigures, Page, Question, RatingCheck } from './types.ts';
 
 /** Trading days for support and resistance, and for the index chart */
 export const LEVEL_DAYS = 60;
@@ -33,7 +34,9 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
   const names = store.symbols();
   const companies = store.companies();
   const [allFigures, checks, cross, growth] = [store.figures(), store.checks(), store.cross(), store.growth()];
+  const found = store.analysts();
   const figures: CompanyCheck[] = [];
+  const ratings: RatingCheck[] = [];
   const due = dueDay(now);
   const warnings: string[] = [];
   const questions: Question[] = [];
@@ -79,11 +82,14 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
       ...{ today: cairo(now).day, growth: growth[t] },
     });
     if (own.check) figures.push({ t, name, ...own.check });
+    const opinions = companyAnalysts({ file: found[t], checks: checks[t], shares: c.shares, today: cairo(now).day });
+    if (opinions.items.length) ratings.push({ t, name, items: opinions.items });
     STOCKS[t] = {
       ...{ n: name, sec: 'EGX', p: today[4], g: 0, basis: '', src: '–', why: '', risk: '–' },
       d: fullLabel(today[0]) + (today[0] < last ? ', outdated' : ''),
       ...own.stock,
       ...(own.missing ? { missing: own.missing } : {}),
+      analysts: opinions.analysts,
       splits: events.filter((e) => e.status === 'adjust'),
       turnover: turnover(rows),
       ...(stop ? {} : { s: monthly(adjusted) }),
@@ -117,7 +123,7 @@ export function compose(store: Store, api: Eodhd, now: Date): Page {
   const jobs = waiting(store, now);
   const noNames = !Object.keys(names).length;
   return {
-    ...{ settings: store.settings(), figures },
+    ...{ settings: store.settings(), figures, ratings },
     data: {
       ...{ STOCKS, DAILY, ALL: [], YIELD2: {}, RATE: {}, DEFAULT: watch, ASKED: [], HOLD: {}, NEWS: [] },
       INDEX: shown.map((r) => [short(r[0]), r[4]]),

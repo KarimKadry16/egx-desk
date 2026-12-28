@@ -212,16 +212,18 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
           ? { src: 'Operational', why: `The dividend is ${facts(eps)} of the earnings per share of the year.` }
           : { src: 'Reserves', why: 'The dividend is higher than the earnings of the year.' };
     if (fcf != null && !above(dps, fcf))
-      return {
-        src: 'Operational',
-        why:
-          (dps > fcf
-            ? `Free cash flow is practically equal to the dividend (${((fcf / dps) * 100).toFixed(1)}% of it).`
-            : 'Free cash flow covers the dividend.') +
-          (above(dps, fcf - per(interest)!)
-            ? ` It does so only together with the interest received (EGP ${per(interest)!.toFixed(2)} a share).`
-            : ''),
-      };
+      return above(dps, fcf - per(interest)!)
+        ? {
+            src: 'Mixed',
+            why: `Free cash flow covers the dividend only together with the interest received (EGP ${per(interest)!.toFixed(2)} a share). The rest comes from operations.`,
+          }
+        : {
+            src: 'Operational',
+            why:
+              dps > fcf
+                ? `Free cash flow is practically equal to the dividend (${((fcf / dps) * 100).toFixed(1)}% of it).`
+                : 'Free cash flow covers the dividend.',
+          };
     if (ocf == null || fcf == null)
       return { src: 'Not known yet', why: 'The cash flow, with investments and interest received, is not confirmed.' };
     if (!above(dps, ocf))

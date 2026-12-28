@@ -6,7 +6,7 @@ import type { ReportRow, Stock } from '../data/types';
 import type { Context } from '../state';
 import { dayText, f, longDay, pc } from '../ui/format';
 import { html, link } from '../ui/html';
-import { NO_COVERAGE, ownRatings } from './widgets';
+import { amount, noOpinion, opinions, type Opinion } from './widgets';
 
 const table = (rows: ReportRow[]) =>
   html`<div class="scroll">
@@ -207,21 +207,37 @@ export const reportPanel = ({ rows, newer }: NonNullable<Stock['report']>) =>
     }
   </section>`;
 
+/** Marks that belong beside an opinion */
+export const marks = (r: Opinion) => [
+  ...(r.old ? ['Old: more than 3 months'] : []),
+  ...(r.before ? [`Before ${r.before}`] : []),
+];
+
 export function ratingPanel(c: Context, t: string, s: Stock) {
-  const all = ownRatings(c, t);
-  return html`${all.length ? '' : html`<p class="dim" style="margin:0">${NO_COVERAGE}.</p>`}${all.map(
-      (r, i) =>
+  const all = opinions(c, t);
+  const { waiting = 0, searched } = s.analysts ?? {};
+  return html`<section class="panel" data-opinions style="margin:18px 0">
+    <h3 style="margin-top:0">Opinions of analysts, not facts</h3>
+    <p class="small dim">They never change the model value, the scores or my signal.</p>
+    ${!all.length || waiting ? html`<p class="dim">${noOpinion(s)}</p>` : ''}${all.map(
+      (r) =>
         html`<div class="rated">
-          <p style="font-size:20px;font-weight:700;margin:0 0 6px;${r.old ? 'color:var(--dim)' : ''}">
-            ${r.rating}${r.old ? html` <span class="small" style="color:var(--mid)">Old: more than 3 months</span>` : ''}
+          <p style="font-weight:700;margin:0 0 4px">
+            ${r.house}:
+            ${r.rating}${marks(r).map((m) => html` <span class="small" style="color:var(--mid)">${m}.</span>`)}
+          </p>
+          <p class="small" style="margin:0 0 4px">
+            ${r.target == null ? 'No price target.' : `${r.kind ?? 'Price target'}: ${amount(r.target, r.to, r.currency)}${r.split ? `, adjusted for the split (published as ${amount(r.printed, r.printedTo, r.currency)})` : ''}${r.before ? `. Published for the number of shares before ${r.before}, not adjusted` : (r.currency ?? 'EGP') === 'EGP' && r.to == null ? `, ${pc((r.target / s.p - 1) * 100)} against the price shown` : ''}.`}
           </p>
           <p class="small dim" style="margin:0 0 6px">
-            ${link(r.source, r.link)}, ${dayText(r.date)}.
-            ${r.now == null ? 'No price target.' : `Price target EGP ${f(r.now)}${r.split ? ` (published as ${f(r.target)}, adjusted for the split)` : ''}, ${pc((r.now / s.p - 1) * 100)} against the price shown.`}
+            ${dayText(r.date)}.
+            ${link(r.saw === 'original' ? 'Original report' : r.saw ? 'News article about the report' : 'Link', r.link)}${r.saw === 'article' ? ', the original was not seen' : ''}${r.own == null ? '' : ', entered by you'}.
+            ${r.note ?? ''}
           </p>
-          <button data-unrate="${t}" data-i="${i}" aria-label="Remove rating by ${r.source}">Remove rating</button>
+          ${r.own == null ? '' : html`<button data-unrate="${t}" data-i="${r.own}" aria-label="Remove rating by ${r.house}">Remove rating</button>`}
         </div>`,
     )}
+    ${all.length && !waiting && searched ? html`<p class="small dim">Last search: ${dayText(searched)}.</p>` : ''}
     <details>
       <summary>Enter a published rating</summary>
       <form class="rate own-form" data-t="${t}" novalidate>
@@ -234,5 +250,6 @@ export function ratingPanel(c: Context, t: string, s: Stock) {
         <p role="status" style="color:var(--low);margin:10px 0"></p>
         <button class="go">Save rating</button>
       </form>
-    </details>`;
+    </details>
+  </section>`;
 }
