@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { figureId, seal } from '../../local/figures.ts';
+import { Cpi } from '../../local/cpi.ts';
 import { localServer } from '../../local/server.ts';
 import type { Row } from '../../src/calc/prices.ts';
 import { bars, figure, invented, world } from './world.ts';
@@ -103,10 +104,24 @@ w.store.changeNews((f) => {
     { ...x, id: 'b', title: 'EGX30 closes', about: [], market: true, links: [link('b', 'EGX30 closes')] },
   ];
 });
+// A price index that never comes from the internet
+const observations = Array.from({ length: 30 }, (_, i) => {
+  const n = 2024 * 12 + 4 + i;
+  const month = `${Math.floor(n / 12)}-M${String((n % 12) + 1).padStart(2, '0')}`;
+  return `<Obs TIME_PERIOD="${month}" OBS_VALUE="${100 + i}"/>`;
+});
+const cpi = new Cpi(
+  w.store,
+  () => w.clock.now,
+  async () =>
+    new Response(
+      `<Series COUNTRY="EGY" INDEX_TYPE="CPI" COICOP_1999="_T" TYPE_OF_TRANSFORMATION="IX" FREQUENCY="M">${observations.join('')}</Series>`,
+    ),
+);
 const picture = w.store.picture('XAAA', 'eps.png');
 mkdirSync(dirname(picture), { recursive: true });
 // The smallest possible picture
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 writeFileSync(picture, Buffer.from(PNG, 'base64'));
 const pages = fileURLToPath(new URL('../../dist-test', import.meta.url));
-localServer({ store: w.store, api: w.api, pages, now: () => w.clock.now }).listen(+process.argv[2]!, '127.0.0.1');
+localServer({ store: w.store, api: w.api, cpi, pages, now: () => w.clock.now }).listen(+process.argv[2]!, '127.0.0.1');

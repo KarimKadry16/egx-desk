@@ -6,11 +6,13 @@ import { priceBars, priceLine, scatter, show } from './ui/charts';
 import { html, type Html } from './ui/html';
 import { loadTradingView } from './ui/tradingview';
 import { listen } from './events';
+import { listenTrades } from './trades';
 import { analyse } from './views/analyse';
 import { COMPARE, compare } from './views/compare';
 import { groups } from './views/groups';
 import { ideas } from './views/ideas';
 import { news } from './views/news';
+import { myPortfolio } from './views/my-portfolio';
 import { overview } from './views/overview';
 import { planner } from './views/planner';
 import { summary } from './views/summary';
@@ -73,7 +75,8 @@ export function start(data: Data, local?: Local) {
   const context: Context = { data, state: createState(data, local?.files), panel: local?.panel };
   // With only the owner's companies there is nothing to find
   const own = TABS.map((x) => (local && x.id === 'ideas' ? { ...x, title: COMPARE, view: compare } : x));
-  const tabs = [...own, ...(local?.tabs ?? [])];
+  const mine: Tab[] = local ? [{ id: 'portfolio', title: 'My portfolio', view: myPortfolio }] : [];
+  const tabs = [own[0]!, ...mine, ...own.slice(1), ...(local?.tabs ?? [])];
   const details = () => [...document.querySelectorAll<HTMLDetailsElement>('#view details')];
 
   const render: Render = (keep = false) => {
@@ -94,6 +97,7 @@ export function start(data: Data, local?: Local) {
     else scrollTo(0, 0);
   };
   listen(context, render);
+  if (local) listenTrades(context, render);
   // Tables also become wide when a closed part is opened or the window gets smaller
   document.addEventListener('toggle', scrollable, true);
   addEventListener('resize', scrollable);

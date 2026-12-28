@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const TABS = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary'];
+const TABS = ['overview', 'portfolio', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary'];
 
 // One story from the first start on, because every step changes the stored files
 test('page and program that do not fit together give a clear message', async ({ page }) => {
@@ -115,6 +115,17 @@ test('automatic loading: switch, new prices without a reload, and a program that
   answer.data.BRIEF.a[0] = 'A new closing value';
   answer.status.auto.old = 'Old prices: invented.';
   await page.route('**/api/page', (r) => r.fulfill({ json: answer }));
+  // A half-filled form is not emptied by the automatic refresh
+  await page.evaluate(() => (location.hash = 'portfolio'));
+  const shares = page.locator('form[data-new="buy"] input[name="n"]');
+  await shares.fill('5');
+  await shares.blur();
+  await page.clock.fastForward(61_000);
+  await expect(page.locator('#stale')).toHaveText('Old prices: invented.');
+  await expect(shares).toHaveValue('5');
+  await shares.fill('');
+  await shares.blur();
+  await page.evaluate(() => (location.hash = 'overview'));
   await page.clock.fastForward(61_000);
   await expect(page.locator('main h1')).toHaveText('A new closing value');
   await expect(page.locator('#stale')).toHaveText('Old prices: invented.');

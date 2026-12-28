@@ -83,7 +83,7 @@ export function groups(c: Context) {
           ${tb(l)}
         </section>`
       : '';
-  const { rows, V } = portfolio(state.watch, state.hold, (t) => state.get(t)?.p);
+  const { rows, V } = portfolio(state.watch, state.holdings(), (t) => state.get(t)?.p);
   const sh = (k: Group['k']) =>
     f((rows.filter((x) => kindOf(c, x.t)?.k === k).reduce((a, x) => a + x.v, 0) / V) * 100, 0);
   return html`<div class="top">

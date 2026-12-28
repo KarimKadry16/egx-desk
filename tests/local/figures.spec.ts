@@ -25,35 +25,42 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await page.reload();
   await expect(page.locator('#own')).not.toContainText('now also saved');
 
-  // A changed holding is in the file, and there after the browser data is gone
-  await page.locator('#hd summary').click();
-  await page.fill('[data-h="XAAA"][data-i="0"]', '25');
-  await page.press('[data-h="XAAA"][data-i="0"]', 'Tab');
-  await expect.poll(async () => (await settings(page)).hold.XAAA).toEqual([25, 40]);
+  // Another browser with other entries is asked and changes nothing before the answer
   const other = await (await browser.newContext()).newPage();
   await other.route(/tradingview/, (r) => r.abort());
   await other.goto('http://localhost:4191/');
-  await expect(other.locator('[data-h="XAAA"][data-i="0"]')).toHaveValue('25');
-
-  // Another browser with other entries is asked and changes nothing before the answer
   await other.evaluate(() => localStorage.setItem('egx.hold', '{"XAAA":[7,7]}'));
   await other.reload();
   await expect(other.locator('#differ')).toContainText('holdings and purchase prices');
-  expect((await settings(other)).hold.XAAA).toEqual([25, 40]);
+  expect((await settings(other)).hold.XAAA).toEqual([10, 40]);
   await other.click('[data-settle="file"]');
   await expect(other.locator('#own')).toBeVisible();
   await expect(other.locator('#differ')).toHaveCount(0);
-  await expect(other.locator('[data-h="XAAA"][data-i="0"]')).toHaveValue('25');
+
+  // The old entry is now a purchase without a date. A change is in the file and in every browser.
+  const old = (p: Page, k: string) => p.locator(`#buy-XAAA-0-${k}`);
+  await page.getByRole('link', { name: 'Purchases, dividends and real gain' }).click();
+  await page.locator('[data-company="XAAA"] summary').click();
+  await expect(old(page, 'n')).toHaveValue('10');
+  await old(page, 'n').fill('25');
+  await old(page, 'n').press('Tab');
+  const buys = async (p: Page) => (await settings(p)).trades?.XAAA.buy;
+  await expect.poll(() => buys(page)).toEqual([{ n: 25, p: 40 }]);
+  await other.goto('http://localhost:4191/#portfolio');
+  await other.reload();
+  await expect(old(other, 'n')).toHaveValue('25');
 
   // A failed save is shown on the page and repeated
   await other.route('**/api/settings', (r) => r.abort());
-  await other.locator('#hd summary').click();
-  await other.fill('[data-h="XAAA"][data-i="1"]', '41');
-  await other.press('[data-h="XAAA"][data-i="1"]', 'Tab');
+  await other.locator('[data-company="XAAA"] summary').click();
+  await old(other, 'p').fill('41');
+  await old(other, 'p').press('Tab');
   await expect(other.locator('#unsaved')).toContainText('not saved yet');
   await other.unroute('**/api/settings');
   await expect(other.locator('#unsaved')).toHaveCount(0);
-  expect((await settings(other)).hold.XAAA).toEqual([25, 41]);
+  expect(await buys(other)).toEqual([{ n: 25, p: 41 }]);
+  await page.goto('/#overview');
+  await page.reload();
 
   // Notices: new ones on top, then under "Earlier notices"; the choice of the owner is kept
   const fresh = page.locator('#new');
@@ -259,9 +266,73 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   const names = () => page.evaluate(async () => (await (await fetch('/api/page')).json()).data.news.names.XBBB);
   await expect.poll(names).toEqual(['Blue Quay', 'الأزرق']);
 
+  // Purchases, dividends and the real gain
+  await page.goto('/#portfolio');
+  await expect(page.locator('main')).toContainText('No price index is loaded yet');
+  await page.getByRole('button', { name: 'Look for a newer month' }).click();
+  await expect(page.locator('#cpi-message')).toHaveText('The newest price index is loaded.');
+  await expect(page.locator('#inflation-note')).toContainText('Inflation is included up to October 2026.');
+  await expect(page.locator('[data-covered]')).toContainText('1 × date missing');
+  const buy = page.locator('form[data-new="buy"]');
+  await buy.getByLabel('Company').selectOption('XAAA');
+  await buy.getByLabel('Date, if you know it').fill('2026-02-10');
+  await buy.getByLabel('Shares').fill('10');
+  await buy.getByLabel(/Price paid/).fill('40');
+  await buy.getByRole('button', { name: 'Add purchase' }).click();
+  await expect(buy.getByRole('status')).toHaveText('Purchase of XAAA added.');
+  const bought = page.locator('[data-buy="XAAA-1"]');
+  // Bought before the invented split of 8 July
+  await expect(bought).toContainText('these are 20 shares today');
+  // Index 121 in February and 129 in October
+  await expect(bought.locator('[data-result]')).toContainText(`Prices rose by ${((129 / 121 - 1) * 100).toFixed(1)}%`);
+  await bought.getByLabel('Shares').fill('0');
+  await bought.getByLabel('Shares').press('Tab');
+  await expect(bought.getByRole('alert')).toContainText('Not saved');
+  await bought.getByLabel('Shares').fill('12');
+  await bought.getByLabel('Shares').press('Tab');
+  await expect(bought).toContainText('these are 24 shares today');
+  const received = page.locator('form[data-new="div"]');
+  await received.getByLabel('Company').selectOption('XAAA');
+  await received.getByLabel('Date received').fill('2026-05-04');
+  await received.getByLabel(/Amount received/).fill('60');
+  await received.getByRole('button', { name: 'Add dividend' }).click();
+  await expect(page.locator('[data-div="XAAA-0"]')).toContainText('4 May 2026: EGP 60.00');
+  const october = page.locator('[data-month="2026-10"]');
+  await october.getByRole('button', { name: 'Correct' }).click();
+  await expect(october.getByRole('button', { name: 'Correct' })).toHaveAttribute('aria-pressed', 'true');
+  const stored = async () => (await (await page.request.get('/api/page')).json()).settings;
+  await expect
+    .poll(async () => (await stored()).trades)
+    .toEqual({
+      XAAA: {
+        buy: [
+          { n: 25, p: 41 },
+          { d: '2026-02-10', n: 12, p: 40 },
+        ],
+        div: [{ d: '2026-05-04', a: 60 }],
+      },
+    });
+  expect((await stored()).hold).toEqual({ XAAA: [10, 40] });
+  await page.reload();
+  await expect(page.locator('[data-gain]')).toHaveCount(1);
+  page.once('dialog', (d) => void d.accept());
+  await page.locator('[data-company="XAAA"] summary').click();
+  await page.getByRole('button', { name: /Remove the dividend of 4 May/ }).click();
+  await expect(page.locator('[data-div]')).toHaveCount(0);
+
   for (const width of [360, 768, 1300]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const tab of ['news', 'figures', 'watchlist', 'summary', 'groups', 'ideas', 'planner', 'overview']) {
+    for (const tab of [
+      'portfolio',
+      'news',
+      'figures',
+      'watchlist',
+      'summary',
+      'groups',
+      'ideas',
+      'planner',
+      'overview',
+    ]) {
       await page.goto('/#' + tab);
       await expect(page.locator('main h1')).toBeVisible();
       if (tab === 'watchlist') await page.getByRole('button', { name: 'Full article', exact: true }).click();

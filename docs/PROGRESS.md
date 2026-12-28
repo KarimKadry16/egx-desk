@@ -108,6 +108,15 @@
 - A source that fails keeps its older headlines. The page names it, the reason and the last success. A block and `robots.txt` are respected.
 - Next: a test of summaries written by a free language model on the owner's computer. Only if it is good enough, the three reading lengths follow.
 
+## Package 3, real gain in the own portfolio (local mode only)
+
+- New page "My portfolio": several purchases for each company with date, shares and price, and received dividends. They are stored in `private/local/settings.json` under `trades`. An old entry stays as it was and counts as one purchase with "date missing".
+- Price gain, gain with dividends and real gain for each purchase, each company and the whole portfolio. Formula: cost and dividends are multiplied by newest index / index of their month; real gain = worth today + dividends - cost.
+- Consumer price index: free data of the International Monetary Fund (Egypt, all items), one request a day, only after purchases were entered. The request says nothing about the owner. Every month can be marked "Correct" or "Wrong"; a wrong month is not used.
+- The page says up to which month inflation is included and names the missing months. Missing months are never estimated.
+- Confirmed splits and free shares are applied to purchases before that day. While a split is not decided, no gain is shown.
+- Not included: fees, tax and sales. The page says so.
+
 ## Decisions of the owner, 27 December 2026
 
 These replace earlier plans, such as a private website with a login.

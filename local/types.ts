@@ -90,6 +90,14 @@ export interface NewsFile {
   tried?: string;
   sources: Record<string, { tried: string; ok?: string; error?: string; left: number }>;
 }
+/** private/local/cpi.json: consumer price index by month, and what the owner has compared */
+export interface CpiFile {
+  months: Record<string, number>;
+  tried?: string;
+  ok?: string;
+  error?: string;
+  checks: Record<string, { answer: 'correct' | 'wrong'; seal: string; at: string }>;
+}
 /** private/local/names.json: how the news call each company */
 export type NewsNames = Record<string, string[]>;
 export interface Status {

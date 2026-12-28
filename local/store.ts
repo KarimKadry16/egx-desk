@@ -9,6 +9,7 @@ import type {
   Checks,
   CompanyFigures,
   CompanyFile,
+  CpiFile,
   GrowthFile,
   NewsFile,
   NewsNames,
@@ -161,6 +162,14 @@ export class Store {
   }
   newsNames = () => this.read<NewsNames>('names.json', {});
   saveNewsNames = (names: NewsNames) => this.write('names.json', names);
+
+  /** official consumer price index */
+  cpi = (): CpiFile => ({ months: {}, checks: {}, ...this.read('cpi.json', {}) });
+  changeCpi(change: (f: CpiFile) => void) {
+    const f = this.cpi();
+    change(f);
+    this.write('cpi.json', f);
+  }
 
   requests = () => this.read<RequestEntry[]>('requests.json', []);
   saveRequests = (list: RequestEntry[]) => this.write('requests.json', list.slice(-2000));

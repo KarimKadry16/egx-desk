@@ -60,6 +60,9 @@
 | 3 | Low | "Uncertain" was written twice, and "listed below" stood on pages with nothing below | `own-pages.test.ts` |
 | 3 | High | After a changed year-end the program expected a yearly report to a day that no longer exists. Found by the owner | `notices.test.ts` |
 | 3 | Medium | Nothing stopped a short financial year from being entered as a full year | `figures.test.ts` |
+| 3 | Medium | A change of the browser's old holdings would have been offered although purchases already replace them | `figures.test.ts` |
+| 3 | Medium | The real gain of a company did not say when it covers only some of its purchases | `real.test.ts` |
+| 3 | Low | An automatic refresh of the page would have emptied a half-filled form | `local.spec.ts` |
 
 ## Open
 
@@ -69,5 +72,6 @@
 | Low       | A small bonus issue of less than 20% is only found by the button "Check for splits", offered every 30 days                         | Package 3, company figures           |
 | Low       | The start file for Windows is not yet tried by double-click. The program itself is tested on Windows on GitHub                     | With the setup guide                 |
 | Low       | The same event appears twice if two websites use very different headlines                                                          | With the summaries                   |
+| Low       | Sold shares are not part of the gains. The number of a purchase has to be lowered by hand                                          | Ask the owner                        |
 | Low       | On a phone the marked place in a report picture must be scrolled into sight                                                        | With the phone version               |
 | Low       | The pictures of the reports are made with a Mac program outside the repository                                                     | With the exchange of company figures |

@@ -1,3 +1,4 @@
+import { owned, type Trades } from './calc/real';
 import type { OwnRating } from './calc/ratings';
 import type { Data, Holdings, Stock } from './data/types';
 import type { Html } from './ui/html';
@@ -23,6 +24,8 @@ export interface Settings {
   /** companies entered by hand */
   mine: Record<string, Stock>;
   hold: Holdings;
+  /** purchases with dates and received dividends, local mode only */
+  trades: Trades;
   assume: Assumptions;
   type: GroupLines;
   plan: PlanSettings;
@@ -64,6 +67,7 @@ export function createState(data: Data, files?: Files) {
     asked: load<string[]>('asked', data.ASKED),
     mine: load<Record<string, Stock>>('mine', {}),
     hold: load<Holdings>('hold', data.HOLD),
+    trades: files ? load<Trades>('trades', {}) : {},
     assume: { ...ASSUMPTIONS, ...load('assume', {}) },
     type: { ...GROUP_LINES, ...load('type', {}) },
     plan: { ...structuredClone(PLAN), ...load('plan', {}) },
@@ -86,7 +90,9 @@ export function createState(data: Data, files?: Files) {
     }
   };
   const get = (t: string): Stock | undefined => data.STOCKS[t] || state.mine[t];
-  return Object.assign(state, { save, get });
+  /** Shares held today and their average cost */
+  const holdings = (): Holdings => (files ? owned(state.trades, state.hold, (t) => get(t)?.splits) : state.hold);
+  return Object.assign(state, { save, get, holdings });
 }
 export type State = ReturnType<typeof createState>;
 /** What every view needs */
