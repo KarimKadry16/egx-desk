@@ -254,10 +254,21 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   // Real headlines: only source, date and link; a source that failed is named
   await page.goto('/#news');
   const news = page.locator('[data-news]');
-  await expect(news).toHaveCount(2);
+  // 24 December is three days ago: too old for the 30 seconds
+  await expect(news).toHaveCount(0);
+  await expect(page.locator('[data-none]')).toContainText('No headline found in the last 2 days');
+  await expect(page.locator('[data-moves]')).toContainText('on 24 December');
+  await page.getByRole('button', { name: '3 minutes' }).click();
+  await expect(page.locator('[data-with-news]')).toHaveCount(1);
+  await expect(page.locator('[data-with-news="XBBB"]')).toContainText('Blue Quay opens a port');
+  await expect(page.locator('[data-with-news="XBBB"]')).toContainText('24 December 2026');
+  await page.getByRole('button', { name: 'Full article' }).click();
+  const every = page.locator('[data-all] [data-news]');
+  await expect(every).toHaveCount(2);
   await page.getByRole('button', { name: 'XBBB', exact: true }).click();
-  await expect(news).toHaveCount(1);
-  await expect(news.getByRole('link', { name: 'Al Borsa' })).toHaveAttribute('href', 'https://alborsaanews.com/a');
+  await expect(every).toHaveCount(1);
+  await page.getByText('Sources and names', { exact: true }).click();
+  await expect(every.getByRole('link', { name: 'Al Borsa' })).toHaveAttribute('href', 'https://alborsaanews.com/a');
   await expect(page.locator('[data-source="hapi"]')).toContainText('Did not work: Invented.');
   await page.locator('[data-news-source="hapi"]').uncheck();
   await expect(page.locator('[data-source="hapi"]')).toContainText('Switched off.');

@@ -37,7 +37,7 @@ function menu({ data, state }: Context, tabs: Tab[], tab: Tab) {
   at('links').innerHTML = html`${tabs.map(
     (x) =>
       html`<a href="#${x.id}" ${x === tab ? html`aria-current="page"` : ''}>${x.title}</a
-        >${x === tab && x.reading && !(x.id === 'news' && data.news) ? html`<div class="sub">${readButtons(state)}</div>` : ''}`,
+        >${x === tab && x.reading && !(x.id === 'overview' && data.news) ? html`<div class="sub">${readButtons(state)}</div>` : ''}`,
   )}`.text;
   at('wl').innerHTML =
     html`${state.watch.map((t) => html`<a href="#s-${t}" class="small">${state.get(t)?.n || t}</a>`)}`.text;

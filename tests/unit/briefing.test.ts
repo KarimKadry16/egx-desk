@@ -1,0 +1,206 @@
+import { describe, expect, it, vi } from 'vitest';
+import { compose } from '../../local/compose.ts';
+import { figureId, seal } from '../../local/figures.ts';
+import { important, largest, lastMove } from '../../src/calc/briefing.ts';
+import type { Row } from '../../src/calc/prices.ts';
+import type { DailyPrices, NewsHeadline } from '../../src/data/types.ts';
+import { createState, type ReadLength } from '../../src/state.ts';
+import { news } from '../../src/views/news.ts';
+import { overview } from '../../src/views/overview.ts';
+import { invented, world } from '../local/world.ts';
+
+vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
+const plain = (x: { text: string }) =>
+  x.text
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))
+    .replace(/\s+/g, ' ');
+
+const TODAY = '2026-12-28';
+const item = (id: string, x: Partial<NewsHeadline> & { sites?: number } = {}): NewsHeadline => {
+  const { sites = 1, ...rest } = x;
+  const day = rest.day ?? TODAY;
+  return {
+    ...{ id, title: id, lang: 'en', at: `${day}T10:00:00Z`, day, about: [], named: [], market: true },
+    links: Array.from({ length: sites }, (_, i) => ({
+      source: 'S' + i,
+      url: 'https://example.com/' + id + i,
+      title: id,
+    })),
+    ...rest,
+  };
+};
+const ids = (list: NewsHeadline[]) => important(list, TODAY).map((x) => x.id);
+
+describe('the most important headlines', () => {
+  it('own company in the headline, then in the text, then the market; more websites and newer first', () => {
+    const list = [
+      item('market'),
+      item('market-two-sites', { sites: 2, day: '2026-12-27' }),
+      item('in-text', { about: ['XAAA'] }),
+      item('named-older', { about: ['XBBB'], named: ['XBBB'], day: '2026-12-27' }),
+      item('named-newer', { about: ['XCCC'], named: ['XCCC'] }),
+    ];
+    expect(ids(list)).toEqual(['named-newer', 'named-older', 'in-text', 'market-two-sites', 'market']);
+  });
+  it('one for each company, unless another company comes in; five at most', () => {
+    const a = { about: ['XAAA'], named: ['XAAA'] };
+    const list = [
+      item('a1', { ...a, at: TODAY + 'T12:00:00Z' }),
+      item('a2', a),
+      item('ab', { about: ['XAAA', 'XBBB'] }),
+      ...['m1', 'm2', 'm3', 'm4', 'm5'].map((x) => item(x)),
+    ];
+    expect(ids(list)).toEqual(['a1', 'ab', 'm1', 'm2', 'm3']);
+  });
+  it('only today and yesterday', () => {
+    const own = { about: ['XAAA'], named: ['XAAA'] };
+    expect(
+      ids([item('today'), item('yesterday', { day: '2026-12-27' }), item('old', { ...own, day: '2026-12-26' })]),
+    ).toEqual(['today', 'yesterday']);
+    expect(important([item('x', { day: '2026-12-31' })], '2027-01-01')).toHaveLength(1);
+    expect(important([item('x', { day: '2026-12-30' })], '2027-01-01')).toHaveLength(0);
+  });
+});
+
+describe('price moves', () => {
+  const daily = (a: number, b: number, day = '24 Dec', stop?: string): DailyPrices => ({
+    ...{ u: '', w: [1, 2], ...(stop ? { stop } : {}) },
+    r: [
+      ['23 Dec', a, a, a],
+      [day, b, b, b],
+    ],
+  });
+  it('compares the last two closing prices, and names both days', () => {
+    expect(lastMove('XAAA', daily(20, 21))).toEqual({
+      t: 'XAAA',
+      day: '24 Dec',
+      before: '23 Dec',
+      close: 21,
+      pct: 5.000000000000004,
+    });
+    expect(lastMove('XAAA', daily(20, 10, '24 Dec', 'Waiting for your decision.'))).toBeNull();
+    expect(lastMove('XAAA', undefined)).toBeNull();
+    expect(lastMove('XAAA', { u: '', w: [], r: [['24 Dec', 1, 1, 1]] })).toBeNull();
+  });
+  it('the three largest of the newest day, up or down', () => {
+    const m = [
+      daily(100, 101),
+      daily(100, 96),
+      daily(100, 103),
+      daily(100, 90, '22 Dec'),
+      daily(100, 102),
+      daily(100, 100.01),
+    ];
+    const all = m.map((d, i) => lastMove('X' + i, d));
+    expect(largest([...all, null], '24 Dec').map((x) => x.t)).toEqual(['X1', 'X2', 'X4']);
+    expect(largest([all[5]!], '24 Dec')).toEqual([]);
+  });
+});
+
+/** Two companies: one confirmed, one not; prices of 23 and 24 December */
+function setup(list: { title: string; at: string; about: string[] }[] = [], tried = true) {
+  const w = world(['XAAA', 'XBBB'], '2026-12-25T10:00:00Z');
+  w.store.saveSymbols({ XAAA: 'Amber Mills', XBBB: 'Blue Quay' });
+  w.store.saveNewsNames({ XAAA: ['Amber Mills'], XBBB: ['Blue Quay'] });
+  const rows = (a: number, b: number): Row[] => [
+    ['2026-12-23', a, a, a, a, 1e6],
+    ['2026-12-24', b, b, b, b, 1e6],
+  ];
+  w.store.savePrices('XAAA', { loaded: '', rows: rows(20, 21) });
+  w.store.savePrices('XBBB', { loaded: '', rows: rows(50, 49) });
+  w.store.savePrices('EGX30', { loaded: '', rows: rows(9000, 9090) });
+  const file = invented();
+  w.setFigures({ XAAA: file, XBBB: invented() });
+  for (const f of file.figures)
+    w.store.saveCheck('XAAA', figureId(f), { answer: 'correct', seal: seal(file, f), at: '' }, '2026-12-25');
+  w.store.changeNews((f) => {
+    if (tried) f.tried = '2026-12-25T09:00:00Z';
+    f.items = list.map((x, i) => ({
+      ...{ ...x, id: 'n' + i, lang: 'en' as const, market: !x.about.length },
+      links: [{ source: 'alborsa', url: 'https://alborsaanews.com/' + i, title: x.title }],
+    }));
+  });
+  const show = (read: ReadLength) => {
+    const { data } = compose(w.store, w.api, w.clock.now);
+    const c = { data, state: createState(data) };
+    c.state.read = read;
+    return { news: news(c), text: plain(news(c)), first: plain(overview(c)) };
+  };
+  return { w, show };
+}
+const NEWS = [
+  { title: 'Amber Mills opens a mill', at: '2026-12-24T10:00:00Z', about: ['XAAA'] },
+  { title: 'Harbour fees rise', at: '2026-12-21T10:00:00Z', about: ['XBBB'] },
+  { title: 'EGX30 closes higher', at: '2026-12-20T10:00:00Z', about: [] },
+  { title: 'A very old headline', at: '2026-12-01T10:00:00Z', about: ['XAAA'] },
+];
+
+describe('the three reading lengths', () => {
+  it('30 seconds: index, moves, notices and new headlines, each with its date', () => {
+    const { w, show } = setup(NEWS);
+    w.store.changeNotices((f) => {
+      const x = { kind: 'move' as const, short: '', at: '2026-12-24' };
+      f.items = [
+        { ...x, id: 'a', t: 'XAAA', text: 'An unread notice.' },
+        { ...x, id: 'b', t: 'XBBB', text: 'A read notice.', read: true },
+      ];
+    });
+    const { text, first } = show('30');
+    expect(text).toContain('EGX30 closed 1.0% higher at 9,090 on 24 December 2026, compared with 23 December 2026.');
+    expect(text).toContain('XAAA closed 5.0% higher at EGP 21.00 on 24 December, compared with 23 December');
+    expect(text).toContain('XBBB closed 2.0% lower at EGP 49.00 on 24 December, compared with 23 December');
+    expect(text).toContain('An unread notice. Noticed on 24 December 2026.');
+    expect(text).not.toContain('A read notice.');
+    expect(text).toContain('24 December 2026 Amber Mills opens a mill');
+    for (const x of ['Harbour fees rise', 'EGX30 closes higher', 'My companies with news', 'All headlines'])
+      expect(text).not.toContain(x);
+    // The first page shows the same, whatever length was chosen
+    for (const x of [first, show('full').first]) {
+      expect(x).toContain('XAAA closed 5.0% higher');
+      expect(x).toContain('Amber Mills opens a mill');
+      expect(x).not.toContain('Harbour fees rise');
+    }
+  });
+  it('3 minutes: companies with news of 7 days, their move and only confirmed figures', () => {
+    const { show } = setup(NEWS);
+    const { news, text } = show('3');
+    const part = (t: string) => plain({ text: news.text.split(`data-with-news="${t}"`)[1]!.split('</section>')[0]! });
+    const a = part('XAAA');
+    expect(a).toContain('The share closed 5.0% higher at EGP 21.00 on 24 December');
+    expect(a).toContain('Profit EGP 5,000 Year 2025');
+    expect(a).toContain('Earnings per share EGP 5.00 Year 2025');
+    expect(a).toContain('P/E 4.2 Price of 24 December 2026, earnings of Year 2025.');
+    expect(a).not.toContain('A very old headline');
+    const b = part('XBBB');
+    expect(b).toContain('Named only in the text, not in the headline Harbour fees rise');
+    expect(a).not.toContain('Named only in the text');
+    expect(b).toMatch(/Profit – \S/);
+    expect(b).toMatch(/P\/E – \S/);
+    expect(b).not.toContain('5,000');
+    expect(text).not.toContain('All headlines');
+    expect(text).not.toMatch(/NaN|undefined|Infinity/);
+    expect(show('full').text).toContain('EGX30 closes higher');
+  });
+  it('without headlines it never says that nothing happened', () => {
+    const { text, first } = setup().show('3');
+    for (const x of [text, first])
+      expect(x).toContain('No headline found in the last 2 days. That does not mean that nothing happened.');
+    expect(text).toContain('No headline found in the last 7 days for XAAA, XBBB.');
+    expect(setup([], false).show('30').text).toContain('The program has not looked for news yet.');
+  });
+  it('shows no move while a split is not decided, and works without any prices', () => {
+    const { w, show } = setup([{ ...NEWS[0]! }]);
+    w.store.changeCompany('XAAA', (c) => (c.events = [{ date: '2026-12-24', ratio: 2, status: 'ask' }]));
+    const { text } = show('3');
+    expect(text).not.toContain('XAAA closed');
+    expect(text).toContain('Without a usable price move on 24 December: XAAA.');
+    expect(text).toContain('Price move: – Waiting for your decision');
+    const empty = world(['XAAA'], '2026-12-25T10:00:00Z');
+    const { data } = compose(empty.store, empty.api, empty.clock.now);
+    const c = { data, state: createState(data) };
+    c.state.read = 'full';
+    expect(plain(news(c))).toContain('No prices are stored yet.');
+    expect(plain(news(c)) + plain(overview(c))).not.toMatch(/NaN|undefined|Infinity/);
+  });
+});

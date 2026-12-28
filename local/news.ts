@@ -184,13 +184,17 @@ const tokens = (title: string) =>
       .filter((x) => x.length > 2 && !FILL.has(x)),
   );
 const numbers = (title: string) => (title.match(/\d+(?:[.,]\d+)?/g) ?? []).sort().join(' ');
-/** Nearly the same words, the same figures and less than a day apart */
+/** Exact amounts such as 123.4: two headlines hardly share one by chance */
+const amounts = (title: string) => (title.match(/\d+[.,]\d+/g) ?? []).filter((x) => x.replace(/\D/g, '').length > 3);
+/** Less than a day apart, and nearly the same words and figures, or half of the words and the same exact amount */
 export function sameEvent(a: Pick<NewsHeadline, 'title' | 'at'>, b: Pick<NewsHeadline, 'title' | 'at'>) {
   if (Math.abs(Date.parse(a.at) - Date.parse(b.at)) > 20 * HOUR) return false;
-  const [na, nb] = [numbers(a.title), numbers(b.title)];
-  if (na && nb && na !== nb) return false;
   const [x, y] = [tokens(a.title), tokens(b.title)];
   const both = [...x].filter((w) => y.has(w)).length;
+  if (both >= 5 && both / Math.min(x.size, y.size) >= 0.5 && amounts(a.title).some((n) => amounts(b.title).includes(n)))
+    return true;
+  const [na, nb] = [numbers(a.title), numbers(b.title)];
+  if (na && nb && na !== nb) return false;
   return both >= 3 && both / (x.size + y.size - both) >= 0.6;
 }
 
@@ -366,6 +370,7 @@ export class News {
 export function newsPage(store: Store, now: Date): NewsPage {
   const f: NewsFile = store.news();
   const watch = store.watchlist();
+  const names = namesOf(store);
   const when = (iso?: string) => {
     if (!iso) return undefined;
     const c = cairo(new Date(iso));
@@ -380,12 +385,17 @@ export function newsPage(store: Store, now: Date): NewsPage {
             {
               ...x,
               about,
+              named: about.filter((t) => x.links.some((l) => mentions(l.title, names[t] ?? []))),
               day: cairo(new Date(x.at)).day,
               links: x.links.map((l) => ({ ...l, source: name(l.source) })),
             },
           ]
         : [];
     }),
+    notices: store
+      .notices()
+      .items.filter((x) => !x.read)
+      .map(({ t, text, at }) => ({ t, text, at })),
     today: cairo(now).day,
     ...(f.tried ? { tried: when(f.tried) } : {}),
     sources: SOURCES.map((s) => {
@@ -398,6 +408,6 @@ export function newsPage(store: Store, now: Date): NewsPage {
       };
     }),
     byHand: BY_HAND,
-    names: namesOf(store),
+    names,
   };
 }

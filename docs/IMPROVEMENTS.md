@@ -50,6 +50,9 @@
 | 5 | Medium | Daily lists of currency prices name many banks and filled the news of a bank | `news.test.ts` |
 | 5 | Medium | The news page offered three reading lengths although headlines have none | `local.spec.ts` |
 | 5 | Low | The date of a headline was shown twice in one line | `news.test.ts` |
+| 5 | Low | On the first page the reading buttons changed nothing with real data. The first page now always shows the 30 seconds | `briefing.test.ts` |
+| 5 | Medium | A headline about another company stood under an own company that is only named in the text. The page now says so | `briefing.test.ts` |
+| 5 | Low | The same treasury auction appeared twice from two websites | `news.test.ts` |
 | 3 | High | The date above the headline belonged to the companies while the index was already one day newer | `own-pages.test.ts` |
 | 3 | Medium | The button suggested loading prices although the requests left today were not enough | `own-pages.test.ts` |
 | 3 | Low | The planner asked for 100% and said at the same time that a part stays in cash | `own-pages.test.ts` |
