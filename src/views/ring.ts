@@ -7,7 +7,7 @@ const COLOURS = ['#cc8200', '#9085e9', '#199e70', '#3987e5', '#d55181'];
 
 /** Portfolio circle: total return in the centre, each stock's share around it */
 export function ring({ state }: Context) {
-  const { show, V, C, gain } = portfolio(state.watch, state.hold, (t) => state.get(t)?.p);
+  const { show, V, C, gain } = portfolio(state.watch, state.holdings(), (t) => state.get(t)?.p);
   const taken = new Set<string>();
   const parts = show.map((r) => {
     let colour = r.t === 'Other' ? '#8c847b' : COLOURS[((state.watch.indexOf(r.t) % 5) + 5) % 5]!;

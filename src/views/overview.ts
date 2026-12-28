@@ -7,9 +7,32 @@ import { latestNews } from './own-news';
 import { ring } from './ring';
 import { readChoice, sources } from './widgets';
 
+/** The demo keeps the simple table of the mockup */
+function enter({ state }: Context) {
+  const s = state.watch.filter((t) => state.get(t));
+  return html`<details id="hd">
+    <summary>Enter my holdings</summary>
+    <table>
+      <thead>
+        <tr>
+          <th class="name">Stock</th>
+          <th>Shares</th>
+          <th>Average cost, EGP</th>
+        </tr>
+      </thead>
+      ${s.map(
+        (t) =>
+          html`<tr>
+            <td class="name">${t}</td>
+            ${[0, 1].map((i) => html`<td><input type="number" min="0" step="any" data-h="${t}" data-i="${i}" aria-label="${t} ${i ? 'average cost' : 'shares'}" value="${state.hold[t]?.[i] ?? ''}" /></td>`)}
+          </tr>`,
+      )}
+    </table>
+  </details>`;
+}
+
 export function overview(c: Context) {
   const { data, state } = c;
-  const s = state.watch.filter((t) => state.get(t));
   return html`<div class="hero">
       <svg viewBox="0 0 1000 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
@@ -85,29 +108,11 @@ export function overview(c: Context) {
       <section class="panel">
         <h2>Portfolio</h2>
         <p class="small dim">
-          ${data.META.demo ? 'Sample holdings, valued at the latest price found.' : `My holdings. ${priceDays(c, (t) => state.hold[t]?.[0]! > 0)}`}
+          ${data.META.demo ? 'Sample holdings, valued at the latest price found.' : `My holdings. ${priceDays(c, (t) => state.holdings()[t]?.[0]! > 0)}`}
           Returns exclude dividends.
         </p>
         ${ring(c)}
-        <details id="hd">
-          <summary>Enter my holdings</summary>
-          <table>
-            <thead>
-              <tr>
-                <th class="name">Stock</th>
-                <th>Shares</th>
-                <th>Average cost, EGP</th>
-              </tr>
-            </thead>
-            ${s.map(
-              (t) =>
-                html`<tr>
-                  <td class="name">${t}</td>
-                  ${[0, 1].map((i) => html`<td><input type="number" min="0" step="any" data-h="${t}" data-i="${i}" aria-label="${t} ${i ? 'average cost' : 'shares'}" value="${state.hold[t]?.[i] ?? ''}" /></td>`)}
-                </tr>`,
-            )}
-          </table>
-        </details>
+        ${data.cpi ? html`<p style="margin:14px 0 0"><a href="#portfolio">Purchases, dividends and real gain</a></p>` : enter(c)}
       </section>
       <section class="panel">
         <h2>${data.META.indexTitle}</h2>

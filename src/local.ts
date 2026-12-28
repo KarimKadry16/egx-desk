@@ -126,7 +126,8 @@ async function run() {
     if (fresh.version !== VERSION) return bar('EGX Desk was updated. Please reload this page.');
     bar(fresh.status.auto.old);
     // Not while the owner is typing
-    if (seen(fresh) === shown || document.activeElement?.matches('input, select, textarea')) return;
+    const typed = [...document.querySelectorAll<HTMLInputElement>('form[data-new] input')].some((x) => x.value);
+    if (seen(fresh) === shown || typed || document.activeElement?.matches('input, select, textarea')) return;
     take(fresh);
   }, CHECK);
   const take = (fresh: Page) => {
@@ -163,6 +164,20 @@ async function run() {
       return '';
     }
   };
+  /** Price index: look for a newer month, or the owner's answer about one month */
+  const cpi = async (body: unknown) => {
+    try {
+      const done = await post('cpi', body);
+      const message: string = (await done.json()).messages?.[0] ?? '';
+      if (!done.ok || message === 'Not saved.') throw new Error();
+      take(await (await fetch('/api/page')).json());
+      unsaved(false);
+      return message;
+    } catch {
+      unsaved(true);
+      return '';
+    }
+  };
   document.addEventListener('change', (e) => {
     const { newsSource, newsNames } = (e.target as HTMLElement).dataset;
     if (newsSource) void news({ source: newsSource, on: (e.target as HTMLInputElement).checked });
@@ -180,7 +195,20 @@ async function run() {
     const b = (e.target as Element).closest<HTMLButtonElement>('button');
     if (!b) return;
     const d = b.dataset;
-    if ('newsLoad' in d) {
+    if ('cpiLoad' in d) {
+      b.disabled = true;
+      const message = await cpi({ load: true });
+      const again = document.querySelector<HTMLButtonElement>('[data-cpi-load]');
+      if (!again) return;
+      again.disabled = false;
+      document.getElementById('cpi-message')!.textContent = message;
+      again.focus({ preventScroll: true });
+    } else if (d.cpi) {
+      await cpi({ month: d.cpi, seal: d.seal, answer: d.answer });
+      document
+        .querySelector<HTMLElement>(`[data-cpi="${d.cpi}"][data-answer="${d.answer}"]`)
+        ?.focus({ preventScroll: true });
+    } else if ('newsLoad' in d) {
       b.disabled = true;
       b.textContent = 'Looking, this takes about half a minute…';
       const message = await news({ load: true });

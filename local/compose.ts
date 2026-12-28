@@ -4,6 +4,7 @@ import type { Company, Data, Point, Source } from '../src/data/types.ts';
 import { addDays, cairo, dueDay, fullLabel, label } from './calendar.ts';
 import { autoStatus } from './auto.ts';
 import type { Eodhd } from './eodhd.ts';
+import { cpiPage } from './cpi.ts';
 import { companyAnalysts } from './analysts.ts';
 import { companyFigures } from './figures.ts';
 import { newsPage } from './news.ts';
@@ -167,6 +168,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
         HOLD: {},
         NEWS: [],
         news: newsPage(store, now),
+        cpi: cpiPage(store, now),
       },
       INDEX: shown.map((r) => [short(r[0]), r[4]]),
       BRIEF: {

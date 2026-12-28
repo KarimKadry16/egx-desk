@@ -37,6 +37,8 @@ export function compare(browser: Partial<Settings>, file: Partial<Settings> | nu
   if (settled || !Object.keys(browser).length) return { step: 'none' as const, parts: [] };
   if (!file) return { step: 'take' as const, parts: [] };
   const parts = (Object.keys(PARTS) as Part[])
+    // Purchases entered since then replace the old holdings
+    .filter((k) => !(k === 'hold' && file.trades))
     .filter((k) => browser[k] !== undefined && plain(browser[k]) !== plain(file[k]))
     .map((k) => PARTS[k]);
   return { step: parts.length ? ('ask' as const) : ('none' as const), parts };

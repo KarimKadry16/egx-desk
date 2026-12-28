@@ -56,6 +56,17 @@ describe('privacy guard', { timeout: 30_000 }, () => {
     expect(findProblems('a', 'profit 7,654,321 or 7654321', all, '')).toHaveLength(1);
     expect(findProblems('a', 'version 7.77', all, '')).toEqual([]);
     expect(localEntries(null, null).holdings).toEqual([]);
+    const trades = {
+      XAAA: {
+        buy: [
+          { d: '2026-01-05', n: 70, p: 12.5 },
+          { n: 5, p: 0 },
+        ],
+        div: [],
+      },
+      XBBB: null,
+    };
+    expect(localEntries({ trades }, null).holdings).toEqual(['70,12.5']);
     const links = privateLinks(
       { XAAA: { ratings: [{ link: 'https://example.com/a' }] } },
       { XAAA: { budget: { source: ['Paper', 'https://example.com/b'] } }, XBBB: {} },

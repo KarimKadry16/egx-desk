@@ -70,7 +70,8 @@ export function watchlistTerms(text) {
 
 /** Holdings and figures from the files of local mode */
 export function localEntries(settings, figuresFile) {
-  const pairs = Object.values(settings?.hold ?? {}).filter((x) => x?.[0] > 0 && x?.[1] > 0);
+  const bought = Object.values(settings?.trades ?? {}).flatMap((x) => (x?.buy ?? []).map((b) => [b.n, b.p]));
+  const pairs = [...Object.values(settings?.hold ?? {}), ...bought].filter((x) => x?.[0] > 0 && x?.[1] > 0);
   const printed = Object.values(figuresFile ?? {}).flatMap((c) => c.figures.map((f) => f.printed));
   return { holdings: pairs.map((x) => x.slice(0, 2).join(',')), figures: figures(printed.join(' ; ')) };
 }

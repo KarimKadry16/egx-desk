@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { Eodhd } from './eodhd.ts';
 import { Auto } from './auto.ts';
+import { Cpi } from './cpi.ts';
 import { News } from './news.ts';
 import { localServer } from './server.ts';
 import { Store } from './store.ts';
@@ -31,7 +32,8 @@ await build({ root: at('.'), mode: 'own', logLevel: 'error' });
 const api = new Eodhd(store);
 const auto = new Auto(store, api);
 const news = new News(store);
-const server = localServer({ store, api, auto, news, pages: at('dist-local') });
+const cpi = new Cpi(store);
+const server = localServer({ store, api, auto, news, cpi, pages: at('dist-local') });
 server.on('error', (e: NodeJS.ErrnoException) => {
   if (e.code !== 'EADDRINUSE') throw e;
   console.log(`EGX Desk is already running: ${address}`);
@@ -45,4 +47,5 @@ server.listen(PORT, '127.0.0.1', () => {
   // Only the program that really runs the page also loads, never a second one
   auto.start();
   news.start();
+  cpi.start();
 });

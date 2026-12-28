@@ -240,6 +240,16 @@ export interface Meta {
   priceNote: string;
 }
 
+/** Consumer price index of Egypt, local mode only */
+export interface CpiPage {
+  today: string;
+  /** oldest first; `year`: change in a year, %; `seal`: what the owner sees when answering */
+  months: { m: string; v: number; year?: number; seal: string; answer?: 'correct' | 'wrong' }[];
+  /** day of the last success, as text, and what went wrong since */
+  ok?: string;
+  error?: string;
+}
+
 /** ticker: [number of shares, average cost] */
 export type Holdings = Record<string, number[]>;
 
@@ -258,6 +268,7 @@ export interface Data {
   NEWS: NewsItem[];
   /** real headlines, local mode only */
   news?: NewsPage;
+  cpi?: CpiPage;
   BRIEF: { a: Section; b: Section[]; c: Section[]; l: Source[] };
   META: Meta;
 }

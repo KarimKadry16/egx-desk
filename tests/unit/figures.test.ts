@@ -578,6 +578,7 @@ describe('settings in a file', () => {
       parts: ['holdings and purchase prices'],
     });
     expect(compare({ hold }, { hold: {} }, true).step).toBe('none');
+    expect(compare({ hold }, { hold: {}, trades: {} }, false).step).toBe('none');
   });
   it('keeps one copy a day from before the first change, 30 in all', () => {
     const w = world([]);
