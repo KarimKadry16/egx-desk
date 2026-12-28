@@ -1,6 +1,6 @@
 import type { PriceEvent, Row } from '../src/calc/prices.ts';
 import type { Settings } from '../src/state.ts';
-import type { Analyst, Data, SharesCount } from '../src/data/types.ts';
+import type { Analyst, Data, SharesCount, Source, Stock } from '../src/data/types.ts';
 
 /** private/local/prices/TICKER.json */
 export interface PriceFile {
@@ -71,6 +71,16 @@ export interface RatingCheck {
   items: (Analyst & { id: string; seal: string; day: string; problem: string; answer: Answer | '' })[];
 }
 
+/** private/local/profiles.json, one entry per ticker, confirmed by the owner */
+export interface ProfileFile {
+  /** as the exchange names it */
+  sector: string;
+  source: Source;
+  /** "2026-12-28" */
+  confirmed: string;
+  audit?: Stock['audit'];
+}
+
 export type FigureKey =
   | 'profit'
   | 'profitBefore'
@@ -78,6 +88,7 @@ export type FigureKey =
   | 'epsBefore'
   | 'equity'
   | 'shares'
+  | 'capital'
   | 'dps'
   | 'revenue'
   | 'cash'
@@ -115,6 +126,8 @@ export interface Figure {
   printed: string;
   /** 0.01 (piasters), 1, 1000, 1000000 or 1000000000, as the report says */
   unit: number;
+  /** only for `capital`: the value of one share, by which the capital is divided */
+  divide?: number;
   currency?: string;
   /** the day whose number of shares the figure is based on: end of the period, or the day of the dividend */
   day: string;

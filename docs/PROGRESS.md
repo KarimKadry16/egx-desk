@@ -73,7 +73,16 @@
 - Dividends of all companies are shown before the tax that shareholders pay. If a document is not clear, a note says so.
 - Opinions of analysts come from a search on public pages, described in `docs/ANALYST_SEARCH.md`. Only named houses with date and link count. The owner confirms each one under "Check figures"; then it appears in its own box "Opinions of analysts, not facts". No calculation uses them.
 - Without an opinion the page says "No analyst coverage found, searched on" with the date, or "Not searched yet".
-- Open: growth and income, find stocks and planner do not use the owner's companies yet.
+- "Growth and income", "Compare my stocks" (in the public demo "Find stocks") and the portfolio planner use the owner's own companies in local mode, not the whole exchange:
+  - Growth is the rate the owner approved, called that on every page. The yield uses the last dividend.
+  - Every company stays visible. Without reliable figures it has dashes and the reason, and cannot be planned.
+  - Little trading, reservations of auditors, lower budgets, mixed dividend sources and old figures are marked in the same way on all three pages.
+  - The planner says how many companies the rules leave and which rule removed each of the others. "Fill" skips companies marked "Uncertain"; the owner can tick them.
+  - Warnings, not rules: more than 25% of the amount in one company, and an amount above 5% of a typical day's trading (typical value over 20 trading days, as everywhere).
+  - Sectors and reservations with their sources are in `private/local/profiles.json`.
+- Company size uses the newest confirmed number of shares. If a report prints only the capital, the number is calculated from it, marked as calculated, and waits for the owner's check like every figure.
+- The index and the companies each show their own date. Prices from different days on one page are named.
+- Loading prices and checking for splits are offered only if the requests left today are enough.
 
 ## Decisions of the owner, 27 December 2026
 

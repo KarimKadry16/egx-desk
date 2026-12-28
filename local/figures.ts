@@ -13,6 +13,10 @@ const NAMES: Record<FigureKey, [name: string, meaning: string]> = {
   epsBefore: ['Earnings per share, one year earlier', 'The same figure for the same period one year earlier.'],
   equity: ['Equity', 'What belongs to the owners: everything the company has minus everything it owes.'],
   shares: ['Number of shares', 'How many shares the company has issued.'],
+  capital: [
+    'Number of shares, calculated',
+    'The report prints no number of shares. The issued capital divided by the value of one share gives it.',
+  ],
   dps: ['Dividend per share', 'Cash paid to the owner of one share.'],
   revenue: ['Revenue', 'What the company sold in the period, before any costs.'],
   cash: ['Cash from operations', 'Cash that the daily business brought in.'],
@@ -69,8 +73,11 @@ function twelveMonths(plus: Figure[], minus: Figure[]) {
 export const figureId = (f: Figure) => (f.newer ? 'new-' : '') + (f.part ? f.part + '-' : '') + f.key;
 /** An answer counts only for exactly what the owner saw */
 export const seal = (c: CompanyFigures, f: Figure) =>
-  [f.printed, f.unit, f.currency ?? '', f.day, f.page, c.reports[f.report]?.url].join('|');
-const amount = (f: Figure) => f.printed.split(' + ').reduce((sum, x) => sum + +x.replace(/,/g, ''), 0) * f.unit;
+  [f.printed, f.unit, f.currency ?? '', f.day, f.page, c.reports[f.report]?.url, ...(f.divide ? [f.divide] : [])].join(
+    '|',
+  );
+const amount = (f: Figure) =>
+  (f.printed.split(' + ').reduce((sum, x) => sum + +x.replace(/,/g, ''), 0) * f.unit) / (f.divide ?? 1);
 
 /** Why a figure must not be used, whatever the owner answered */
 export function unusable(c: CompanyFigures, f: Figure): string {
@@ -86,6 +93,8 @@ export function unusable(c: CompanyFigures, f: Figure): string {
     !(f.key in NAMES)
   )
     return 'The figure cannot be read.';
+  if (f.key === 'capital' && !f.divide) return 'The value of one share is missing.';
+  if (f.divide != null && !(f.key === 'capital' && f.divide > 0)) return 'The figure cannot be read.';
   if (f.key !== 'shares' && !f.currency) return 'The currency is missing.';
   return '';
 }
@@ -99,7 +108,10 @@ const digits = (f: Figure) =>
   Math.max(2, Math.min(3, (f.printed.split('.')[1]?.length ?? 0) + (f.unit === 0.01 ? 2 : 0)));
 const PER_SHARE: FigureKey[] = ['eps', 'epsBefore', 'dps'];
 const show = (f: Figure) => (PER_SHARE.includes(f.key) ? `${f.currency} ${amount(f).toFixed(digits(f))}` : total(f));
-const total = (f: Figure) => `${f.currency ? f.currency + ' ' : ''}${big(amount(f))}`;
+const total = (f: Figure) =>
+  f.divide
+    ? `${amount(f).toLocaleString('en-GB', { maximumFractionDigits: 0 })} shares, calculated: the capital divided by ${f.currency} ${f.divide} a share`
+    : `${f.currency ? f.currency + ' ' : ''}${big(amount(f))}`;
 const off = (a: number, b: number) => Math.abs(a / b - 1);
 const pct = (x: number) => (x * 100).toFixed(1) + '%';
 
@@ -148,14 +160,15 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
   const factor = (f: Figure) => splitFactor(f.day, events);
 
   // A real split is taken into account; any other change above 5% stops the valuation
-  const base = good('shares');
-  const later = good('shares', true);
+  const base = good('shares') ?? good('capital');
+  const later = good('shares', true) ?? good('capital', true);
   const all = [...counts, ...(later ? [{ date: later.day, shares: amount(later) }] : [])].sort((a, b) =>
     a.date.localeCompare(b.date),
   );
   const changed = sharesChanged(all, base && { date: base.day, shares: amount(base) }, events);
 
   const shares = base && amount(base) * factor(base);
+  const newest = later && (!base || later.day >= base.day) ? later : base;
   const epsFigure = good('eps');
   const profit = num('profit');
   // All companies on the same basis: equity before the profit of the year is paid out
@@ -248,9 +261,9 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
         return {
           name: NAMES[f.key]?.[0] ?? f.key,
           value: reason ? null : show(f),
-          ...(!reason && k !== 1 && (perShare || f.key === 'shares')
+          ...(!reason && k !== 1 && (perShare || f.key === 'shares' || f.key === 'capital')
             ? {
-                adjusted: `${f.currency ? f.currency + ' ' : ''}${perShare ? (amount(f) / k).toFixed(digits(f)) : big(amount(f) * k)}`,
+                adjusted: `${f.currency && !f.divide ? f.currency + ' ' : ''}${perShare ? (amount(f) / k).toFixed(digits(f)) : big(amount(f) * k)}`,
               }
             : {}),
           ...(f.key === 'eps' && !newer && calculated && !reason
@@ -401,6 +414,14 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
       grow: change(plain ?? profit),
       ...(Object.keys(printed).length ? { printed } : {}),
       ...(recent ? { last12: recent } : {}),
+      ...(newest
+        ? {
+            count: {
+              ...{ shares: amount(newest) * factor(newest), day: newest.day },
+              ...(newest.divide ? { calculated: true } : {}),
+            },
+          }
+        : {}),
       ...(file!.bank ? { bank: 1 } : { ocf, fcf, de: debt != null && equity! > 0 ? debt / equity! : undefined }),
       ...valuation(),
     });

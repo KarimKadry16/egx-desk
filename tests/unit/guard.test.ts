@@ -59,8 +59,13 @@ describe('privacy guard', { timeout: 30_000 }, () => {
     const links = privateLinks(
       { XAAA: { ratings: [{ link: 'https://example.com/a' }] } },
       { XAAA: { budget: { source: ['Paper', 'https://example.com/b'] } }, XBBB: {} },
+      {
+        XAAA: { source: ['Exchange', 'https://example.com/d'], audit: { source: ['Report', 'https://example.com/e'] } },
+      },
     );
     expect(findProblems('a', 'see https://example.com/b', { ...terms, links }, '')).toHaveLength(1);
+    for (const x of ['d', 'e'])
+      expect(findProblems('a', 'see https://example.com/' + x, { ...terms, links }, '')).toHaveLength(1);
     expect(findProblems('a', 'see https://example.com/c', { ...terms, links }, '')).toEqual([]);
     expect(privateLinks(null, null)).toEqual([]);
   });

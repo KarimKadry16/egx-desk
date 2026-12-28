@@ -31,6 +31,11 @@ export function summary(c: Context) {
           >${uncertain ? html`<br /><span class="small" style="color:var(--mid)">uncertain${last ? html`<br />last 12 months: ${f(last.v)}${recentBasis(s) ? html`,<br />before the employees’ part` : ''}` : ''}</span>` : ''}${s.bank ? html`<br /><span class="small dim">growth rate not used</span>` : ''}${second ? html`<br /><span class="small dim">with ${s.approved!.other!.name}: ${f(second.v)}</span>` : ''}`
       : '';
   };
+  /** Local mode: the day of a price that is not from the day in the heading */
+  const otherDay = (t: string) => {
+    const day = data.DAILY[t]?.r.at(-1)?.[0];
+    return !data.META.demo && day && day !== data.META.day ? longDay(day) : '';
+  };
   const nm = (x: { t: string }) => html`<td class="name"><a href="#s-${x.t}">${x.t}</a></td>`;
   return html`<div class="top">
       <h1>Summary table</h1>
@@ -190,7 +195,9 @@ export function summary(c: Context) {
               return q
                 ? html`<tr>
                     ${nm(x)}
-                    <td>${f(q.C)}</td>
+                    <td>
+                      ${f(q.C)}${otherDay(x.t) ? html`<br /><span class="small" style="color:var(--mid)">of ${otherDay(x.t)}</span>` : ''}
+                    </td>
                     <td style="color:${q.day < 0 ? 'var(--low)' : 'var(--good)'}">${pc(q.day)}</td>
                     ${[q.S[1], q.S[0], q.R[0], q.R[1]].map((z) => html`<td>${z ? f(z.v) + (z.y ? '*' : '') : '–'}</td>`)}
                     <td>${f(q.p.P)}</td>

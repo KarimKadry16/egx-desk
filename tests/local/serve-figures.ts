@@ -79,6 +79,12 @@ w.setGrowth({
     budget: { text: 'An invented lower budget.', source: ['Invented Paper', 'https://example.com/budget'] },
   },
 });
+w.setProfiles({
+  XBBB: {
+    ...{ sector: 'Mills', source: ['Exchange page', 'https://example.com/sector'], confirmed: '2026-12-27' },
+    audit: { text: 'An invented reservation.', source: ['Invented report, page 3', 'https://example.com/audit'] },
+  },
+});
 const picture = w.store.picture('XAAA', 'eps.png');
 mkdirSync(dirname(picture), { recursive: true });
 // The smallest possible picture

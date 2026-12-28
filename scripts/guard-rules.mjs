@@ -75,11 +75,12 @@ export function localEntries(settings, figuresFile) {
   return { holdings: pairs.map((x) => x.slice(0, 2).join(',')), figures: figures(printed.join(' ; ')) };
 }
 
-/** Links to published opinions and budgets: they would show which companies the owner follows */
-export const privateLinks = (analysts, growth) =>
+/** Links to published opinions, budgets, sectors and reservations of auditors: they would show which companies the owner follows */
+export const privateLinks = (analysts, growth, profiles) =>
   [
     ...Object.values(analysts ?? {}).flatMap((x) => x.ratings.map((r) => r.link)),
     ...Object.values(growth ?? {}).flatMap((x) => (x.budget ? [x.budget.source[1]] : [])),
+    ...Object.values(profiles ?? {}).flatMap((x) => [x.source[1], ...(x.audit ? [x.audit.source[1]] : [])]),
   ].filter(Boolean);
 
 /** Rare closing prices from the local files: three in one file mean that real prices were copied */

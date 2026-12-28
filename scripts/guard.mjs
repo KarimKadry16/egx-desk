@@ -53,7 +53,7 @@ if (terms) {
   const own = localEntries(optional('settings.json'), optional('figures.json'));
   terms.holdings.push(...own.holdings);
   for (const x of own.figures) terms.figures.add(x);
-  terms.links = privateLinks(optional('analysts.json'), optional('growth.json'));
+  terms.links = privateLinks(optional('analysts.json'), optional('growth.json'), optional('profiles.json'));
   if (existsSync(new URL('symbols.json', local))) {
     const names = json('symbols.json');
     for (const t of terms.watchlist ?? []) if (names[t]) terms.names.add(names[t]);

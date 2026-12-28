@@ -1,9 +1,11 @@
 import { CASES, type CaseName, type planResult } from '../calc/planner';
 import type { PlanSettings } from '../settings';
 import { f, pc } from '../ui/format';
-import { html } from '../ui/html';
+import { html, type Html } from '../ui/html';
 
-export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings) {
+/** `warnings`: local mode, where growth is a rate the owner has approved */
+export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings, warnings?: Html[]) {
+  const own = !!warnings;
   const { rows, tot, cash, R, dep, goal, nG, nI } = result;
   const mx = Math.max(goal, dep, R.strong.end, pl.amt) * 1.02 || 1;
   const bar = (l: string, sub: string, v: number, c: string) =>
@@ -25,7 +27,9 @@ export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings
     pl.goal <= R.mid.pc
       ? 'within the middle case'
       : pl.goal <= R.strong.pc
-        ? 'above the middle case, and needs forecasts to come close to true'
+        ? own
+          ? 'above the middle case, and needs the full growth you approved'
+          : 'above the middle case, and needs forecasts to come close to true'
         : 'above even the strong case. It would need prices to rise much faster than profits, or a lot of luck';
   const miss = [
     [pl.gp > 0 && !nG, 'growth'],
@@ -87,10 +91,18 @@ export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings
         </div>
         <p class="small" style="margin:14px 0 0">
           Total ${f(tot, 1)}%.
-          ${Math.abs(tot - 100) > 0.35 ? html`<b style="color:var(--low)">The shares should add up to 100%.</b> ` : ''}${miss.length ? html`<b style="color:var(--low)">No ${miss.join(' or ')} company chosen, so that money stays in cash.</b> ` : ''}${cash < -1 ? `This costs EGP ${f(-cash, 0)} more than you have.` : `Only whole shares are bought; EGP ${f(Math.max(cash, 0), 0)} stays in cash.`}${pl.gp && rows.some((x) => x.w > 25) ? ' At least one company holds more than a quarter of the money, so its result decides much of the outcome.' : ''}
+          ${Math.abs(tot - 100) > 0.35 && !(own && miss.length && tot < 100) ? html`<b style="color:var(--low)">The shares should add up to 100%.</b> ` : ''}${miss.length ? html`<b style="color:var(--low)">No ${miss.join(' or ')} company chosen, so that money stays in cash.</b> ` : ''}${cash < -1 ? `This costs EGP ${f(-cash, 0)} more than you have.` : `Only whole shares are bought; EGP ${f(Math.max(cash, 0), 0)} stays in cash.`}${!own && pl.gp && rows.some((x) => x.w > 25) ? ' At least one company holds more than a quarter of the money, so its result decides much of the outcome.' : ''}
           <button class="lk" id="plequal">Split equally again</button>
         </p>
       </div>
+      ${
+        warnings?.length
+          ? html`<div class="note" data-plan-warnings>
+              <p style="margin:0 0 6px"><b style="color:var(--low)">Warnings for this split</b></p>
+              ${warnings.map((w) => html`<p style="margin:0 0 6px">${w}</p>`)}
+            </div>`
+          : ''
+      }
     </section>
     ${
       tot > 100.35
@@ -133,13 +145,13 @@ export function planView(result: ReturnType<typeof planResult>, pl: PlanSettings
               <h2>How the three cases are calculated</h2>
               <p>
                 <b>Weak:</b> profits do not grow, prices fall by ${pl.fall}% and half the dividend is paid.
-                <b>Middle:</b> half of the forecast profit growth arrives and the full dividend is paid.
-                <b>Strong:</b> the full forecast arrives, counted up to 40%.
+                ${own ? html`<b>Middle:</b> half of the growth rate you approved arrives and the full dividend is paid. <b>Strong:</b> the full rate arrives, counted up to 40%.` : html`<b>Middle:</b> half of the forecast profit growth arrives and the full dividend is paid. <b>Strong:</b> the full forecast arrives, counted up to 40%.`}
               </p>
               <p>
                 In the middle and strong cases the price moves in step with profit, so the P/E stays the same. Real
                 prices do not follow profits this closely in a single year. The cases are examples, not limits: losses
-                can be larger than in the weak case.
+                can be larger than in the weak
+                case.${own ? ' A lower budget of a company is not contained in any case.' : ''}
               </p>
               <p>
                 Not included: trading fees, tax and changes in the value of the pound. The deposit rate is only a
