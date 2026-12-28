@@ -1,6 +1,6 @@
 import type { PriceEvent, Row } from '../src/calc/prices.ts';
 import type { Settings } from '../src/state.ts';
-import type { Analyst, Data, SharesCount, Source, Stock } from '../src/data/types.ts';
+import type { Analyst, Data, NewsHeadline, SharesCount, Source, Stock } from '../src/data/types.ts';
 
 /** private/local/prices/TICKER.json */
 export interface PriceFile {
@@ -81,6 +81,17 @@ export interface NoticeFile extends NoticeSettings {
   /** last look at each company */
   seen: Record<string, { day: string; signal?: string }>;
 }
+/** private/local/news.json */
+export interface NewsFile {
+  /** newest first; `links[].source` is the id of the source */
+  items: Omit<NewsHeadline, 'day'>[];
+  /** sources the owner has switched off */
+  off: string[];
+  tried?: string;
+  sources: Record<string, { tried: string; ok?: string; error?: string; left: number }>;
+}
+/** private/local/names.json: how the news call each company */
+export type NewsNames = Record<string, string[]>;
 export interface Status {
   auto: AutoStatus;
   key: boolean;

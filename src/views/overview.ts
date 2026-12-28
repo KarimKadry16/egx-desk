@@ -3,6 +3,7 @@ import { html } from '../ui/html';
 import { showsTradingView } from '../ui/tradingview';
 import { priceDays } from './company-notes';
 import { chartPlace } from './own';
+import { latestNews } from './own-news';
 import { ring } from './ring';
 import { readChoice, sources } from './widgets';
 
@@ -118,7 +119,10 @@ export function overview(c: Context) {
     ${showsTradingView(data) ? chartPlace('EGX30') : ''}
     <section class="sec">
       <h2>Latest news</h2>
-      ${data.NEWS.length ? '' : html`<p class="dim">${data.META.newsNote}</p>`}${data.NEWS.slice(0, 3).map(
+      ${data.news ? latestNews(data.news) : ''}${data.NEWS.length || data.news ? '' : html`<p class="dim">${data.META.newsNote}</p>`}${data.NEWS.slice(
+        0,
+        3,
+      ).map(
         (n) =>
           html`<div class="art">
             <span class="kick small">${n.t.join(', ')}</span> <span class="small dim">${n.d}</span>

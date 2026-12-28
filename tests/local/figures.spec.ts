@@ -56,17 +56,17 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   expect((await settings(other)).hold.XAAA).toEqual([25, 41]);
 
   // Notices: new ones on top, then under "Earlier notices"; the choice of the owner is kept
-  const news = page.locator('#new');
+  const fresh = page.locator('#new');
   await page.goto('/#overview');
-  await expect(news.locator('h2')).toHaveText('New: 1');
-  await expect(news).toContainText('XBBB: The closing price went up 6.1% on 24 Dec 2026.');
-  await news.getByRole('button', { name: 'Mark all as read' }).click();
-  await expect(news).toContainText('Nothing new.');
-  await expect(news).toContainText('Earlier notices: 1');
-  await news.getByText('Choose what I am told').click();
-  await news.getByLabel('Mac notification after automatic loading').uncheck();
-  await news.getByLabel(/Price move in a day/).fill('7.5');
-  await news.getByLabel(/Price move in a day/).press('Tab');
+  await expect(fresh.locator('h2')).toHaveText('New: 1');
+  await expect(fresh).toContainText('XBBB: The closing price went up 6.1% on 24 Dec 2026.');
+  await fresh.getByRole('button', { name: 'Mark all as read' }).click();
+  await expect(fresh).toContainText('Nothing new.');
+  await expect(fresh).toContainText('Earlier notices: 1');
+  await fresh.getByText('Choose what I am told').click();
+  await fresh.getByLabel('Mac notification after automatic loading').uncheck();
+  await fresh.getByLabel(/Price move in a day/).fill('7.5');
+  await fresh.getByLabel(/Price move in a day/).press('Tab');
   const told = () => page.evaluate(async () => (await (await fetch('/api/page')).json()).notices.settings);
   await expect.poll(told).toEqual({ limit: 7.5, move: true, signal: true, report: true, mac: false });
 
@@ -236,9 +236,24 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(page.locator('main')).toContainText(`printed: ${(price / 2.5).toFixed(1)}`);
   await expect(page.locator('main')).toContainText('XAAA: P/E of the last 12 months, calculated');
 
+  // Real headlines: only source, date and link; a source that failed is named
+  await page.goto('/#news');
+  const news = page.locator('[data-news]');
+  await expect(news).toHaveCount(2);
+  await page.getByRole('button', { name: 'XBBB', exact: true }).click();
+  await expect(news).toHaveCount(1);
+  await expect(news.getByRole('link', { name: 'Al Borsa' })).toHaveAttribute('href', 'https://alborsaanews.com/a');
+  await expect(page.locator('[data-source="hapi"]')).toContainText('Did not work: Invented.');
+  await page.locator('[data-news-source="hapi"]').uncheck();
+  await expect(page.locator('[data-source="hapi"]')).toContainText('Switched off.');
+  await page.locator('[data-news-names="XBBB"]').fill('Blue Quay, الأزرق');
+  await page.locator('[data-news-names="XBBB"]').press('Tab');
+  const names = () => page.evaluate(async () => (await (await fetch('/api/page')).json()).data.news.names.XBBB);
+  await expect.poll(names).toEqual(['Blue Quay', 'الأزرق']);
+
   for (const width of [360, 768, 1300]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const tab of ['figures', 'watchlist', 'summary', 'groups', 'ideas', 'planner', 'overview']) {
+    for (const tab of ['news', 'figures', 'watchlist', 'summary', 'groups', 'ideas', 'planner', 'overview']) {
       await page.goto('/#' + tab);
       await expect(page.locator('main h1')).toBeVisible();
       if (tab === 'watchlist') await page.getByRole('button', { name: 'Full article', exact: true }).click();

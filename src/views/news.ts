@@ -1,8 +1,11 @@
 import type { Context } from '../state';
 import { html } from '../ui/html';
+import { ownNews } from './own-news';
 import { readChoice, sources } from './widgets';
 
-export function news({ data, state }: Context) {
+export function news(c: Context) {
+  const { data, state } = c;
+  if (data.news) return ownNews(c);
   const ts = ['All', 'Market', ...state.watch],
     l = data.NEWS.filter((n) => state.news === 'All' || n.t.includes(state.news));
   return html`<div class="top">

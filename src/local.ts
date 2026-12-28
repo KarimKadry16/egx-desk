@@ -149,6 +149,25 @@ async function run() {
       unsaved(true);
     }
   };
+  /** News: look now, switch a source, names of a company. The page stays where it is. */
+  const news = async (body: unknown) => {
+    try {
+      const done = await post('news', body);
+      const message = (await done.json()).messages?.[0];
+      if (!done.ok || message === 'Not saved.') throw new Error();
+      take(await (await fetch('/api/page')).json());
+      unsaved(false);
+      return message as string;
+    } catch {
+      unsaved(true);
+      return '';
+    }
+  };
+  document.addEventListener('change', (e) => {
+    const { newsSource, newsNames } = (e.target as HTMLElement).dataset;
+    if (newsSource) void news({ source: newsSource, on: (e.target as HTMLInputElement).checked });
+    if (newsNames) void news({ t: newsNames, names: (e.target as HTMLInputElement).value });
+  });
   document.addEventListener('change', (e) => {
     const x = e.target as HTMLInputElement;
     const k = x.dataset?.notice;
@@ -161,7 +180,17 @@ async function run() {
     const b = (e.target as Element).closest<HTMLButtonElement>('button');
     if (!b) return;
     const d = b.dataset;
-    if (d.notices) void notices({ [d.notices]: true });
+    if ('newsLoad' in d) {
+      b.disabled = true;
+      b.textContent = 'Looking, this takes about half a minute…';
+      const message = await news({ load: true });
+      const again = document.querySelector<HTMLButtonElement>('[data-news-load]');
+      if (!again) return;
+      again.disabled = false;
+      again.textContent = 'Look for news now';
+      if (message) again.insertAdjacentHTML('afterend', html`<span class="small" role="status">${message}</span>`.text);
+      again.focus({ preventScroll: true });
+    } else if (d.notices) void notices({ [d.notices]: true });
     else if (d.step) {
       document.querySelectorAll<HTMLButtonElement>('button[data-step]').forEach((x) => (x.disabled = true));
       b.textContent = 'Working…';

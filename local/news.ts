@@ -1,0 +1,403 @@
+// Headlines from free news feeds: only source, date, headline and link, and only on this computer.
+// The feeds are the same for everybody. Companies are found here, so no website learns the watchlist.
+import { createHash } from 'node:crypto';
+import type { NewsHeadline, NewsPage } from '../src/data/types.ts';
+import { addDays, cairo, fullLabel } from './calendar.ts';
+import type { Store } from './store.ts';
+import type { NewsFile, NewsNames } from './types.ts';
+
+export interface NewsSource {
+  id: string;
+  name: string;
+  home: string;
+  /** links must lead to this website */
+  host: string;
+  lang: 'ar' | 'en';
+  feeds: string[];
+}
+/** Free feeds whose rules allow automatic reading, checked on 28 December 2026. See docs/NEWS.md */
+export const SOURCES: NewsSource[] = [
+  {
+    ...{ id: 'alborsa', name: 'Al Borsa', home: 'https://alborsaanews.com/', host: 'alborsaanews.com', lang: 'ar' },
+    feeds: ['https://alborsaanews.com/category/البورصة-والشركات/feed', 'https://alborsaanews.com/category/البنوك/feed'],
+  },
+  {
+    ...{ id: 'amwal', name: 'Amwal Al Ghad', home: 'https://amwalalghad.com/', host: 'amwalalghad.com' },
+    lang: 'ar',
+    feeds: [
+      'https://amwalalghad.com/category/egyptian-stock-exchange/feed/',
+      'https://amwalalghad.com/category/بنوك-ومؤسسات-مالية/feed/',
+      'https://amwalalghad.com/category/طاقة/feed/',
+      'https://amwalalghad.com/category/health-and-medicine/feed/',
+    ],
+  },
+  {
+    ...{ id: 'hapi', name: 'Hapi Journal', home: 'https://hapijournal.com/', host: 'hapijournal.com', lang: 'ar' },
+    feeds: ['https://hapijournal.com/category/سوق-مال/feed/', 'https://hapijournal.com/category/بنوك/feed/'],
+  },
+  {
+    ...{ id: 'enterprise', name: 'Enterprise', home: 'https://enterpriseam.com/egypt/', host: 'enterpriseam.com' },
+    ...{ lang: 'en', feeds: ['https://enterpriseam.com/egypt/feed/'] },
+  },
+];
+/** Pages without a usable feed, or whose rules do not allow it: for the reader only. Without an address only the name is shown. */
+export const BY_HAND: [string, string][] = [
+  ['Egyptian Exchange', 'https://www.egx.com.eg/en/NewsList.aspx'],
+  ['Central Bank of Egypt', 'https://www.cbe.org.eg/en/'],
+  ['Financial Regulatory Authority', ''],
+  ['Mubasher', 'https://english.mubasher.info/countries/eg'],
+  ['Arab Finance', ''],
+];
+
+const AGAIN_HOURS = 4;
+const KEEP_DAYS = 60;
+const KEEP = 1500;
+const MAX_BYTES = 5e6;
+const PAUSE = 1500;
+const HOUR = 36e5;
+
+// ---- Reading a feed ----
+
+const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const char = (n: number) => (n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : '');
+const decode = (x: string) =>
+  x.replace(/&(?:#x([\da-f]{1,6})|#(\d{1,7})|([a-z]+));/gi, (all, hex, dec, name) =>
+    hex ? char(parseInt(hex, 16)) : dec ? char(+dec) : (NAMED[name.toLowerCase()] ?? all),
+  );
+/** Text of one field without markup */
+const field = (item: string, name: string) => {
+  const raw = item.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`))?.[1] ?? '';
+  const inner = raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
+  return decode(decode(inner).replace(/<[^>]*>/g, ' '))
+    .replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
+export interface FeedItem {
+  title: string;
+  url: string;
+  /** exact time, ISO */
+  at: string;
+  /** beginning of the text, only to find companies; it is not stored */
+  start: string;
+}
+const onHost = (url: string, host: string) => {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && !u.username && !u.port && [host, 'www.' + host].includes(u.hostname);
+  } catch {
+    return false;
+  }
+};
+/** Items with headline, date and a link to the same website. Anything else is left out. */
+export function readFeed(xml: string, host: string, now: Date): FeedItem[] {
+  return [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/g)].flatMap(([, item]) => {
+    const title = field(item!, 'title').slice(0, 300);
+    const url = field(item!, 'link');
+    const time = Date.parse(field(item!, 'pubDate'));
+    if (!title || !onHost(url, host) || !(time > 0) || time > +now + 24 * HOUR) return [];
+    const start = (field(item!, 'description') || field(item!, 'content:encoded')).slice(0, 400);
+    return [{ title, url, at: new Date(time).toISOString(), start }];
+  });
+}
+/** What robots.txt says for programs without a rule of their own: the longest matching line counts */
+export function allowed(robots: string, path: string) {
+  let mine = false;
+  let naming = false;
+  let best = { length: -1, ok: true };
+  for (const line of robots.split(/\r?\n/)) {
+    const [, key, value] = line.replace(/#.*/, '').match(/^\s*([\w-]+)\s*:\s*(.*?)\s*$/) ?? [];
+    if (!key) continue;
+    const k = key.toLowerCase();
+    if (k === 'user-agent') {
+      mine = (naming && mine) || value === '*';
+      naming = true;
+      continue;
+    }
+    naming = false;
+    if (!mine || !value || (k !== 'allow' && k !== 'disallow')) continue;
+    const pattern = value.replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+    const ok = k === 'allow';
+    if (new RegExp('^' + pattern).test(path) && (value.length > best.length || (value.length === best.length && ok)))
+      best = { length: value.length, ok };
+  }
+  return best.ok;
+}
+
+// ---- Which headlines belong to the owner ----
+
+/** Different spellings of the same Arabic letters become one */
+export const plain = (x: string) =>
+  x
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\u064b-\u065f\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[ىئ]/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ة/g, 'ه')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+const escaped = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The name as whole words. Arabic writes "and", "for", "with" and "the" together with the next word. */
+export function mentions(text: string, names: string[]) {
+  const t = plain(text);
+  return names.some((name) => {
+    const n = plain(name).trim();
+    if (n.length < 3) return false;
+    const words = /^ال/.test(n)
+      ? `(?:[وفبك]{0,2}${escaped(n)}|و?ل${escaped(n.slice(1))})`
+      : `[وفبلك]{0,2}${escaped(n)}`;
+    return new RegExp(`(?<![\\p{L}\\p{N}])${words}(?![\\p{L}\\p{N}])`, 'u').test(t);
+  });
+}
+const words = (list: string) => new RegExp(list, 'u');
+/** Unnamed sources and rumours. Better one headline too few. */
+const RUMOUR = words(
+  'reportedly|rumou?rs?\\b|speculat|unnamed|anonymous|(?:is|are) said to|\\bsources (?:say|said|told|close)|source (?:said|told|close)|people familiar|(?<!\\p{L})مصادر(?!\\p{L}| (?:الطاقه|طاقه|التمويل|تمويل|الدخل|دخل|المياه|الايرادات|متجدده|متنوعه|مختلفه))|مصدر (?:مطلع|مسوول|مقرب)|شايعات|شايعه|يتردد|تكهن|انباء عن',
+);
+export const isRumour = (text: string) => RUMOUR.test(plain(text));
+const MARKET = words(
+  '\\begx ?\\d*\\b|egyptian exchange|central bank of egypt|\\bcbe\\b|egypt[^.]{0,40}(?:inflation|interest rate|bourse|stock|pound|t-bill|treasury|reserves)|(?:inflation|interest rates?|stocks|pound)[^.]{0,30}egypt|البورصه المصريه|بالبورصه|المركزي المصري|البنك المركزي|الرقابه الماليه|التضخم|سعر الفايده|اسعار الفايده|اذون الخزانه|الموشر الرييسي|راس المال السوقي',
+);
+const ABROAD = words(
+  'اوروب|امريك|الفيدرالي|تركي|اليابان|الصين|الكويت|السعودي|الامارات|دبي|ابوظبي|قطر|بريطان|انجلترا|كوبا|روسي|الهند|البحرين|عمان',
+);
+/** Daily lists of currency and gold prices name many banks, but are no news about them */
+const PRICE_LIST = words(
+  '^\\W*(?:سعر|اسعار) (?:صرف )?(?:الدولار|اليورو|العملات|الذهب|الريال|الاسترليني|الجنيه)|egyptian pound at \\d|gold prices? in egypt',
+);
+export const isPriceList = (title: string) => PRICE_LIST.test(plain(title));
+export const isMarket = (title: string) => {
+  const t = plain(title);
+  return MARKET.test(t) && (!ABROAD.test(t) || /مصر/.test(t));
+};
+
+// ---- The same event once ----
+
+const FILL = new Set('the and for with from its into على الى عن مع في من خلال بعد قبل'.split(' '));
+const tokens = (title: string) =>
+  new Set(
+    plain(title)
+      .split(/[^\p{L}\p{N}]+/u)
+      .map((x) => x.replace(/^(?:وال|بال|لل|ال)(?=.{3})/, ''))
+      .filter((x) => x.length > 2 && !FILL.has(x)),
+  );
+const numbers = (title: string) => (title.match(/\d+(?:[.,]\d+)?/g) ?? []).sort().join(' ');
+/** Nearly the same words, the same figures and less than a day apart */
+export function sameEvent(a: Pick<NewsHeadline, 'title' | 'at'>, b: Pick<NewsHeadline, 'title' | 'at'>) {
+  if (Math.abs(Date.parse(a.at) - Date.parse(b.at)) > 20 * HOUR) return false;
+  const [na, nb] = [numbers(a.title), numbers(b.title)];
+  if (na && nb && na !== nb) return false;
+  const [x, y] = [tokens(a.title), tokens(b.title)];
+  const both = [...x].filter((w) => y.has(w)).length;
+  return both >= 3 && both / (x.size + y.size - both) >= 0.6;
+}
+
+// ---- Loading ----
+
+/** English names from the provider's list, without additions such as "Company" or "SAE" */
+const listed = (name = '') =>
+  name
+    .replace(/\(.*?\)/g, ' ')
+    .replace(/[-,. ]+(?:egypt|sae|s\.a\.e|plc|co|company)\.?$/i, '')
+    .trim();
+/** Names to look for: the owner's own list, otherwise the name of the provider */
+export const namesOf = (store: Store): NewsNames => {
+  const own = store.newsNames();
+  const symbols = store.symbols();
+  return Object.fromEntries(
+    store.watchlist().map((t) => [t, own[t]?.length ? own[t] : [listed(symbols[t])].filter((x) => x.length > 2)]),
+  );
+};
+
+type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+/** Known reasons are shown to the owner in plain words */
+class Refused extends Error {}
+const REFUSED = 'The website does not allow automatic reading at the moment.';
+
+export class News {
+  busy = false;
+  private store: Store;
+  private now: () => Date;
+  private fetch: Fetch;
+  private pause: number;
+  constructor(store: Store, now = () => new Date(), fetch: Fetch = globalThis.fetch, pause = PAUSE) {
+    this.store = store;
+    this.now = now;
+    this.fetch = fetch;
+    this.pause = pause;
+  }
+
+  private async get(url: string, host: string, missing?: string) {
+    if (this.pause) await new Promise((r) => setTimeout(r, this.pause));
+    const r = await this.fetch(url, {
+      headers: { 'user-agent': 'EGX-Desk (personal feed reader)', accept: 'application/rss+xml, text/xml, text/plain' },
+      signal: AbortSignal.timeout(20000),
+    });
+    if (r.url && !onHost(r.url, host)) throw new Refused('The address now leads to another website.');
+    if (missing !== undefined && (r.status === 404 || r.status === 410)) return missing;
+    if ([401, 403, 429, 451].includes(r.status)) throw new Refused(REFUSED);
+    if (!r.ok) throw new Refused(`The website answered with an error (${r.status}).`);
+    const text = await r.text();
+    if (text.length > MAX_BYTES) throw new Refused('The answer was too large.');
+    return text;
+  }
+
+  /** One source after another, slowly. A source that fails never stops the others, and a block is respected. */
+  async load() {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      const names = Object.entries(namesOf(this.store));
+      for (const s of SOURCES) {
+        if (this.store.news().off.includes(s.id)) continue;
+        const found: FeedItem[] = [];
+        let error = '';
+        try {
+          const robots = await this.get(`https://${s.host}/robots.txt`, s.host, '');
+          // A page with markup is a refusal, not a list of rules
+          if (/<html/i.test(robots)) throw new Refused(REFUSED);
+          for (const feed of s.feeds) {
+            const { href, pathname } = new URL(feed);
+            if (!allowed(robots, pathname) || !allowed(robots, decodeURI(pathname))) throw new Refused(REFUSED);
+            const items = readFeed(await this.get(href, s.host), s.host, this.now());
+            if (!items.length) throw new Refused('The feed was empty or has changed.');
+            found.push(...items);
+          }
+        } catch (e) {
+          error = e instanceof Refused ? e.message : 'The website could not be reached.';
+        }
+        this.keep(s, found, error, names);
+      }
+      this.store.changeNews((f) => (f.tried = this.now().toISOString()));
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private keep(s: NewsSource, found: FeedItem[], error: string, names: [string, string[]][]) {
+    const now = this.now();
+    this.store.changeNews((f) => {
+      const known = new Map(f.items.flatMap((x) => x.links.map((l) => [l.url, x] as const)));
+      let left = 0;
+      for (const x of found) {
+        if (isPriceList(x.title)) continue;
+        const text = `${x.title} ${x.start}`;
+        const about = names.filter(([, list]) => mentions(text, list)).map(([t]) => t);
+        const market = isMarket(x.title);
+        const old = known.get(x.url);
+        // Names that were added since
+        if (old) old.about = [...new Set([...old.about, ...about])];
+        if (old || (!about.length && !market)) continue;
+        if (isRumour(text)) {
+          left++;
+          continue;
+        }
+        const link = { source: s.id, url: x.url, title: x.title };
+        const same = f.items.find(
+          (y) => y.lang === s.lang && y.links.every((l) => l.source !== s.id) && sameEvent(x, y),
+        );
+        if (same) {
+          same.links.push(link);
+          same.about = [...new Set([...same.about, ...about])];
+          known.set(x.url, same);
+          continue;
+        }
+        const id = createHash('sha256').update(x.url).digest('hex').slice(0, 12);
+        const item = { ...{ id, title: x.title, lang: s.lang, at: x.at, about, market }, links: [link] };
+        known.set(x.url, item);
+        f.items.push(item);
+      }
+      const oldest = addDays(cairo(now).day, -KEEP_DAYS);
+      f.items = f.items
+        .filter((x) => x.at.slice(0, 10) >= oldest)
+        .sort((a, b) => b.at.localeCompare(a.at))
+        .slice(0, KEEP);
+      const before = f.sources[s.id];
+      f.sources[s.id] = {
+        tried: now.toISOString(),
+        ...(error ? { ...(before?.ok ? { ok: before.ok } : {}), error } : { ok: now.toISOString() }),
+        left,
+      };
+    });
+  }
+
+  async tick() {
+    const { tried } = this.store.news();
+    if (this.store.watchlist().length && !(Date.parse(tried ?? '') > +this.now() - AGAIN_HOURS * HOUR))
+      await this.load();
+  }
+  start() {
+    // A damaged file is shown by the page; the next look tries again
+    const look = () => void this.tick().catch(() => {});
+    look();
+    return setInterval(look, 5 * 60e3);
+  }
+
+  /** What the page asks for. Returns the message for the page. */
+  async act(body: any): Promise<string> {
+    if (body?.load === true) {
+      if (this.busy) return 'The program is already looking for news.';
+      const { tried } = this.store.news();
+      if (Date.parse(tried ?? '') > +this.now() - 10 * 60e3)
+        return 'The last look was less than ten minutes ago. Please wait a little, so that the websites are not disturbed.';
+      await this.load();
+      return 'Looked for news.';
+    }
+    const source = SOURCES.find((s) => s.id === body?.source);
+    if (source && typeof body.on === 'boolean') {
+      this.store.changeNews((f) => {
+        f.off = f.off.filter((x) => x !== source.id);
+        if (!body.on) f.off.push(source.id);
+      });
+      return 'Saved.';
+    }
+    const { t, names } = body ?? {};
+    if (typeof t !== 'string' || !this.store.watchlist().includes(t) || typeof names !== 'string') return 'Not saved.';
+    const list = [...new Set(names.split(/[,،;\n]/).map((x) => x.trim()))].filter((x) => x.length > 2);
+    if (list.length > 10 || list.some((x) => x.length > 80)) return 'Not saved.';
+    this.store.saveNewsNames({ ...this.store.newsNames(), [t]: list });
+    return 'Saved.';
+  }
+}
+
+/** What the page shows. Companies that left the watchlist are no longer named. */
+export function newsPage(store: Store, now: Date): NewsPage {
+  const f: NewsFile = store.news();
+  const watch = store.watchlist();
+  const when = (iso?: string) => {
+    if (!iso) return undefined;
+    const c = cairo(new Date(iso));
+    return `${fullLabel(c.day)}, ${c.time} Cairo time`;
+  };
+  const name = (id: string) => SOURCES.find((s) => s.id === id)?.name ?? id;
+  return {
+    items: f.items.flatMap((x) => {
+      const about = x.about.filter((t) => watch.includes(t));
+      return about.length || x.market
+        ? [
+            {
+              ...x,
+              about,
+              day: cairo(new Date(x.at)).day,
+              links: x.links.map((l) => ({ ...l, source: name(l.source) })),
+            },
+          ]
+        : [];
+    }),
+    today: cairo(now).day,
+    ...(f.tried ? { tried: when(f.tried) } : {}),
+    sources: SOURCES.map((s) => {
+      const x = f.sources[s.id];
+      return {
+        ...{ id: s.id, name: s.name, home: s.home, on: !f.off.includes(s.id) },
+        ...(x?.ok ? { ok: when(x.ok) } : {}),
+        ...(x?.error ? { error: x.error } : {}),
+        left: x?.left ?? 0,
+      };
+    }),
+    byHand: BY_HAND,
+    names: namesOf(store),
+  };
+}

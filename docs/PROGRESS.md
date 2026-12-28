@@ -7,7 +7,7 @@
 | 2 Clean code with the same behaviour | Done                                                         |
 | 3 Data source                        | Local mode with prices done; first company figures in review |
 | 4 Daily update                       | Open                                                         |
-| 5 News and analyst agent             | Open                                                         |
+| 5 News and analyst agent             | Headlines in local mode done; summaries are tested next      |
 | 6 Charts and levels                  | Open                                                         |
 | 7 Watchlist and analysis on demand   | Open                                                         |
 | 8 Whole market, groups and planner   | Open                                                         |
@@ -95,6 +95,15 @@
   - After an automatic load at most one combined Mac notification, only with the company and what happened. Never holdings or amounts. Each kind and the Mac notification can be switched off. On Windows only on the page.
 - TradingView's chart stands directly below the closing price, labelled "Today, about 15 minutes delayed, only for viewing". Nothing is read out of it.
 - Loading prices and checking for splits are offered only if the requests left today are enough.
+
+## Package 5, first part: headlines (local mode only)
+
+- The program reads free news feeds about every four hours while it runs. Sources, their rules and the reasons are in `docs/NEWS.md`.
+- Each headline shows its source, the date and a link. No text of an article is stored. The same event appears once with all its links.
+- Companies are found on this computer by names that the user can change, also in Arabic. No website learns the watchlist.
+- Headlines with unnamed sources or rumours are left out and counted. Daily currency and gold price lists are left out.
+- A source that fails keeps its older headlines. The page names it, the reason and the last success. A block and `robots.txt` are respected.
+- Next: a test of summaries written by a free language model on the owner's computer. Only if it is good enough, the three reading lengths follow.
 
 ## Decisions of the owner, 27 December 2026
 

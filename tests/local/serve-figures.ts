@@ -89,6 +89,20 @@ w.store.changeNotices((f) => {
   const x = { kind: 'move' as const, t: 'XBBB', at: '2026-12-24' };
   f.items = [{ ...x, id: 'a', short: '', text: 'The closing price went up 6.1% on 24 Dec 2026.' }];
 });
+w.store.saveNewsNames({ XBBB: ['Blue Quay'] });
+w.store.changeNews((f) => {
+  const x = { lang: 'en' as const, at: '2026-12-24T10:00:00Z', market: false };
+  const link = (n: string, title: string) => ({ source: 'alborsa', url: 'https://alborsaanews.com/' + n, title });
+  f.tried = '2026-12-24T12:00:00Z';
+  f.sources = {
+    alborsa: { tried: f.tried, ok: f.tried, left: 0 },
+    hapi: { tried: f.tried, error: 'Invented.', left: 0 },
+  };
+  f.items = [
+    { ...x, id: 'a', title: 'Blue Quay opens a port', about: ['XBBB'], links: [link('a', 'Blue Quay opens a port')] },
+    { ...x, id: 'b', title: 'EGX30 closes', about: [], market: true, links: [link('b', 'EGX30 closes')] },
+  ];
+});
 const picture = w.store.picture('XAAA', 'eps.png');
 mkdirSync(dirname(picture), { recursive: true });
 // The smallest possible picture

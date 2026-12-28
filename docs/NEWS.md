@@ -1,0 +1,33 @@
+# News sources
+
+News exists in local mode only. The public demo keeps its invented news.
+
+## Rules
+
+- Only free feeds that the website offers itself, and only if its `robots.txt` allows it. The program reads `robots.txt` before every look. It never works around a block.
+- One request after another with a pause, at most every four hours, by hand at most every ten minutes.
+- Stored are headline, date, link and the companies found. No text of an article is stored or shown.
+- An item without source, date or link to the same website is not shown.
+- Headlines with unnamed sources or rumours are left out.
+- The feeds are the same for every user. Companies are found on the user's computer.
+- "No headline found" never means that nothing happened, and the page says so.
+
+## Checked on 28 December 2026
+
+| Source                               | Language | Feed                | Rules                                                               | Used                           |
+| ------------------------------------ | -------- | ------------------- | ------------------------------------------------------------------- | ------------------------------ |
+| Al Borsa                             | Arabic   | Yes, by section     | Reading allowed, no terms against it found                          | Yes                            |
+| Amwal Al Ghad                        | Arabic   | Yes, by section     | Reading allowed, no terms found                                     | Yes                            |
+| Hapi Journal                         | Arabic   | Yes, by section     | Reading allowed, no terms against it found                          | Yes                            |
+| Enterprise                           | English  | Yes                 | Reading allowed, no terms found                                     | Yes                            |
+| Amwal Al Ghad                        | English  | Yes                 | Reading allowed, no terms found                                     | No, rarely about companies     |
+| Daily News Egypt                     | English  | Yes                 | Terms forbid reworking the content                                  | No, owner's decision           |
+| Al Mal                               | Arabic   | None found          | Reading allowed                                                     | No                             |
+| Masrawy                              | Arabic   | Yes, economy        | General news, no terms about content found                          | No                             |
+| Youm7                                | Arabic   | Leads to a web page | Reading allowed                                                     | No                             |
+| Arab Finance                         | Both     | None found          | Personal use only, no reproduction                                  | Not read, only named or linked |
+| Mubasher                             | Both     | Refused             | Refused                                                             | Not read, only named or linked |
+| Exchange, central bank, FRA          | Both     | Refused             | Refused automatic requests                                          | Not read, only named or linked |
+| Google News, Zawya, Al Masry Al Youm | Both     | Not allowed/refused | `robots.txt` excludes the feed or summaries, or the site refused it | No                             |
+
+"No terms found" is not a permission. If a website publishes rules against this use, it is removed from `SOURCES` in `local/news.ts`. Each user can switch every source off.

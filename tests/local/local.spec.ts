@@ -55,11 +55,12 @@ test('load prices, decide about a split, change the watchlist', async ({ page },
     for (const tab of TABS) {
       await page.goto('/#' + tab);
       await expect(page.locator('main h1')).toBeVisible();
-      if (['overview', 'news', 'analyse', 'watchlist'].includes(tab))
+      // Headlines have no reading lengths yet
+      if (['overview', 'analyse', 'watchlist'].includes(tab))
         await page.getByRole('button', { name: 'Full article', exact: true }).click();
-      expect(await page.locator('body').innerText()).not.toMatch(
-        /NaN|undefined|Infinity|\[object|\bnull\b|\bdemo\b|sample (compan|holding)/i,
-      );
+      const text = await page.locator('body').innerText();
+      expect(text).not.toMatch(/NaN|undefined|Infinity|\[object/); // "Finance" contains "nan"
+      expect(text).not.toMatch(/\bnull\b|\bdemo\b|sample (compan|holding)/i);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), tab).toBeLessThanOrEqual(0);
       const axe = await new AxeBuilder({ page }).analyze();
       expect(
