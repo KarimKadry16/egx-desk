@@ -109,6 +109,37 @@ export type NewsNames = Record<string, string[]>;
 /** private/local/short-names.json: short names for headlines, and other companies that are called alike */
 export type ShortName = { short: string[]; others: string[] };
 export type ShortNames = Record<string, ShortName>;
+/** private/local/iphone.json */
+export interface IphoneFile {
+  on: boolean;
+  /** hardware address of the router at home */
+  router?: string;
+  /** name of this Mac in the network, and until when its certificate is valid */
+  host?: string;
+  until?: string;
+  password?: { salt: string; hash: string };
+  /** fingerprints of the cookies, never the cookies themselves */
+  sessions: { id: string; at: number }[];
+  /** count: wrong passwords in a row; round: pauses so far; pause: until when; total and last: shown on the Mac */
+  wrong: { count: number; round: number; pause: number; total: number; last?: string };
+  /** last time a signed-in iPhone was here */
+  last?: string;
+}
+/** What the Mac shows about "iPhone at home" */
+export interface IphoneStatus {
+  possible: boolean;
+  on: boolean;
+  /** the access is really open now; `closed`: why not */
+  open: boolean;
+  closed: string;
+  password: boolean;
+  address?: string;
+  until?: string;
+  signedIn: number;
+  last?: string;
+  wrong?: { total: number; last: string };
+  pause?: string;
+}
 export interface Status {
   auto: AutoStatus;
   key: boolean;
@@ -127,6 +158,10 @@ export interface Status {
 export type Page = {
   /** of the running program; the page compares it with its own */
   version?: string;
+  /** only for the page on the Mac */
+  iphone?: IphoneStatus;
+  /** this page is shown on the iPhone: only for looking */
+  phone?: true;
   data: Data;
   notices: { items: Notice[]; settings: NoticeSettings };
   /** opinions of analysts to be checked */

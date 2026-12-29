@@ -6,9 +6,11 @@ import { start } from './page';
 import type { Settings } from './state';
 import { html } from './ui/html';
 import { figures } from './views/figures';
+import { iphonePage, onText } from './views/iphone';
 import { panel } from './views/my-prices';
 import { noticeBox } from './views/notices';
 import './styles.css';
+import './own.css';
 
 const NOTE = 'egx-note';
 /** How often the page asks the program for news */
@@ -59,6 +61,52 @@ function bar(text: string) {
   if (box.textContent !== text) box.textContent = text;
 }
 
+/** On every page of the Mac: other devices can look at this program */
+function iphoneOn(text: string) {
+  let box = document.getElementById('iphone-on');
+  if (!text) return box?.remove();
+  if (!box) {
+    box = document.createElement('p');
+    box.id = 'iphone-on';
+    box.innerHTML = html`<span></span> <a href="#iphone">Show</a>`.text;
+    document.querySelector('.demo')!.after(box);
+  }
+  box.firstElementChild!.textContent = text;
+}
+
+/** Small screens show wide tables as cards, so every cell gets the name of its column */
+function labels() {
+  for (const table of document.querySelectorAll<HTMLTableElement>('#view .scroll table')) {
+    const names = [...(table.tHead?.rows[0]?.cells ?? [])].map((x) => x.textContent!.trim());
+    // My gains, and the figures from the reports
+    if (table.id !== 'gains' && names.at(-1) !== 'Source') continue;
+    table.classList.add('cards');
+    for (const row of table.tBodies[0]!.rows)
+      if (row.cells.length === names.length)
+        [...row.cells].forEach((cell, i) => cell.setAttribute('data-label', names[i]!));
+  }
+}
+/** The iPhone only looks: fields show their value but cannot be used, and buttons are hidden by own.css */
+function onlyLooking() {
+  document.documentElement.dataset.look = '';
+  document.querySelector('.demo')!.textContent = 'Private: from my Mac, only for looking';
+  const out = document.createElement('button');
+  out.textContent = 'Sign out';
+  out.addEventListener('click', () => void fetch('/sign-out', { method: 'POST' }).then(() => location.replace('/')));
+  document.querySelector('.brand')!.append(out);
+}
+/** Runs after every change of the page */
+function prepare(phone: boolean) {
+  const done = () => {
+    labels();
+    if (phone)
+      document
+        .querySelectorAll<HTMLInputElement>('#view :is(input, select, textarea)')
+        .forEach((x) => (x.disabled = true));
+  };
+  new MutationObserver(done).observe(document.getElementById('view')!, { childList: true });
+}
+
 /** Instead of an empty page */
 function restart(reason: string) {
   document.getElementById('view')!.innerHTML = html`<div class="top"><h1>Please restart EGX Desk</h1></div>
@@ -71,6 +119,8 @@ function restart(reason: string) {
 
 async function run() {
   const answer = await fetch('/api/page');
+  // Signed out: the program shows the page that asks for the password
+  if (answer.status === 401) return location.reload();
   const page: Page & { messages?: string[] } = await answer.json();
   if (!answer.ok) {
     document.getElementById('view')!.textContent = page.messages?.[0] ?? 'The data could not be read.';
@@ -81,10 +131,14 @@ async function run() {
   const messages: string[] = JSON.parse(sessionStorage.getItem(NOTE) ?? '[]');
   sessionStorage.removeItem(NOTE);
 
-  const browser = browserSettings(localStorage);
+  const phone = page.phone === true;
+  if (phone) onlyLooking();
+  prepare(phone);
+  // Settings of a browser matter only on the computer itself
+  const browser = phone ? {} : browserSettings(localStorage);
   const { step: first, parts } = compare(browser, page.settings, isSettled());
   let saved = page.settings ?? {};
-  const save = saver(sendSettings, unsaved);
+  const save = phone ? () => {} : saver(sendSettings, unsaved);
   if (first === 'take') {
     saved = browser;
     if (await sendSettings(browser).catch(() => false)) {
@@ -98,20 +152,31 @@ async function run() {
   let ratings = page.ratings;
   const openRatings = () => ratings.flatMap((c) => c.items).filter((x) => !x.problem && !x.answer).length;
   const waiting = () => list.flatMap((c) => c.items).filter((x) => !x.problem && !x.answer).length;
+  let iphone = page.iphone;
+  let iphoneMessage = '';
+  iphoneOn(onText(iphone));
   const show = start(page.data, {
-    files: { saveWatch: (tickers) => void step('watchlist', { tickers }), saved, save },
+    files: { saveWatch: (tickers) => (phone ? undefined : void step('watchlist', { tickers })), saved, save },
     panel: () => html`${noticeBox(page.notices)}${panel(page.status, messages, parts, waiting(), openRatings())}`,
-    tabs: [{ id: 'figures', title: 'Check figures', view: () => figures(list, ratings) }],
+    tabs: [
+      { id: 'figures', title: 'Check figures', view: () => figures(list, ratings) },
+      ...(iphone ? [{ id: 'iphone', title: 'iPhone at home', view: () => iphonePage(iphone!, iphoneMessage) }] : []),
+    ],
   });
 
   // New prices appear by themselves, and a program that has stopped is noticed
-  const seen = (p: Page) => JSON.stringify([p.data, p.status, p.notices]);
+  // The time of the last access changes often: it redraws only the page that shows it, the line on top is always new
+  const seen = (p: Page) => {
+    const last = location.hash === '#iphone' ? p.iphone?.last : '';
+    return JSON.stringify([p.data, p.status, p.notices, { ...p.iphone, last }]);
+  };
   let shown = seen(page);
   let silent = 0;
   setInterval(async () => {
     let fresh: Page;
     try {
       const r = await fetch('/api/page', { signal: AbortSignal.timeout(20000) });
+      if (r.status === 401) return location.reload();
       fresh = await r.json();
       // The program runs, but for example a file is damaged
       if (!r.ok) return bar((fresh as { messages?: string[] }).messages?.[0] ?? 'The data could not be read.');
@@ -125,8 +190,11 @@ async function run() {
     silent = 0;
     if (fresh.version !== VERSION) return bar('EGX Desk was updated. Please reload this page.');
     bar(fresh.status.auto.old);
+    iphoneOn(onText(fresh.iphone));
     // Not while the owner is typing
-    const typed = [...document.querySelectorAll<HTMLInputElement>('form[data-new] input')].some((x) => x.value);
+    const typed = [
+      ...document.querySelectorAll<HTMLInputElement>('form:is([data-new], [data-iphone-form]) input'),
+    ].some((x) => x.value);
     if (seen(fresh) === shown || typed || document.activeElement?.matches('input, select, textarea')) return;
     take(fresh);
   }, CHECK);
@@ -136,6 +204,8 @@ async function run() {
     ratings = fresh.ratings;
     page.status = fresh.status;
     page.notices = fresh.notices;
+    iphone = fresh.iphone;
+    iphoneOn(onText(iphone));
     Object.assign(page.data, fresh.data);
     show(true);
   };
@@ -178,6 +248,25 @@ async function run() {
       return '';
     }
   };
+  /** iPhone at home: switch, password, certificate. Only on the Mac. */
+  const phoneStep = async (body: unknown) => {
+    try {
+      const done = await post('iphone', body);
+      if (!done.ok) throw new Error();
+      iphoneMessage = (await done.json()).messages?.[0] ?? '';
+      take(await (await fetch('/api/page')).json());
+      unsaved(false);
+    } catch {
+      unsaved(true);
+    }
+  };
+  document.addEventListener('submit', (e) => {
+    const form = e.target as HTMLFormElement;
+    const what = form.dataset.iphoneForm;
+    if (!what) return;
+    const password = new FormData(form).get('password');
+    void phoneStep({ ...(what === 'on' ? { on: true } : {}), ...(password === null ? {} : { password }) });
+  });
   document.addEventListener('change', (e) => {
     const { newsSource, newsNames, newsShort, kind } = (e.target as HTMLElement).dataset;
     if (newsSource) void news({ source: newsSource, on: (e.target as HTMLInputElement).checked });
@@ -196,7 +285,8 @@ async function run() {
     const b = (e.target as Element).closest<HTMLButtonElement>('button');
     if (!b) return;
     const d = b.dataset;
-    if ('cpiLoad' in d) {
+    if (d.iphone) void phoneStep(d.iphone === 'off' ? { on: false } : { [d.iphone]: true });
+    else if ('cpiLoad' in d) {
       b.disabled = true;
       const message = await cpi({ load: true });
       const again = document.querySelector<HTMLButtonElement>('[data-cpi-load]');

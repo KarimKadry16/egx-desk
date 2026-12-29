@@ -22,6 +22,11 @@ const OWN: [string, string][] = [
   ],
   ['EGX Desk (Demo data)', 'EGX Desk (private)'],
   ['Demo of a stock market dashboard. All companies and figures are invented.', 'Private stock market dashboard.'],
+  // Name and picture for the Home Screen of an iPhone
+  [
+    '<link rel="icon"',
+    '<meta name="apple-mobile-web-app-title" content="EGX Desk" /><meta name="apple-mobile-web-app-capable" content="yes" /><link rel="apple-touch-icon" href="/icon.png" /><link rel="icon"',
+  ],
   [
     "default-src 'self';",
     "default-src 'self'; script-src 'self' https://s3.tradingview.com; frame-src https://*.tradingview.com https://*.tradingview-widget.com;",

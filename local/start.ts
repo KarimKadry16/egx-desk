@@ -5,6 +5,7 @@ import { build } from 'vite';
 import { Eodhd } from './eodhd.ts';
 import { Auto } from './auto.ts';
 import { Cpi } from './cpi.ts';
+import { Iphone } from './iphone.ts';
 import { News } from './news.ts';
 import { localServer } from './server.ts';
 import { Store } from './store.ts';
@@ -33,13 +34,14 @@ const api = new Eodhd(store);
 const auto = new Auto(store, api);
 const news = new News(store);
 const cpi = new Cpi(store);
-const server = localServer({ store, api, auto, news, cpi, pages: at('dist-local') });
+const iphone = new Iphone(store);
+const server = localServer({ store, api, auto, news, cpi, iphone, pages: at('dist-local') });
 server.on('error', (e: NodeJS.ErrnoException) => {
   if (e.code !== 'EADDRINUSE') throw e;
   console.log(`EGX Desk is already running: ${address}`);
   open();
 });
-// 127.0.0.1: other devices cannot reach it
+// 127.0.0.1: other devices cannot reach it. The iPhone has its own locked door, see iphone.ts
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`\nEGX Desk is running: ${address}\nKeep this window open. Close it to stop.\n`);
   if (!store.key()) console.log('No EODHD key found in the file .env. Stored prices still work.\n');
@@ -48,4 +50,5 @@ server.listen(PORT, '127.0.0.1', () => {
   auto.start();
   news.start();
   cpi.start();
+  iphone.start();
 });

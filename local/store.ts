@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import type { Settings } from '../src/state.ts';
+import type { Certificate } from './certificate.ts';
 import type {
   AnalystFile,
   AutoFile,
@@ -11,6 +12,7 @@ import type {
   CompanyFile,
   CpiFile,
   GrowthFile,
+  IphoneFile,
   NewsFile,
   NewsNames,
   ShortNames,
@@ -49,12 +51,13 @@ export class Store {
     }
   }
   /** First writes a second file, so that a crash cannot leave half a file */
-  private replace(path: string, text: string) {
-    writeFileSync(path + '.new', text);
+  private replace(path: string, text: string | Uint8Array, secret = false) {
+    if (secret) rmSync(path + '.new', { force: true });
+    writeFileSync(path + '.new', text, secret ? { mode: 0o600 } : {});
     renameSync(path + '.new', path);
   }
-  private write(name: string, value: unknown) {
-    this.replace(this.path(name), JSON.stringify(value, null, 1) + '\n');
+  private write(name: string, value: unknown, secret = false) {
+    this.replace(this.path(name), JSON.stringify(value, null, 1) + '\n', secret);
   }
 
   key(): string {
@@ -173,6 +176,29 @@ export class Store {
     change(f);
     this.write('cpi.json', f);
   }
+
+  /** the switch, the password (only its fingerprint) and the signed-in devices of "iPhone at home" */
+  iphone = (): IphoneFile => ({
+    ...{ on: false, sessions: [], wrong: { count: 0, round: 0, pause: 0, total: 0 } },
+    ...this.read<Partial<IphoneFile>>('iphone.json', {}),
+  });
+  changeIphone(change: (f: IphoneFile) => void) {
+    const f = this.iphone();
+    change(f);
+    this.write('iphone.json', f, true);
+  }
+  /** The key stays in this file, readable only by the owner. The file for the iPhone contains no secret. */
+  saveCertificate({ cert, key, root }: Certificate) {
+    mkdirSync(this.path('iphone'), { recursive: true, mode: 0o700 });
+    this.replace(this.path('iphone/key.pem'), key, true);
+    this.replace(this.path('iphone/cert.pem'), cert);
+    this.replace(this.path('iphone/EGX-Desk.cer'), root);
+  }
+  certificate = () => ({
+    cert: readFileSync(this.path('iphone/cert.pem'), 'utf8'),
+    key: readFileSync(this.path('iphone/key.pem'), 'utf8'),
+  });
+  certificateForPhone = () => readFileSync(this.path('iphone/EGX-Desk.cer'));
 
   requests = () => this.read<RequestEntry[]>('requests.json', []);
   saveRequests = (list: RequestEntry[]) => this.write('requests.json', list.slice(-2000));

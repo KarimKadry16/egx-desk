@@ -1,0 +1,91 @@
+/* Local mode only. The public demo does not contain this file. */
+#iphone-on {
+  margin: 0;
+  max-width: none;
+  padding: 6px 16px;
+  text-align: center;
+  font-size: 14px;
+  background: var(--sel);
+  border-bottom: 1px solid var(--gold);
+}
+#view ol,
+#view ul {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+#view li {
+  margin: 0 0 8px;
+  max-width: 68ch;
+}
+/* On the iPhone nothing can be changed: only what helps with reading stays */
+[data-look] #view form,
+[data-look] #view details:not(:has(> :not(summary, form))),
+[data-look] #view button:not([data-read], [data-f]) {
+  display: none;
+}
+[data-look] #view :is(input, select):disabled {
+  opacity: 1;
+}
+[data-look] .brand button {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 400;
+}
+/* Tables on a small screen: columns share the width, and wide tables become one card for each row */
+@media (max-width: 600px) {
+  #view .scroll :is(th, td) {
+    padding: 10px 5px;
+  }
+  #view .scroll th {
+    white-space: normal;
+    vertical-align: bottom;
+    line-height: 1.3;
+  }
+  #view table.cards,
+  #view table.cards :is(tbody, tr) {
+    display: block;
+  }
+  #view table.cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #view table.cards tr {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 6px 14px;
+    margin: 0 0 12px;
+  }
+  #view table.cards td {
+    display: flow-root;
+    padding: 7px 0;
+    font-size: 16px;
+    white-space: normal !important;
+    text-align: right !important;
+  }
+  #view table.cards td::before {
+    content: attr(data-label);
+    float: left;
+    margin-right: 14px;
+    color: var(--dim);
+    font-size: 14px;
+    text-align: left;
+  }
+  #view table.cards :is(td.name, td[colspan]) {
+    text-align: left !important;
+  }
+  #view table.cards td[colspan] div {
+    max-width: none !important;
+  }
+  #view table.cards td.name {
+    position: static;
+    background: none;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  #view table.cards td.name::before {
+    content: none;
+  }
+}
