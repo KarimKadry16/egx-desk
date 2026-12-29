@@ -128,6 +128,16 @@
 - Confirmed splits and free shares are applied to purchases before that day. While a split is not decided, no gain is shown.
 - Not included: fees, tax and sales. The page says so.
 
+## iPhone at home (local mode on a Mac only)
+
+- New page "iPhone at home", off by default. While it is on, a line on every page of the Mac says so, with the time of the last access. If the Mac is not at home, it says that the access is closed and why.
+- `local/iphone.ts` is a second, separate server on port 4181. It answers only on the Mac's address in the home network, only to devices in that network, and only while the router has the hardware address stored when it was switched on. This is checked every ten seconds and before each answer after a pause. The page on the Mac itself stays on `localhost`, as before.
+- **Looking only:** this server knows no change at all. It accepts signing in and out, and reading. Buttons and forms are hidden on the iPhone.
+- **Certificate** (`local/certificate.ts`): the signing key exists only in memory while the certificate is made, and is never stored. The certificate also names the one address it is valid for, marked as mandatory, and excludes IP addresses. It is valid for 800 days. The server's own key stays in `private/local/iphone/`.
+- **Password:** at least 12 characters, stored only as a fingerprint. Five wrong passwords cause a pause of 15 minutes, doubled each time. Signed out after 30 days, after a new password and after switching off.
+- On small screens the table of "My portfolio" and the figures in the watchlist are cards, and the other tables of these two pages fit without scrolling sideways. Only in local mode; the public demo is unchanged.
+- Tested with Chromium and WebKit, the engine of Safari, on the Mac. Not tested: a real iPhone, and an access from outside the home. A router address can be imitated; then the password and the certificate still protect.
+
 ## Decisions of the owner, 27 December 2026
 
 These replace earlier plans, such as a private website with a login.
@@ -300,7 +310,15 @@ The Handbook is not built yet. This list collects its content. Every new feature
 - **How to read it:** if a message names a next try, you can simply wait. If it names no next try, follow its text.
 - **What it does not say:** if a problem comes back after a restart, note the exact words of the message. Do not delete files in the folder "private" to repair something.
 
-### 21. Glossary
+### 21. iPhone at home (local, only on a Mac)
+
+- **What it shows:** the same pages on your iPhone, in your own Wi-Fi, only for looking.
+- **Step by step:** 1. On the Mac open "iPhone at home", choose a password with at least 12 characters and press "Switch on". 2. If the Mac asks whether incoming connections are allowed, allow them. 3. Click "Save the certificate on this Mac" and send the file to the iPhone with AirDrop. 4. iPhone: Settings, General, VPN & Device Management, install the certificate. 5. iPhone: Settings, General, About, Certificate Trust Settings, switch it on. 6. Open the address in Safari and enter the password. 7. Tap Share, "Add to Home Screen". The icon asks for the password once more.
+- **How to read it:** the line on top of the Mac page says that it is on, and when an iPhone was last here. "Closed" means that the Mac is not in your home network.
+- **If the page does not load:** is the Mac awake and the program running? Are both in the same Wi-Fi? Is a VPN on? To keep the Mac awake, look in System Settings, Battery, Options (on a desktop Mac: Energy) for "Prevent automatic sleeping on power adapter when the display is off". It helps only with the power adapter connected and the lid open, and uses a little more electricity.
+- **What it does not say:** the iPhone cannot change anything. Whoever holds your unlocked iPhone can see your holdings.
+
+### 22. Glossary
 
 - **What it shows:** the most important words in one or two simple sentences.
 - **Step by step:** 1. Look up the word. 2. Read the example. All companies and amounts are invented.

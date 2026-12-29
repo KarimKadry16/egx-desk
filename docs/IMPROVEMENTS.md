@@ -62,6 +62,9 @@
 | 5 | Medium | Articles about commercial arbitration were taken for news about a bank with a similar name | `news.test.ts` |
 | 5 | Medium | A headline with only a short name of a company counted as "only in the text" | `news.test.ts` |
 | 5 | Low | Articles that name an own company only in passing stood above market news | `briefing.test.ts` |
+| iPhone | High | Dates in the first version of the certificate had a form that strict programs refuse | `iphone.test.ts` |
+| iPhone | Medium | On small screens the tables of the watchlist and "My portfolio" had to be scrolled sideways | `iphone.spec.ts` |
+| iPhone | Low | Every access of the iPhone would have redrawn the page on the Mac | Read through |
 | 3 | High | The date above the headline belonged to the companies while the index was already one day newer | `own-pages.test.ts` |
 | 3 | Medium | The button suggested loading prices although the requests left today were not enough | `own-pages.test.ts` |
 | 3 | Low | The planner asked for 100% and said at the same time that a part stays in cash | `own-pages.test.ts` |
@@ -78,12 +81,14 @@
 
 ## Open
 
-| Level now | Finding                                                                                                                            | Planned                              |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Low       | Public holidays are not known to the program. After a holiday it says that prices "are not loaded yet, or the exchange was closed" | Package 4                            |
-| Low       | A small bonus issue of less than 20% is only found by the button "Check for splits", offered every 30 days                         | Package 3, company figures           |
-| Low       | The start file for Windows is not yet tried by double-click. The program itself is tested on Windows on GitHub                     | With the setup guide                 |
-| Low       | The same event appears twice if two websites use very different headlines                                                          | With the summaries                   |
-| Low       | Sold shares are not part of the gains. The number of a purchase has to be lowered by hand                                          | Ask the owner                        |
-| Low       | On a phone the marked place in a report picture must be scrolled into sight                                                        | With the phone version               |
-| Low       | The pictures of the reports are made with a Mac program outside the repository                                                     | With the exchange of company figures |
+| Level now | Finding                                                                                                                            | Planned                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Low       | Public holidays are not known to the program. After a holiday it says that prices "are not loaded yet, or the exchange was closed" | Package 4                                     |
+| Low       | A small bonus issue of less than 20% is only found by the button "Check for splits", offered every 30 days                         | Package 3, company figures                    |
+| Low       | The start file for Windows is not yet tried by double-click. The program itself is tested on Windows on GitHub                     | With the setup guide                          |
+| Low       | The same event appears twice if two websites use very different headlines                                                          | With the summaries                            |
+| Low       | Sold shares are not part of the gains. The number of a purchase has to be lowered by hand                                          | Ask the owner                                 |
+| Low       | On a phone the marked place in a report picture must be scrolled into sight                                                        | With the phone version                        |
+| Low       | The pictures of the reports are made with a Mac program outside the repository                                                     | With the exchange of company figures          |
+| Low       | iPhone at home is not yet tried on a real iPhone, and not from outside the home network                                            | The owner, with the steps in the pull request |
+| Low       | On a phone the wide tables of "Compare my stocks", planner and summary still scroll sideways                                       | After the first use on the iPhone             |

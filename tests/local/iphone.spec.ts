@@ -1,0 +1,137 @@
+import AxeBuilder from '@axe-core/playwright';
+import { chromium, expect, test, type Page } from '@playwright/test';
+
+const MAC = 'http://localhost:4192';
+const PHONE = 'https://my-mac.local:4194';
+const PASSWORD = 'four invented words here';
+test.use({ baseURL: MAC });
+
+const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+const serious = async (page: Page) =>
+  (await new AxeBuilder({ page }).analyze()).violations
+    .filter((v) => /serious|critical/.test(v.impact ?? ''))
+    .map((v) => v.id + v.nodes[0]!.target);
+
+test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }, info) => {
+  const bad: string[] = [];
+  const watch = (p: Page) => {
+    p.on('pageerror', (e) => bad.push(String(e)));
+    p.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && bad.push(m.text()));
+  };
+  watch(page);
+  await page.route(/tradingview/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+
+  // Off by default
+  await page.goto('/#iphone');
+  await expect(page.locator('#iphone h2')).toHaveText('Switched off');
+  await expect(page.locator('#iphone-on')).toHaveCount(0);
+  await page.getByLabel('Password, at least 12 characters').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Switch on' }).click();
+  await expect(page.locator('#iphone h2')).toHaveText('Switched on');
+  await expect(page.locator('[data-address]')).toHaveText(PHONE + '/');
+  await page.goto('/#watchlist');
+  await expect(page.locator('#iphone-on')).toContainText('iPhone at home is switched on. Last access: none yet.');
+  const file = await page.request.get('/api/EGX-Desk.cer');
+  expect(file.headers()['content-type']).toBe('application/x-x509-ca-cert');
+
+  const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP my-mac.local 127.0.0.1'] });
+  // The certificate itself is tested in tests/unit/iphone.test.ts
+  const context = await browser.newContext({
+    ...{ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  });
+  const phone = await context.newPage();
+  watch(phone);
+  await phone.route(/tradingview/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await phone.goto(PHONE);
+  await expect(phone.locator('h1')).toHaveText('EGX Desk');
+  expect(await serious(phone)).toEqual([]);
+  await phone.screenshot({ path: info.outputPath('sign-in.png') });
+  await phone.getByLabel('Password').fill('not the password');
+  await phone.getByRole('button', { name: 'Sign in' }).click();
+  await expect(phone.getByRole('alert')).toHaveText('That is not the right password.');
+  await phone.getByLabel('Password').fill(PASSWORD);
+  await phone.getByRole('button', { name: 'Sign in' }).click();
+  await expect(phone.locator('.demo')).toHaveText('Private: from my Mac, only for looking');
+
+  const posts: string[] = [];
+  phone.on('request', (r) => r.method() !== 'GET' && posts.push(r.url()));
+  await expect(phone.locator('#links a', { hasText: 'iPhone at home' })).toHaveCount(0);
+  for (const tab of [
+    'overview',
+    'portfolio',
+    'news',
+    'analyse',
+    'watchlist',
+    'groups',
+    'ideas',
+    'planner',
+    'summary',
+    'figures',
+  ])
+    for (const width of [360, 390]) {
+      await phone.setViewportSize({ width, height: 844 });
+      await phone.goto(`${PHONE}/#${tab}`);
+      await expect(phone.locator('main h1')).toBeVisible();
+      if (await phone.getByRole('button', { name: 'Full article', exact: true }).isVisible())
+        await phone.getByRole('button', { name: 'Full article', exact: true }).click();
+      await phone.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+      expect(await wide(phone), tab).toBeLessThanOrEqual(0);
+      const left = await phone.evaluate(() => ({
+        buttons: [...document.querySelectorAll<HTMLElement>('#view button')]
+          .filter((b) => b.offsetParent && !b.dataset.read && !b.dataset.f)
+          .map((b) => b.textContent),
+        fields: [...document.querySelectorAll<HTMLInputElement>('#view :is(input, select)')].filter((x) => !x.disabled)
+          .length,
+        small: [...document.querySelectorAll('#view *')].filter(
+          (x) =>
+            !x.closest('svg') &&
+            [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) &&
+            parseFloat(getComputedStyle(x).fontSize) < 14,
+        ).length,
+      }));
+      expect(left, tab).toEqual({ buttons: [], fields: 0, small: 0 });
+      if (['watchlist', 'portfolio'].includes(tab)) {
+        // The tables of these two pages need no scrolling sideways
+        const over = await phone.evaluate(
+          () => [...document.querySelectorAll('#view .scroll')].filter((x) => x.scrollWidth > x.clientWidth + 1).length,
+        );
+        expect(over, `${tab} at ${width}`).toBe(0);
+        expect(await serious(phone)).toEqual([]);
+        await phone.screenshot({ path: info.outputPath(`phone-${tab}-${width}.png`), fullPage: true });
+      }
+    }
+  await phone.goto(`${PHONE}/#portfolio`);
+  await expect(phone.locator('[data-gain=XAAA] td').nth(2)).toHaveAttribute('data-label', 'Paid');
+  expect(posts).toEqual([]); // looking sends nothing
+
+  // The Mac shows the access. A new password signs the iPhone out at once.
+  await page.goto('/#iphone');
+  await page.reload();
+  await expect(page.locator('#iphone-on')).toContainText('Last access: ');
+  await expect(page.locator('#iphone-on')).not.toContainText('none yet');
+  await expect(page.locator('#iphone')).toContainText('Signed in: 1 device.');
+  await expect(page.locator('#iphone')).toContainText('Wrong passwords so far: 1');
+  for (const width of [360, 768, 1300]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+    expect(await wide(page)).toBeLessThanOrEqual(0);
+    expect(await serious(page)).toEqual([]);
+    await page.screenshot({ path: info.outputPath(`mac-${width}.png`), fullPage: true });
+  }
+  await page.getByLabel('New password, at least 12 characters').fill('another invented password');
+  await page.getByRole('button', { name: 'Save the new password' }).click();
+  await expect(page.locator('#iphone-message')).toContainText('The iPhone is signed out');
+  await phone.reload();
+  await expect(phone.getByLabel('Password')).toBeVisible();
+  await phone.getByLabel('Password').fill('another invented password');
+  await phone.getByRole('button', { name: 'Sign in' }).click();
+  await phone.getByRole('button', { name: 'Sign out' }).click();
+  await expect(phone.getByLabel('Password')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Switch off', exact: true }).click();
+  await expect(page.locator('#iphone h2')).toHaveText('Switched off');
+  await expect(page.locator('#iphone-on')).toHaveCount(0);
+  await expect(phone.goto(PHONE)).rejects.toThrow();
+  await browser.close();
+  expect(bad).toEqual([]);
+});

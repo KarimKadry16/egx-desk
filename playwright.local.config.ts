@@ -11,5 +11,6 @@ export default defineConfig({
   webServer: [
     { command: 'node tests/local/serve.ts 4190', url: 'http://localhost:4190', reuseExistingServer: false },
     { command: 'node tests/local/serve-figures.ts 4191', url: 'http://localhost:4191', reuseExistingServer: false },
+    { command: 'node tests/local/serve-iphone.ts 4192', url: 'http://localhost:4192', reuseExistingServer: false },
   ],
 });

@@ -10,10 +10,12 @@ import { ratingId, ratingProblem, ratingSeal } from './analysts.ts';
 import { checkSplits, decide, loadNeeds } from './load.ts';
 import { cairo } from './calendar.ts';
 import { Cpi } from './cpi.ts';
+import { Iphone } from './iphone.ts';
 import { News } from './news.ts';
 import { goodSettings } from './notices.ts';
 import { figureId, seal, unusable } from './figures.ts';
 import { TICKER, type Store } from './store.ts';
+import type { Page } from './types.ts';
 
 const TYPES: Record<string, string> = {
   ...{ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' },
@@ -26,7 +28,16 @@ const SETTINGS: Record<string, 'text' | 'list' | 'object'> = {
 };
 const kind = (x: unknown) =>
   typeof x === 'string' ? 'text' : Array.isArray(x) ? 'list' : x && typeof x === 'object' ? 'object' : '';
-type Options = { store: Store; api: Eodhd; pages: string; now?: () => Date; auto?: Auto; news?: News; cpi?: Cpi };
+type Options = {
+  store: Store;
+  api: Eodhd;
+  pages: string;
+  now?: () => Date;
+  auto?: Auto;
+  news?: News;
+  cpi?: Cpi;
+  iphone?: Iphone;
+};
 
 /** All files of the page, read once: a later build cannot change a running dashboard */
 function readPages(dir: string) {
@@ -47,6 +58,7 @@ export function localServer({
   auto = new Auto(store, api, now),
   news = new News(store, now),
   cpi = new Cpi(store, now),
+  iphone = new Iphone(store, { now }),
 }: Options) {
   const files = readPages(pages);
   const version =
@@ -54,6 +66,9 @@ export function localServer({
       .get('/index.html')
       ?.toString()
       .match(/name="version" content="([^"]*)"/)?.[1] ?? '';
+  const page = (more: Partial<Page>) =>
+    JSON.stringify({ version, ...more, ...compose(store, api, now(), auto.status()) });
+  iphone.offer({ files, page: () => page({ phone: true }), picture: (t, name) => readFile(store.picture(t, name)) });
 
   /** Answers a request that changes something. Returns the messages for the page. */
   async function act(path: string, body: any): Promise<string[]> {
@@ -139,8 +154,7 @@ export function localServer({
     // Other websites in the same browser must neither read nor change anything
     if (!hosts.includes(req.headers.host ?? '')) return send(403, '{}');
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
-    if (path === '/api/page' && req.method === 'GET')
-      return send(200, JSON.stringify({ version, ...compose(store, api, now(), auto.status()) }));
+    if (path === '/api/page' && req.method === 'GET') return send(200, page({ iphone: iphone.status() }));
     if (
       [
         '/api/load',
@@ -153,6 +167,7 @@ export function localServer({
         '/api/notices',
         '/api/news',
         '/api/cpi',
+        '/api/iphone',
       ].includes(path)
     ) {
       const own = hosts.some((h) => req.headers.origin === 'http://' + h);
@@ -172,6 +187,8 @@ export function localServer({
         return send(200, JSON.stringify({ messages: [await news.act(JSON.parse(text || '{}'))] }));
       if (path === '/api/cpi')
         return send(200, JSON.stringify({ messages: [await cpi.act(JSON.parse(text || '{}'))] }));
+      if (path === '/api/iphone')
+        return send(200, JSON.stringify({ messages: [await iphone.act(JSON.parse(text || '{}'))] }));
       if (auto.busy)
         return send(
           200,
@@ -185,6 +202,13 @@ export function localServer({
       }
     }
     if (req.method !== 'GET') return send(405, '{}');
+    // For AirDrop to the iPhone. The file contains no secret.
+    if (path === '/api/EGX-Desk.cer')
+      try {
+        return send(200, store.certificateForPhone(), 'application/x-x509-ca-cert');
+      } catch {
+        return send(404, '{}');
+      }
     const picture = path.match(/^\/api\/picture\/([A-Z0-9]{2,8})\/([\w-]+\.png)$/);
     if (picture)
       try {
