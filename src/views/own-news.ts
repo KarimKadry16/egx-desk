@@ -99,6 +99,30 @@ export function ownNews(c: Context) {
                 value="${(n.names[t] ?? []).join(', ')}"
             /></label>`,
         )}
+        <details id="news-short" style="margin-top:18px">
+          <summary>Short names in headlines</summary>
+          <p class="small dim" style="margin-top:10px">
+            Headlines often use only a part of a name. A short name counts if the full name stands in the text of the
+            same article, and if the headline names no other company that is called alike. Example: “Amber” for Amber
+            Mills, but not if the headline names Amber Shipping.
+          </p>
+          ${state.watch.map((t) => {
+            const box = (kind: 'short' | 'others', label: string) =>
+              html`<label style="display:block;margin-top:6px"
+                >${label}<input
+                  type="text"
+                  dir="auto"
+                  maxlength="600"
+                  data-news-short="${t}"
+                  data-kind="${kind}"
+                  value="${(n.shorts[t]?.[kind] ?? []).join(', ')}"
+              /></label>`;
+            return html`<fieldset style="border:0;padding:0;margin:14px 0 0">
+              <legend><b>${t}</b></legend>
+              ${box('short', 'Short names')}${box('others', 'Other companies called alike, with their full names')}
+            </fieldset>`;
+          })}
+        </details>
       </section>
     </details>
     <div class="note">

@@ -84,7 +84,10 @@ export interface NoticeFile extends NoticeSettings {
 /** private/local/news.json */
 export interface NewsFile {
   /** newest first; `links[].source` is the id of the source */
-  items: Omit<NewsHeadline, 'day' | 'named'>[];
+  items: (Omit<NewsHeadline, 'day' | 'named' | 'links'> & {
+    /** `about`: companies this website names; `short`: those whose short name stands in the headline */
+    links: (NewsHeadline['links'][number] & { about?: string[]; short?: string[] })[];
+  })[];
   /** sources the owner has switched off */
   off: string[];
   tried?: string;
@@ -103,6 +106,9 @@ export interface CpiFile {
 }
 /** private/local/names.json: how the news call each company */
 export type NewsNames = Record<string, string[]>;
+/** private/local/short-names.json: short names for headlines, and other companies that are called alike */
+export type ShortName = { short: string[]; others: string[] };
+export type ShortNames = Record<string, ShortName>;
 export interface Status {
   auto: AutoStatus;
   key: boolean;

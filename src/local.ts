@@ -179,9 +179,10 @@ async function run() {
     }
   };
   document.addEventListener('change', (e) => {
-    const { newsSource, newsNames } = (e.target as HTMLElement).dataset;
+    const { newsSource, newsNames, newsShort, kind } = (e.target as HTMLElement).dataset;
     if (newsSource) void news({ source: newsSource, on: (e.target as HTMLInputElement).checked });
     if (newsNames) void news({ t: newsNames, names: (e.target as HTMLInputElement).value });
+    if (newsShort && kind) void news({ t: newsShort, [kind]: (e.target as HTMLInputElement).value });
   });
   document.addEventListener('change', (e) => {
     const x = e.target as HTMLInputElement;

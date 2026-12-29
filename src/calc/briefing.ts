@@ -31,19 +31,23 @@ export const largest = (moves: (Move | null)[], day: string) =>
     .slice(0, RULES.moves);
 
 /**
- * Order: own company in the headline, own company in the first lines, then the market.
- * If equal: more websites, then the newer one. Every headline after the first about a company
- * must bring in another company.
+ * Order: own company in the headline, then the market. An own company only in the text: one headline at most,
+ * and only if there is room. If equal: more websites, then the newer one. Every headline after the first
+ * about a company must bring in another company.
  */
 export function important(list: NewsHeadline[], today: string) {
-  const rank = (x: NewsHeadline) => (x.named.length ? 2 : x.about.length ? 1 : 0);
+  const rank = (x: NewsHeadline) => (x.named.length ? 2 : x.market || !x.about.length ? 1 : 0);
   const seen = new Set<string>();
-  return recent(list, today, RULES.shortDays)
-    .sort((a, b) => rank(b) - rank(a) || b.links.length - a.links.length || b.at.localeCompare(a.at))
-    .filter((x) => {
-      if (x.about.length && x.about.every((t) => seen.has(t))) return false;
-      x.about.forEach((t) => seen.add(t));
-      return true;
-    })
-    .slice(0, RULES.headlines);
+  const sorted = recent(list, today, RULES.shortDays).sort(
+    (a, b) => rank(b) - rank(a) || b.links.length - a.links.length || b.at.localeCompare(a.at),
+  );
+  const news = sorted.filter((x) => {
+    if (rank(x) === 1) return true;
+    const who = rank(x) === 2 ? x.named : x.about;
+    if (who.every((t) => seen.has(t))) return false;
+    who.forEach((t) => seen.add(t));
+    return true;
+  });
+  const main = news.filter((x) => rank(x) > 0);
+  return [...main, ...news.filter((x) => rank(x) === 0).slice(0, 1)].slice(0, RULES.headlines);
 }

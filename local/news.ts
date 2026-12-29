@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import type { NewsHeadline, NewsPage } from '../src/data/types.ts';
 import { addDays, cairo, fullLabel } from './calendar.ts';
 import type { Store } from './store.ts';
-import type { NewsFile, NewsNames } from './types.ts';
+import type { NewsFile, NewsNames, ShortName } from './types.ts';
 
 export interface NewsSource {
   id: string;
@@ -62,6 +62,8 @@ const KEEP = 1500;
 const MAX_BYTES = 5e6;
 const PAUSE = 1500;
 const HOUR = 36e5;
+/** One higher whenever the rules for finding companies change */
+const RULES = 2;
 
 // ---- Reading a feed ----
 
@@ -90,9 +92,26 @@ export interface FeedItem {
   /** everything the feed contains, only to find companies; it is not stored */
   text: string;
 }
-/** Lists that some articles carry along whatever they are about: exchange rates of a bank, risers and fallers of the day */
-const withoutLists = (x: string) =>
+const DIVIDEND = /توزيع|كوبون|dividend|coupon/i;
+/** "through a number of banks", "at the branches of ..." */
+const PAID_AT =
+  /(?<!\p{L})(?:من خلال|عبر|عن طريق|لد[ىي]|بواسطة)\s+(?:[^\s.]+\s+){0,3}?(?:ال)?(?:بنوك|بنك|فروع)(?!\p{L})|\b(?:through|via|at)\s+(?:[^\s.]+\s+){0,6}?(?:banks?|branches)\b/iu;
+/** A bank that only pays out the dividend of another company: the list of places is cut off, the rest of the sentence stays */
+export const withoutPayingBanks = (x: string) =>
   x
+    .split(/(?<=[.!?؛])\s+/)
+    .map((sentence) => {
+      const at = sentence.search(PAID_AT);
+      return at >= 0 && DIVIDEND.test(sentence.slice(0, at)) ? sentence.slice(0, at) + '.' : sentence;
+    })
+    .join(' ');
+/**
+ * Parts that name companies without being about them: exchange rates of a bank, risers and fallers of the day,
+ * places where a dividend is paid, and courts for "commercial arbitration", which sound like a bank.
+ */
+const withoutLists = (x: string) =>
+  withoutPayingBanks(x)
+    .replace(/(?:ال|لل)?تحكيم التجاري \S+/g, ' ')
     .replace(/\([^()]{2,20}\)\s*Buy\s*[\d.]+\s*Sell\s*[\d.]+/g, ' ')
     .replace(/In the (?:green|red): (?:[^.]|\.(?=\d))*\./g, ' ');
 const onHost = (url: string, host: string) => {
@@ -183,6 +202,14 @@ const PRICE_LIST = words(
   '^\\W*(?:سعر|اسعار) (?:صرف )?(?:الدولار|اليورو|العملات|الذهب|الريال|الاسترليني|الجنيه|الدرهم|الدينار)|egyptian pound at \\d|gold prices? in egypt',
 );
 export const isPriceList = (title: string) => PRICE_LIST.test(plain(title));
+/** Lists of active, rising or falling shares: whoever stands there is not what the headline is about */
+const SHARE_LIST = words(
+  'انشط (?:\\S+ ){0,2}(?:ال)?(?:اسهم|سهما?|شركات)|(?:ال)?اسهم (?:ال)?(?:نشطه|رابحه|خاسره|مرتفعه|منخفضه|متراجعه|صاعده|هابطه)|اكثر (?:نشاط|ارتفاع|انخفاض|تراجع|صعود|هبوط|تداول)ا?(?!\\p{L})|most[- ](?:active|traded)|(?:top|biggest) (?:\\S+ ){0,2}(?:stocks|shares)\\b|\\b(?:gainers|losers|risers|fallers)\\b',
+);
+export const isShareList = (title: string) => SHARE_LIST.test(plain(title));
+/** A short name in the headline counts if the full name stands in the text and no company with a similar name in the headline */
+export const byShortName = (title: string, text: string, names: string[], s?: ShortName) =>
+  !!s && mentions(title, s.short) && !mentions(title, s.others) && mentions(text, names);
 export const isMarket = (title: string) => {
   const t = plain(title);
   return MARKET.test(t) && (!ABROAD.test(t) || /مصر/.test(t));
@@ -281,9 +308,9 @@ export class News {
     return text;
   }
 
-  /** Changes when a name, a company or a feed was added: then the last days are searched again */
+  /** Changes with a name, a company, a feed or the rules: then the last days are searched again */
   private search() {
-    const text = JSON.stringify([namesOf(this.store), SOURCES.map((s) => s.feeds)]);
+    const text = JSON.stringify([RULES, namesOf(this.store), this.store.shortNames(), SOURCES.map((s) => s.feeds)]);
     return createHash('sha256').update(text).digest('hex').slice(0, 12);
   }
 
@@ -359,22 +386,29 @@ export class News {
 
   private keep(s: NewsSource, found: FeedItem[], error: string, names: [string, string[]][], from: string) {
     const now = this.now();
+    const shorts = this.store.shortNames();
     this.store.changeNews((f) => {
       const known = new Map(f.items.flatMap((x) => x.links.map((l) => [l.url, x] as const)));
+      const namesFor = (t: string) => names.find(([x]) => x === t)?.[1] ?? [];
       let left = 0;
       for (const x of new Map(found.map((y) => [y.url, y])).values()) {
         if (isPriceList(x.title)) continue;
         const about = names.filter(([, list]) => mentions(x.text, list)).map(([t]) => t);
         const market = isMarket(x.title);
+        const short = about.filter((t) => byShortName(x.title, x.text, namesFor(t), shorts[t]));
         const old = known.get(x.url);
-        // Names that were added since
-        if (old) old.about = [...new Set([...old.about, ...about])];
+        // Names or rules may have changed since. What other websites wrote about the same event stays.
+        if (old) {
+          old.links.forEach((l) => l.url === x.url && Object.assign(l, { about, short }));
+          const all = old.links.every((l) => l.about);
+          old.about = [...new Set([...(all ? [] : old.about), ...old.links.flatMap((l) => l.about ?? [])])];
+        }
         if (old || (!about.length && !market)) continue;
         if (isRumour(`${x.title} ${x.start}`)) {
           left++;
           continue;
         }
-        const link = { source: s.id, url: x.url, title: x.title };
+        const link = { source: s.id, url: x.url, title: x.title, about, short };
         const id = createHash('sha256').update(x.url).digest('hex').slice(0, 12);
         const item = { ...{ id, title: x.title, lang: s.lang, at: x.at, about, market }, links: [link] };
         known.set(x.url, item);
@@ -428,11 +462,20 @@ export class News {
       });
       return 'Saved.';
     }
-    const { t, names } = body ?? {};
-    if (typeof t !== 'string' || !this.store.watchlist().includes(t) || typeof names !== 'string') return 'Not saved.';
-    const list = [...new Set(names.split(/[,،;\n]/).map((x) => x.trim()))].filter((x) => x.length > 2);
-    if (list.length > 10 || list.some((x) => x.length > 80)) return 'Not saved.';
-    this.store.saveNewsNames({ ...this.store.newsNames(), [t]: list });
+    const { t, names, short, others } = body ?? {};
+    if (typeof t !== 'string' || !this.store.watchlist().includes(t)) return 'Not saved.';
+    const read = (text: unknown) => {
+      if (typeof text !== 'string') return undefined;
+      const list = [...new Set(text.split(/[,،;\n]/).map((x) => x.trim()))].filter((x) => x.length > 2);
+      return list.length > 10 || list.some((x) => x.length > 80) ? undefined : list;
+    };
+    const [a, b, c] = [read(names), read(short), read(others)];
+    if (a) this.store.saveNewsNames({ ...this.store.newsNames(), [t]: a });
+    else if (b || c) {
+      const all = this.store.shortNames();
+      const old = Object.hasOwn(all, t) ? all[t]! : { short: [], others: [] };
+      this.store.saveShortNames({ ...all, [t]: { short: b ?? old.short, others: c ?? old.others } });
+    } else return 'Not saved.';
     return 'Saved.';
   }
 }
@@ -464,9 +507,13 @@ export function newsPage(store: Store, now: Date): NewsPage {
             {
               ...x,
               about,
-              named: about.filter((t) => x.links.some((l) => mentions(l.title, names[t] ?? []))),
+              named: about.filter((t) =>
+                x.links.some(
+                  (l) => !isShareList(l.title) && (mentions(l.title, names[t] ?? []) || l.short?.includes(t)),
+                ),
+              ),
               day: cairo(new Date(x.at)).day,
-              links: x.links.map((l) => ({ ...l, source: name(l.source) })),
+              links: x.links.map(({ source, url, title }) => ({ source: name(source), url, title })),
             },
           ]
         : [];
@@ -489,5 +536,6 @@ export function newsPage(store: Store, now: Date): NewsPage {
     }),
     byHand: BY_HAND,
     names,
+    shorts: Object.fromEntries(Object.entries(store.shortNames()).filter(([t]) => watch.includes(t))),
   };
 }
