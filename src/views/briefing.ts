@@ -1,16 +1,17 @@
 // The reading lengths of the real news: fixed sentences filled with checked data. Local mode only.
-import { important, largest, lastMove, recent, RULES, type Move } from '../calc/briefing';
+import { age, important, largest, lastMove, recent, RULES, type Move } from '../calc/briefing';
 import { priceEarnings } from '../calc/prices';
 import type { NewsHeadline, NewsPage, Stock } from '../data/types';
 import type { Context } from '../state';
 import { dayText, f, longDay } from '../ui/format';
 import { html, joinHtml, link, type Html } from '../ui/html';
 
-export const headline = (x: NewsHeadline) =>
+/** `t`: the company under which the headline stands */
+export const headline = (x: NewsHeadline, t?: string) =>
   html`<article class="art" data-news>
     <span class="kick small">${x.about.length ? x.about.join(', ') : 'Market'}</span>
     <span class="small dim"
-      >${dayText(x.day)}${x.about.length && !x.named.length ? '. Named only in the text, not in the headline' : ''}</span
+      >${dayText(x.day)}${(t ? !x.named.includes(t) : x.about.length && !x.named.length) ? '. Named only in the text, not in the headline' : ''}</span
     >
     <h3 dir="auto" lang="${x.lang}" style="margin:2px 0 6px;color:var(--ink);font-size:18px">${x.title}</h3>
     <p class="small dim">
@@ -97,11 +98,21 @@ const notices = (n: NewsPage) =>
         : html`<p class="dim">Nothing new.</p>`
     }`;
 
-/** Why there is no headline: not looked yet, or nothing found. Never "nothing happened". */
-export const none = (n: NewsPage, where = '') =>
-  n.tried
-    ? `No headline found${where}. That does not mean that nothing happened.`
-    : 'The program has not looked for news yet. It does so when it starts.';
+/** Why there is no headline: not looked yet, not complete, or nothing found. Never "nothing happened". */
+export const none = (n: NewsPage, days = 0, who = '') => {
+  if (!n.tried) return 'The program has not looked for news yet. It does so when it starts.';
+  const but = 'That does not mean that nothing happened.';
+  return n.since && days && age({ day: n.since }, n.today) < days - 1
+    ? `News collected only since ${dayText(n.since)}. No headline found since then${who}. ${but}`
+    : `No headline found${days ? ` in the last ${days} days` : ''}${who}. ${but}`;
+};
+
+/** Which length is chosen and what it contains */
+export const LENGTHS = {
+  '30': '30 seconds: only the most important',
+  '3': '3 minutes: the most important, and your companies with news',
+  full: 'Full article: the most important, your companies with news, and all headlines',
+} as const;
 
 /** 30 seconds. The first page already shows the index and the notices above. */
 export function short(c: Context, first = false) {
@@ -111,11 +122,11 @@ export function short(c: Context, first = false) {
     ${
       first
         ? ''
-        : html`<h2 style="margin-top:22px">In 30 seconds</h2>
+        : html`<h2 style="margin-top:22px">The most important first</h2>
             ${index(c)}`
     }${moves(c)}${first ? '' : notices(n)}
     <h3 style="margin-top:18px">Most important headlines, today and yesterday</h3>
-    ${top.length ? top.map(headline) : html`<p class="dim" data-none>${none(n, ' in the last 2 days')}</p>`}${first ? problems(n) : ''}
+    ${top.length ? top.map((x) => headline(x)) : html`<p class="dim" data-none>${none(n, RULES.shortDays)}</p>`}${first ? problems(n) : ''}
   </section>`;
 }
 
@@ -160,7 +171,11 @@ export function long(c: Context) {
   const { data, state } = c;
   const n = data.news!;
   const week = recent(n.items, n.today, RULES.longDays);
-  const list = state.watch.map((t) => ({ t, news: week.filter((x) => x.about.includes(t)) }));
+  const list = state.watch.map((t) => ({
+    t,
+    // Headlines that name the company come first, otherwise the order stays: newest first
+    news: week.filter((x) => x.about.includes(t)).sort((a, b) => +b.named.includes(t) - +a.named.includes(t)),
+  }));
   const quiet = list.filter((x) => !x.news.length).map((x) => x.t);
   return html`<section data-long>
     <h2 style="margin-top:30px">My companies with news in the last ${RULES.longDays} days</h2>
@@ -183,11 +198,11 @@ export function long(c: Context) {
                 </div>`,
             )}
           </dl>
-          ${news.slice(0, RULES.perCompany).map(headline)}
+          ${news.slice(0, RULES.perCompany).map((x) => headline(x, t))}
           ${news.length > RULES.perCompany ? html`<p class="small dim">${news.length - RULES.perCompany} more in “Full article”.</p>` : ''}
         </section>`;
       })}
-    ${quiet.length ? html`<p class="dim" style="margin-top:14px">${none(n, ` in the last ${RULES.longDays} days for ${quiet.join(', ')}`)}</p>` : ''}
+    ${quiet.length ? html`<p class="dim" style="margin-top:14px">${none(n, RULES.longDays, ` for ${quiet.join(', ')}`)}</p>` : ''}
     <p class="small dim">
       Figures come from the companies’ reports and were confirmed by you. A price move beside a headline does not mean
       that the news caused it.

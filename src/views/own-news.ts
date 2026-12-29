@@ -1,8 +1,9 @@
 // "News" with real headlines. Local mode only: source, date, headline and link, no copied article.
 import { age } from '../calc/briefing';
 import type { Context } from '../state';
+import { dayText } from '../ui/format';
 import { html, joinHtml, link } from '../ui/html';
-import { headline, long, none, problems, short } from './briefing';
+import { headline, LENGTHS, long, none, problems, short } from './briefing';
 import { readChoice } from './widgets';
 
 const DAYS = 7;
@@ -24,12 +25,12 @@ export function ownNews(c: Context) {
       ${names.map((t) => html`<button data-f="${t}" ${t === chosen ? html`class="go"` : ''} aria-pressed="${t === chosen}">${t}</button>`)}
     </div>
     <h2 style="margin-top:26px">Last ${DAYS} days${recent.length ? `: ${recent.length}` : ''}</h2>
-    ${top.length ? top.map(headline) : html`<p>${chosen === 'All' || !n.tried ? none(n) : `No headline found for ${chosen}. That does not mean that nothing happened.`}</p>`}
+    ${top.length ? top.map((x) => headline(x)) : html`<p>${chosen === 'All' || !n.tried ? none(n, DAYS) : none(n, DAYS, chosen === 'Market' ? ' for the market' : ` for ${chosen}`)}</p>`}
     ${
       rest.length
         ? html`<details style="margin-top:18px">
             <summary>More and older headlines: ${rest.length}</summary>
-            ${rest.slice(0, 200).map(headline)}
+            ${rest.slice(0, 200).map((x) => headline(x))}
           </details>`
         : ''
     }
@@ -42,6 +43,8 @@ export function ownNews(c: Context) {
       </p>
     </div>
     ${readChoice(state)}
+    <p data-length style="margin:0 0 12px"><b>${LENGTHS[state.read]}</b></p>
+    ${n.since ? html`<p class="small" data-since style="color:var(--mid)"><b>News collected only since ${dayText(n.since)}.</b> Older headlines may be missing.</p>` : ''}
     <div class="row" style="margin-bottom:12px"><button data-news-load>Look for news now</button></div>
     ${problems(n, true)}${short(c)}${state.read === '30' ? '' : long(c)}${state.read === 'full' ? all : ''}
     <details id="news-settings" style="margin-top:22px">
@@ -81,7 +84,9 @@ export function ownNews(c: Context) {
         <h2>Names the program looks for</h2>
         <p class="small dim">
           Separate several names with a comma, also in Arabic. A company is found only if one of its names stands in the
-          headline or at the beginning of the text.
+          headline or in the text that the feed contains. Some websites, such as Al Borsa and Hapi Journal, put only the
+          beginning of each article into the feed. After a change, the last seven days are read again within some
+          minutes.
         </p>
         ${state.watch.map(
           (t) =>

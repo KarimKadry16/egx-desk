@@ -53,6 +53,11 @@
 | 5 | Low | On the first page the reading buttons changed nothing with real data. The first page now always shows the 30 seconds | `briefing.test.ts` |
 | 5 | Medium | A headline about another company stood under an own company that is only named in the text. The page now says so | `briefing.test.ts` |
 | 5 | Low | The same treasury auction appeared twice from two websites | `news.test.ts` |
+| 5 | High | The page said that there was no headline in seven days, but it knew only the newest page of each feed since the first start. Older pages are read now, and an incomplete week is named | `news.test.ts`, `briefing.test.ts` |
+| 5 | Medium | Companies named further down in a full text were not found | `news.test.ts` |
+| 5 | Medium | Two feed pages with the same oldest time, or an article in two sections, could end the reading too early | `news.test.ts` |
+| 5 | Low | Double headlines that were already stored stayed double | `news.test.ts` |
+| 5 | Open | Al Borsa and Hapi Journal give only the beginning of an article. Finding companies further down would need opening each article; the owner decides | – |
 | 3 | High | The date above the headline belonged to the companies while the index was already one day newer | `own-pages.test.ts` |
 | 3 | Medium | The button suggested loading prices although the requests left today were not enough | `own-pages.test.ts` |
 | 3 | Low | The planner asked for 100% and said at the same time that a part stays in cash | `own-pages.test.ts` |

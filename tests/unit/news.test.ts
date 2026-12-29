@@ -5,6 +5,7 @@ import {
   isMarket,
   isPriceList,
   isRumour,
+  joinSame,
   mentions,
   News,
   newsPage,
@@ -68,6 +69,7 @@ describe('reading a feed', () => {
         url: 'https://example.com/a',
         at: '2026-12-28T14:00:00.000Z',
         start: 'Text.',
+        text: 'Amber “Mills” & Co grows Text.',
       },
     ]);
   });
@@ -83,6 +85,19 @@ describe('reading a feed', () => {
     ];
     expect(readFeed(feed(bad), 'example.com', new Date(NOW))).toEqual([]);
     expect(readFeed('<html>Attention</html>', 'example.com', new Date(NOW))).toEqual([]);
+  });
+  it('reads the full text, but not the lists that every article carries along', () => {
+    const xml = (full: string) =>
+      feed([{ title: 'Ports', link: 'https://example.com/a' }]).replace(
+        '</item>',
+        `<content:encoded><![CDATA[<p>${full}</p>]]></content:encoded></item>`,
+      );
+    const text = (full: string) => readFeed(xml(full), 'example.com', new Date(NOW))[0]!.text;
+    expect(text('x '.repeat(900) + 'Amber Mills builds.')).toContain('Amber Mills builds.');
+    const lists =
+      'USD (AMB) Buy 12.34 Sell 12.56 In the green: AMB (+3.4%), and Blue Quay (+1.3%). In the red: Azure Port (-1.0%).';
+    expect(mentions(text(lists), ['AMB', 'Blue Quay', 'Azure Port'])).toBe(false);
+    expect(text(lists + ' Amber Mills builds.')).toContain('Amber Mills builds.');
   });
   it('follows robots.txt', () => {
     expect(allowed('', '/feed')).toBe(true);
@@ -135,6 +150,8 @@ describe('finding companies and the market', () => {
       expect([x, isRumour(x)]).toEqual([x, false]);
     expect(isPriceList('سعر الدولار في مصر اليوم')).toBe(true);
     expect(isPriceList('Egyptian pound at 1.23/1.24 against dollar')).toBe(true);
+    expect(isPriceList('سعر الدينار الكويتي مقابل الجنيه اليوم')).toBe(true);
+    expect(isPriceList('أسعار الدرهم الإماراتي في البنوك')).toBe(true);
     expect(isPriceList('أسعار الفائدة في مصر')).toBe(false);
   });
   it('joins the same event only if words, figures and day fit', () => {
@@ -180,7 +197,7 @@ describe('loading news', () => {
       // After midnight in Cairo
       [[], true, '2026-12-28', 'Al Borsa'],
     ]);
-    expect(p.sources[0]).toMatchObject({ left: first.feeds.length, ok: '28 Dec 2026, 20:00 Cairo time' });
+    expect(p.sources[0]).toMatchObject({ left: 1, ok: '28 Dec 2026, 20:00 Cairo time' });
     // Nobody learns the watchlist, and the text of the article is not stored
     expect(asked.join()).not.toMatch(/XAAA|XBBB|Amber|Blue|العنبر/);
     expect(JSON.stringify(w.store.news())).not.toContain('Text.');
@@ -190,7 +207,9 @@ describe('loading news', () => {
       expect(page).toContain(`href="https://${first.host}/1"`);
     }
     expect(text.news).toContain('28 December 2026');
-    expect(view(w, 'XBBB').news).toContain('No headline found for XBBB. That does not mean that nothing happened.');
+    expect(view(w, 'XBBB').news).toContain(
+      'News collected only since 28 December 2026. No headline found since then for XBBB. That does not mean that nothing happened.',
+    );
     expect(view(w, 'Market').news.split('data-all')[1]).not.toContain('Amber Mills opens');
   });
   it('shows one event once with all its links, and nothing twice after the next look', async () => {
@@ -206,6 +225,126 @@ describe('loading news', () => {
     await news.tick();
     expect(page().items).toHaveLength(1);
     expect(page().items[0]!.links).toHaveLength(2);
+  });
+  it('joins headlines that were already stored twice', () => {
+    const item = (source: string, title: string, at: string, about: string[] = []) => ({
+      ...{ id: source, title, lang: 'en' as const, at, about, market: true },
+      links: [{ source, url: `https://example.com/${source}`, title }],
+    });
+    const two = [
+      item('hapi', 'Bank accepts bids of 123.4 million dollars for treasury bills', '2026-12-28T20:00:00Z', ['XAAA']),
+      item('amwal', 'Bank accepts offers of 123.4 million dollars for treasury bills at 4.8%', '2026-12-28T15:00:00Z'),
+    ];
+    const [one, ...more] = joinSame(two);
+    expect(more).toEqual([]);
+    expect(one).toMatchObject({ id: 'amwal', about: ['XAAA'] });
+    expect(one!.links.map((l) => l.source)).toEqual(['amwal', 'hapi']);
+    expect(joinSame([one!, two[0]!])).toHaveLength(2);
+  });
+  /** A feed with one article a day, ten days back, three on a page */
+  const paged = (w: { now: Date }, host: string) => (url: string) => {
+    const page = +(new URL(url).searchParams.get('paged') ?? 1);
+    const day = (n: number) => new Date(+w.now - n * 864e5 - 36e5);
+    const list = [0, 1, 2].map((k) => (page - 1) * 3 + k).filter((n) => n < 10);
+    return list.length
+      ? feed(
+          list.map((n) => ({
+            title: `Amber Mills day ${day(n).toISOString().slice(0, 10)}`,
+            link: `https://${host}/${day(n).toISOString().slice(0, 10)}`,
+            date: day(n).toUTCString(),
+          })),
+        )
+      : 404;
+  };
+  it('reads older pages: seven days at the first start, then only back to the last look', async () => {
+    const { w, asked } = setup();
+    const ask = paged(w.clock, second.host);
+    const news = new News(
+      w.store,
+      () => w.clock.now,
+      async (url) => {
+        asked.push(url);
+        const x = url.endsWith('robots.txt')
+          ? ''
+          : url.includes('//' + second.host)
+            ? ask(url)
+            : quiet(new URL(url).hostname);
+        return new Response(typeof x === 'string' ? x : '', { status: typeof x === 'string' ? 200 : x });
+      },
+      0,
+    );
+    const pages = () =>
+      asked.splice(0).filter((x) => x.includes('//' + second.host) && x.includes('/feed')).length / second.feeds.length;
+    w.store.changeNews((f) => (f.off = SOURCES.filter((s) => s !== second).map((s) => s.id)));
+    await news.tick();
+    expect(pages()).toBe(3);
+    const since = () => newsPage(w.store, w.clock.now).since;
+    expect(newsPage(w.store, w.clock.now).items.length).toBeGreaterThanOrEqual(7);
+    expect(since()).toBeUndefined();
+    // Four hours later: one page is enough
+    w.clock.now = new Date('2026-12-28T22:30:00Z');
+    await news.tick();
+    expect(pages()).toBe(1);
+    // After five days of pause: back to the last look, without a gap
+    w.clock.now = new Date('2027-01-02T22:30:00Z');
+    await news.tick();
+    expect(pages()).toBe(2);
+    expect(since()).toBeUndefined();
+    const days = newsPage(w.store, w.clock.now).items.map((x) => x.title.slice(-10));
+    for (const d of ['2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']) expect(days).toContain(d);
+    // A new name is searched for in all seven days, soon
+    w.store.saveNewsNames({ XAAA: ['Amber'] });
+    w.clock.now = new Date('2027-01-02T22:35:00Z');
+    await news.tick();
+    expect(pages()).toBe(0);
+    w.clock.now = new Date('2027-01-02T22:45:00Z');
+    await news.tick();
+    expect(pages()).toBe(3);
+    // robots.txt also counts for older pages, and an article is never opened
+    expect(asked.some((x) => /\/2026-|\/2027-/.test(new URL(x).pathname))).toBe(false);
+  });
+  it('goes on if two pages end at the same time, as with a newspaper that dates all articles alike', async () => {
+    const { w } = setup();
+    const dates = [
+      'Sun, 27 Dec 2026 22:00:00 +0000',
+      'Sun, 27 Dec 2026 22:00:00 +0000',
+      'Fri, 18 Dec 2026 22:00:00 +0000',
+    ];
+    const news = new News(
+      w.store,
+      () => w.clock.now,
+      async (url) => {
+        const u = new URL(url);
+        const n = +(u.searchParams.get('paged') ?? 1);
+        const item = { title: `Amber Mills part ${n}`, link: `https://${second.host}/${n}`, date: dates[n - 1] };
+        return new Response(u.pathname === '/robots.txt' ? '' : feed([item]));
+      },
+      0,
+    );
+    w.store.changeNews((f) => (f.off = SOURCES.filter((s) => s !== second).map((s) => s.id)));
+    await news.tick();
+    const p = newsPage(w.store, w.clock.now);
+    expect(p.items).toHaveLength(3);
+    expect(p.since).toBeUndefined();
+  });
+  it('says since when the news are complete if older pages cannot be read', async () => {
+    const { w } = setup();
+    const ask = paged(w.clock, second.host);
+    const news = new News(
+      w.store,
+      () => w.clock.now,
+      async (url) => {
+        const x = url.endsWith('robots.txt') ? 'User-agent: *\nDisallow: /*paged=' : ask(url);
+        return new Response(typeof x === 'string' ? x : '', { status: typeof x === 'string' ? 200 : x });
+      },
+      0,
+    );
+    w.store.changeNews((f) => (f.off = SOURCES.filter((s) => s !== second).map((s) => s.id)));
+    await news.tick();
+    const p = newsPage(w.store, w.clock.now);
+    expect(p.since).toBe('2026-12-28');
+    expect(p.sources[1]!.error).toContain('does not allow');
+    expect(p.items.length).toBe(3);
   });
   it('a source that fails keeps its old headlines and never stops the others', async () => {
     const answers: Record<string, string | number> = {

@@ -19,7 +19,11 @@ export interface NewsSource {
 export const SOURCES: NewsSource[] = [
   {
     ...{ id: 'alborsa', name: 'Al Borsa', home: 'https://alborsaanews.com/', host: 'alborsaanews.com', lang: 'ar' },
-    feeds: ['https://alborsaanews.com/category/البورصة-والشركات/feed', 'https://alborsaanews.com/category/البنوك/feed'],
+    feeds: [
+      'https://alborsaanews.com/category/البورصة-والشركات/feed',
+      'https://alborsaanews.com/category/البنوك/feed',
+      'https://alborsaanews.com/category/العقارات/feed',
+    ],
   },
   {
     ...{ id: 'amwal', name: 'Amwal Al Ghad', home: 'https://amwalalghad.com/', host: 'amwalalghad.com' },
@@ -50,6 +54,9 @@ export const BY_HAND: [string, string][] = [
 ];
 
 const AGAIN_HOURS = 4;
+/** Older pages of a feed are read back to the last look, at most this many days and pages */
+const BACK_DAYS = 7;
+const PAGES = 20;
 const KEEP_DAYS = 60;
 const KEEP = 1500;
 const MAX_BYTES = 5e6;
@@ -78,9 +85,16 @@ export interface FeedItem {
   url: string;
   /** exact time, ISO */
   at: string;
-  /** beginning of the text, only to find companies; it is not stored */
+  /** beginning of the text, to recognise rumours; it is not stored */
   start: string;
+  /** everything the feed contains, only to find companies; it is not stored */
+  text: string;
 }
+/** Lists that some articles carry along whatever they are about: exchange rates of a bank, risers and fallers of the day */
+const withoutLists = (x: string) =>
+  x
+    .replace(/\([^()]{2,20}\)\s*Buy\s*[\d.]+\s*Sell\s*[\d.]+/g, ' ')
+    .replace(/In the (?:green|red): (?:[^.]|\.(?=\d))*\./g, ' ');
 const onHost = (url: string, host: string) => {
   try {
     const u = new URL(url);
@@ -96,8 +110,9 @@ export function readFeed(xml: string, host: string, now: Date): FeedItem[] {
     const url = field(item!, 'link');
     const time = Date.parse(field(item!, 'pubDate'));
     if (!title || !onHost(url, host) || !(time > 0) || time > +now + 24 * HOUR) return [];
-    const start = (field(item!, 'description') || field(item!, 'content:encoded')).slice(0, 400);
-    return [{ title, url, at: new Date(time).toISOString(), start }];
+    const [short, full] = [field(item!, 'description'), field(item!, 'content:encoded')];
+    const text = withoutLists(`${title} ${short} ${full}`).trim();
+    return [{ title, url, at: new Date(time).toISOString(), start: (short || full).slice(0, 400), text }];
   });
 }
 /** What robots.txt says for programs without a rule of their own: the longest matching line counts */
@@ -165,7 +180,7 @@ const ABROAD = words(
 );
 /** Daily lists of currency and gold prices name many banks, but are no news about them */
 const PRICE_LIST = words(
-  '^\\W*(?:سعر|اسعار) (?:صرف )?(?:الدولار|اليورو|العملات|الذهب|الريال|الاسترليني|الجنيه)|egyptian pound at \\d|gold prices? in egypt',
+  '^\\W*(?:سعر|اسعار) (?:صرف )?(?:الدولار|اليورو|العملات|الذهب|الريال|الاسترليني|الجنيه|الدرهم|الدينار)|egyptian pound at \\d|gold prices? in egypt',
 );
 export const isPriceList = (title: string) => PRICE_LIST.test(plain(title));
 export const isMarket = (title: string) => {
@@ -196,6 +211,24 @@ export function sameEvent(a: Pick<NewsHeadline, 'title' | 'at'>, b: Pick<NewsHea
   const [na, nb] = [numbers(a.title), numbers(b.title)];
   if (na && nb && na !== nb) return false;
   return both >= 3 && both / (x.size + y.size - both) >= 0.6;
+}
+
+type Stored = NewsFile['items'][number];
+/** Joins stored headlines of different websites about the same event. The first report stays, with all links. */
+export function joinSame(items: Stored[]) {
+  const out: Stored[] = [];
+  for (const x of [...items].sort((a, b) => a.at.localeCompare(b.at))) {
+    const same = out.find(
+      (y) => y.lang === x.lang && !y.links.some((l) => x.links.some((m) => m.source === l.source)) && sameEvent(x, y),
+    );
+    if (!same) out.push(x);
+    else {
+      same.links = [...same.links, ...x.links];
+      same.about = [...new Set([...same.about, ...x.about])];
+      same.market ||= x.market;
+    }
+  }
+  return out;
 }
 
 // ---- Loading ----
@@ -248,89 +281,127 @@ export class News {
     return text;
   }
 
+  /** Changes when a name, a company or a feed was added: then the last days are searched again */
+  private search() {
+    const text = JSON.stringify([namesOf(this.store), SOURCES.map((s) => s.feeds)]);
+    return createHash('sha256').update(text).digest('hex').slice(0, 12);
+  }
+
+  /** One feed, page by page, back to `until`. Returns since when it is complete. */
+  private async read(s: NewsSource, feed: string, robots: string, until: number, found: FeedItem[]) {
+    let oldest = +this.now();
+    /** of this feed only: another section of the website may show the same articles */
+    const seen = new Set<string>();
+    for (let page = 1; page <= PAGES; page++) {
+      const u = new URL(feed);
+      if (page > 1) u.searchParams.set('paged', String(page));
+      if (!allowed(robots, u.pathname + u.search) || !allowed(robots, decodeURI(u.pathname) + u.search))
+        throw new Refused(REFUSED);
+      // After the last page the website answers "not found"
+      const xml = await this.get(u.href, s.host, page > 1 ? '' : undefined);
+      if (!xml && page > 1) return until;
+      const items = readFeed(xml, s.host, this.now());
+      if (!items.length) {
+        if (page === 1) throw new Refused('The feed was empty or has changed.');
+        return oldest;
+      }
+      const fresh = page === 1 || items.some((x) => !seen.has(x.url));
+      items.forEach((x) => seen.add(x.url));
+      found.push(...items);
+      oldest = Math.min(oldest, ...items.map((x) => Date.parse(x.at)));
+      if (oldest <= until) return until;
+      // The website ignores the page number
+      if (!fresh) return oldest;
+    }
+    return oldest;
+  }
+
   /** One source after another, slowly. A source that fails never stops the others, and a block is respected. */
   async load() {
     if (this.busy) return;
     this.busy = true;
     try {
       const names = Object.entries(namesOf(this.store));
+      const search = this.search();
+      const again = this.store.news().searched !== search;
+      const week = +this.now() - BACK_DAYS * 24 * HOUR;
       for (const s of SOURCES) {
         if (this.store.news().off.includes(s.id)) continue;
         const found: FeedItem[] = [];
         let error = '';
+        const last = this.store.news().sources[s.id];
+        // An hour more, because articles can appear a little later than their time says
+        const known = !again && last?.from && last.ok ? Date.parse(last.ok) - HOUR : 0;
+        const until = Math.max(week, known);
+        let from = until;
         try {
           const robots = await this.get(`https://${s.host}/robots.txt`, s.host, '');
           // A page with markup is a refusal, not a list of rules
           if (/<html/i.test(robots)) throw new Refused(REFUSED);
           for (const feed of s.feeds) {
-            const { href, pathname } = new URL(feed);
-            if (!allowed(robots, pathname) || !allowed(robots, decodeURI(pathname))) throw new Refused(REFUSED);
-            const items = readFeed(await this.get(href, s.host), s.host, this.now());
-            if (!items.length) throw new Refused('The feed was empty or has changed.');
-            found.push(...items);
+            from = Math.max(from, await this.read(s, feed, robots, until, found));
           }
         } catch (e) {
           error = e instanceof Refused ? e.message : 'The website could not be reached.';
         }
-        this.keep(s, found, error, names);
+        // Without a gap to the last look, the older headlines are still complete
+        if (known && from <= Date.parse(last!.ok!)) from = Math.min(from, Date.parse(last!.from!));
+        this.keep(s, found, error, names, new Date(from).toISOString());
       }
-      this.store.changeNews((f) => (f.tried = this.now().toISOString()));
+      this.store.changeNews((f) => {
+        f.tried = this.now().toISOString();
+        f.searched = search;
+      });
     } finally {
       this.busy = false;
     }
   }
 
-  private keep(s: NewsSource, found: FeedItem[], error: string, names: [string, string[]][]) {
+  private keep(s: NewsSource, found: FeedItem[], error: string, names: [string, string[]][], from: string) {
     const now = this.now();
     this.store.changeNews((f) => {
       const known = new Map(f.items.flatMap((x) => x.links.map((l) => [l.url, x] as const)));
       let left = 0;
-      for (const x of found) {
+      for (const x of new Map(found.map((y) => [y.url, y])).values()) {
         if (isPriceList(x.title)) continue;
-        const text = `${x.title} ${x.start}`;
-        const about = names.filter(([, list]) => mentions(text, list)).map(([t]) => t);
+        const about = names.filter(([, list]) => mentions(x.text, list)).map(([t]) => t);
         const market = isMarket(x.title);
         const old = known.get(x.url);
         // Names that were added since
         if (old) old.about = [...new Set([...old.about, ...about])];
         if (old || (!about.length && !market)) continue;
-        if (isRumour(text)) {
+        if (isRumour(`${x.title} ${x.start}`)) {
           left++;
           continue;
         }
         const link = { source: s.id, url: x.url, title: x.title };
-        const same = f.items.find(
-          (y) => y.lang === s.lang && y.links.every((l) => l.source !== s.id) && sameEvent(x, y),
-        );
-        if (same) {
-          same.links.push(link);
-          same.about = [...new Set([...same.about, ...about])];
-          known.set(x.url, same);
-          continue;
-        }
         const id = createHash('sha256').update(x.url).digest('hex').slice(0, 12);
         const item = { ...{ id, title: x.title, lang: s.lang, at: x.at, about, market }, links: [link] };
         known.set(x.url, item);
         f.items.push(item);
       }
       const oldest = addDays(cairo(now).day, -KEEP_DAYS);
-      f.items = f.items
+      f.items = joinSame(f.items)
         .filter((x) => x.at.slice(0, 10) >= oldest)
         .sort((a, b) => b.at.localeCompare(a.at))
         .slice(0, KEEP);
       const before = f.sources[s.id];
       f.sources[s.id] = {
         tried: now.toISOString(),
-        ...(error ? { ...(before?.ok ? { ok: before.ok } : {}), error } : { ok: now.toISOString() }),
+        ...(error
+          ? { ...(before?.ok ? { ok: before.ok } : {}), ...(before?.from ? { from: before.from } : {}), error }
+          : { ok: now.toISOString(), from }),
         left,
       };
     });
   }
 
   async tick() {
-    const { tried } = this.store.news();
-    if (this.store.watchlist().length && !(Date.parse(tried ?? '') > +this.now() - AGAIN_HOURS * HOUR))
-      await this.load();
+    if (!this.store.watchlist().length) return;
+    const { tried, searched } = this.store.news();
+    const since = +this.now() - (Date.parse(tried ?? '') || 0);
+    // New names or feeds do not wait for four hours
+    if (since >= AGAIN_HOURS * HOUR || (searched !== this.search() && since >= 10 * 60e3)) await this.load();
   }
   start() {
     // A damaged file is shown by the page; the next look tries again
@@ -376,6 +447,14 @@ export function newsPage(store: Store, now: Date): NewsPage {
     const c = cairo(new Date(iso));
     return `${fullLabel(c.day)}, ${c.time} Cairo time`;
   };
+  const today = cairo(now).day;
+  /** the latest first complete day of all sources that work */
+  const since = SOURCES.filter((s) => !f.off.includes(s.id))
+    .flatMap((s) => f.sources[s.id]?.from ?? [])
+    .map((x) => cairo(new Date(x)).day)
+    .reduce((a, b) => (a > b ? a : b), '');
+  // Headlines from the time before the program noted this
+  const unknown = !since && f.tried ? cairo(new Date(f.tried)).day : '';
   const name = (id: string) => SOURCES.find((s) => s.id === id)?.name ?? id;
   return {
     items: f.items.flatMap((x) => {
@@ -396,8 +475,9 @@ export function newsPage(store: Store, now: Date): NewsPage {
       .notices()
       .items.filter((x) => !x.read)
       .map(({ t, text, at }) => ({ t, text, at })),
-    today: cairo(now).day,
+    today,
     ...(f.tried ? { tried: when(f.tried) } : {}),
+    ...((since || unknown) > addDays(today, 1 - BACK_DAYS) ? { since: since || unknown } : {}),
     sources: SOURCES.map((s) => {
       const x = f.sources[s.id];
       return {

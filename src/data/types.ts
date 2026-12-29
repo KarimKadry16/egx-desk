@@ -214,6 +214,8 @@ export interface NewsPage {
   today: string;
   /** last look, as text */
   tried?: string;
+  /** the first day with complete news, if that is less than a week ago */
+  since?: string;
   sources: { id: string; name: string; home: string; on: boolean; ok?: string; error?: string; left: number }[];
   byHand: Source[];
   /** names that are looked for, by ticker */
