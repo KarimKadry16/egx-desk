@@ -89,7 +89,9 @@
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | Low       | Public holidays are not known to the program. After a holiday it says that prices "are not loaded yet, or the exchange was closed" | Package 4                                     |
 | Low       | A small bonus issue of less than 20% is only found by the button "Check for splits", offered every 30 days                         | Package 3, company figures                    |
-| Low       | The start file for Windows is not yet tried by double-click. The program itself is tested on Windows on GitHub                     | With the setup guide                          |
+| Medium    | The ZIP for Windows is not yet tried on a real Windows computer, and it is not known whether "Unblock" is enough for its warnings  | Test computer of the owner, before publishing |
+| Low       | "Choose what I am told": a number typed in the same moment in which a tick is saved is lost, because the page draws itself again   | With the next change of the notices           |
+| Low       | The version of Node.js in the ZIP has to be raised by hand in `windows/node.json` when a new one closes a security gap             | With the monthly review                       |
 | Low       | The same event appears twice if two websites use very different headlines                                                          | With the summaries                            |
 | Low       | Sold shares are not part of the gains. The number of a purchase has to be lowered by hand                                          | Ask the owner                                 |
 | Low       | On a phone the marked place in a report picture must be scrolled into sight                                                        | With the phone version                        |

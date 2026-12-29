@@ -34,7 +34,7 @@ export function panel(
       ${s.last ? `Closing prices up to ${longDay(s.last)}.` : 'No prices stored yet.'} ${s.used} of ${s.limit} free
       requests used today.
     </p>
-    ${s.key ? '' : html`<p style="color:var(--low)">No EODHD key found in the file .env. New prices cannot be loaded.</p>`}
+    ${s.key ? '' : html`<p style="color:var(--low)">${s.noKey ?? 'No EODHD key found in the file .env. New prices cannot be loaded.'}</p>`}
     <div class="row">
       ${s.load && !enough(s.load) ? '' : html`<button class="go" data-step="load" ${s.key && s.load ? '' : 'disabled'}>${s.load ? `Load new prices (up to ${requests(s.load)})` : 'Prices are up to date'}</button>`}${s.splits && enough(s.splits) ? html`<button data-step="splits" ${s.key ? '' : 'disabled'}>Check for splits (${requests(s.splits)})</button>` : ''}
     </div>

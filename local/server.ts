@@ -10,13 +10,14 @@ import { ratingId, ratingProblem, ratingSeal } from './analysts.ts';
 import { checkSplits, decide, loadNeeds } from './load.ts';
 import { cairo } from './calendar.ts';
 import { Cpi } from './cpi.ts';
+import { saveKey } from './key.ts';
 import { actGems, gemId, gemSeal, noteGems, partProblem } from './gems.ts';
 import { Iphone } from './iphone.ts';
 import { News } from './news.ts';
 import { goodSettings } from './notices.ts';
 import { figureId, seal, unusable } from './figures.ts';
 import { TICKER, type Store } from './store.ts';
-import type { Page } from './types.ts';
+import type { Pack, Page } from './types.ts';
 
 const TYPES: Record<string, string> = {
   ...{ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' },
@@ -38,6 +39,8 @@ type Options = {
   news?: News;
   cpi?: Cpi;
   iphone?: Iphone;
+  /** the copy for another person on Windows */
+  pack?: () => Omit<Pack, 'folder' | 'names'>;
 };
 
 /** All files of the page, read once: a later build cannot change a running dashboard */
@@ -60,6 +63,7 @@ export function localServer({
   news = new News(store, now),
   cpi = new Cpi(store, now),
   iphone = new Iphone(store, { now }),
+  pack,
 }: Options) {
   const files = readPages(pages);
   const version =
@@ -96,6 +100,11 @@ export function localServer({
       });
       if (goodTime(first)) return [`Saved. The first try is now at ${first}, Cairo time.`];
       return [on ? 'Automatic loading is on.' : 'Automatic loading is off. The button still works.'];
+    }
+    if (path === '/api/key' && pack) {
+      const messages = await saveKey(store, api, body);
+      auto.look();
+      return messages;
     }
     if (path === '/api/gems') return [await actGems(store, api, now(), body)];
     if (path === '/api/splits') return checkSplits(store, api, now());
@@ -168,7 +177,13 @@ export function localServer({
     // Other websites in the same browser must neither read nor change anything
     if (!hosts.includes(req.headers.host ?? '')) return send(403, '{}');
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
-    if (path === '/api/page' && req.method === 'GET') return send(200, page({ iphone: iphone.status() }));
+    if (path === '/api/page' && req.method === 'GET')
+      return send(
+        200,
+        pack
+          ? page({ pack: { ...pack(), folder: store.dir, names: store.symbols() } })
+          : page({ iphone: iphone.status() }),
+      );
     if (
       [
         '/api/load',
@@ -183,6 +198,7 @@ export function localServer({
         '/api/cpi',
         '/api/iphone',
         '/api/gems',
+        ...(pack ? ['/api/key'] : []),
       ].includes(path)
     ) {
       const own = hosts.some((h) => req.headers.origin === 'http://' + h);
@@ -238,7 +254,7 @@ export function localServer({
 
   const server = createServer((req, res) => {
     answer(req, res).catch((e) => {
-      const message = e instanceof Error && e.message.startsWith('The file private') ? e.message : 'Internal error.';
+      const message = e instanceof Error && e.message.startsWith('The file ') ? e.message : 'Internal error.';
       if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ messages: [message] }));
     });

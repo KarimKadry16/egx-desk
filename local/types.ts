@@ -145,6 +145,8 @@ export interface Status {
   key: boolean;
   used: number;
   limit: number;
+  /** what to do without a key, in the copy for another person */
+  noKey?: string;
   /** requests the next load needs at most */
   load: number;
   /** companies whose splits were not checked in the last 30 days */
@@ -293,6 +295,8 @@ export type Page = {
   gems?: GemsPage;
   /** of the running program; the page compares it with its own */
   version?: string;
+  /** only in the copy for another person on Windows */
+  pack?: Pack;
   /** only for the page on the Mac */
   iphone?: IphoneStatus;
   /** this page is shown on the iPhone: only for looking */
@@ -445,4 +449,15 @@ export interface CompanyCheck {
     problem: string;
     answer: Answer | '';
   }[];
+}
+
+/** What the copy for another person on Windows shows about itself. Never the key. */
+export interface Pack {
+  version: string;
+  /** a newer version on the download page */
+  newer: string;
+  /** where the files of this person are */
+  folder: string;
+  /** ticker: name, for adding companies */
+  names: Record<string, string>;
 }

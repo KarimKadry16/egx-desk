@@ -148,6 +148,19 @@
 - Figures are read from the companies' own reports outside the program and stored in `private/local/gems.json`. Limits, checks and the history of the groups are saved on the computer too. Without this file the page does not appear. The iPhone shows it for looking only.
 - Tested with invented companies, one for each group. Not tested with real prices before the first Friday.
 
+## A copy for another person on Windows, first part
+
+- **ZIP:** `scripts/windows-package.mjs` puts together the program, the finished page, the official Node.js and the guide. It runs only on GitHub and takes only files that Git knows. The checksum of Node.js must fit the published list and the one in `windows/node.json`; its signature is checked too.
+- **What may be in the ZIP** is a fixed list (`scripts/package-rules.mjs`). The finished ZIP is unpacked again and compared with it and with the public code. On GitHub invented private files lie beside the program during the build, and nothing of them may get in.
+- **Start** (`local/windows.ts`): no installation. The data of this person is in `%LOCALAPPDATA%\EGX Desk`, outside the program folder, so an update cannot delete it.
+- **Page "Start and key"**, only in this copy: enter, replace or remove the key; add companies by name; load the first prices; version number. The key goes into one file, is sent only to EODHD and never back to the page.
+- **Updates by hand.** Once a day the program asks GitHub for the number of the newest version. It loads and installs nothing by itself.
+- **Not in this copy:** Mac notifications, "iPhone at home", "Hidden gems".
+- The copy on the Mac is started as before and does not have the new page. Both share `local/run.ts`.
+- **Guide:** `windows/guide.html` becomes a PDF in the ZIP. Its pictures are taken from invented companies on each build.
+- **Publishing** is a separate workflow that only the owner can start by hand, on `main`. It builds and tests again, and shows the checksum on the download page. An existing version is never replaced.
+- Tested on Windows at GitHub from the unpacked ZIP: first start, wrong and right key, prices, all pages, folder names with Arabic letters, an update. Not tested: a real Windows computer with its warnings.
+
 ## Decisions of the owner, 27 December 2026
 
 These replace earlier plans, such as a private website with a login.
@@ -336,7 +349,15 @@ The Handbook is not built yet. This list collects its content. Every new feature
 - **Change the limits:** under "Change the limits". "What changed" shows when a company moved to another group, and why.
 - **What it does not say:** good companies without complete reports on their own website are missing. The figures describe the past. Whether the managers are good, and whether people will still need the products, no rule can tell. It is not advice to buy or sell.
 
-### 23. Glossary
+### 23. EGX Desk on Windows for another person (local)
+
+- **What it shows:** how somebody else uses EGX Desk on an own Windows computer, with an own free key, own companies and own purchases.
+- **Step by step:** 1. Right-click the ZIP file, "Properties", tick "Unblock". 2. Right-click it again, "Extract All". 3. Open "EGX Desk" in the new folder. 4. Paste your own key on "Start and key". 5. Add companies and press "Load prices".
+- **How to read it:** a dash means that checked company figures are missing. The version number is under the menu. When a new version is ready, it is shown there.
+- **Safety:** the key is only for its owner. Prices must not be passed on, also not as a picture. The protection of Windows is never switched off. If a warning comes again after "Unblock": stop and ask.
+- **What it does not say:** nothing of the person who gives EGX Desk away is in the copy, and nobody else can see what is entered.
+
+### 24. Glossary
 
 - **What it shows:** the most important words in one or two simple sentences.
 - **Step by step:** 1. Look up the word. 2. Read the example. All companies and amounts are invented.

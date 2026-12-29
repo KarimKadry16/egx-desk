@@ -1,6 +1,6 @@
 {
   "name": "egx-desk",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -20,10 +20,11 @@
     "test:data": "vitest run --project data",
     "test:reference": "vitest run --project reference",
     "test:browser": "playwright test",
-    "check": "npm run check:guard && npm run check:format && npm run check:types && npm run test:unit && npm run test:data && npm run build && npm run check:publish && npm run test:browser && npm run test:live && npm run test:local",
+    "check": "npm run check:guard && npm run check:format && npm run check:types && npm run test:unit && npm run test:data && npm run build && npm run check:publish && npm run test:browser && npm run test:live && npm run test:local && npm run test:windows",
     "prepare": "node scripts/hooks.mjs",
     "check:publish": "node scripts/check-publish.mjs && node scripts/guard.mjs --dist",
     "test:local": "vite build --mode own --outDir dist-test --logLevel error && playwright test --config playwright.local.config.ts",
+    "test:windows": "playwright test --config playwright.windows.config.ts",
     "test:live": "playwright test --config playwright.live.config.ts"
   },
   "devDependencies": {

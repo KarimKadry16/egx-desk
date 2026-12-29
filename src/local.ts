@@ -10,6 +10,7 @@ import { gems } from './views/gems';
 import { iphonePage, onText } from './views/iphone';
 import { panel } from './views/my-prices';
 import { noticeBox } from './views/notices';
+import { welcome } from './views/welcome';
 import './styles.css';
 import './own.css';
 
@@ -148,6 +149,18 @@ async function run() {
     } else save(browser);
   }
 
+  const pack = page.pack;
+  if (pack) {
+    const box = document.createElement('p');
+    box.id = 'pack';
+    box.innerHTML = html`<a href="#welcome"
+      >Version ${pack.version}${pack.newer ? `. New: ${pack.newer}` : ''}</a
+    >`.text;
+    document.querySelector('.stick')!.append(box);
+    // Nothing to see yet: the first start begins with the key
+    if (!location.hash && (!page.status.key || !page.data.DEFAULT.length))
+      history.replaceState(null, '', location.pathname + '#welcome');
+  }
   bar(page.status.auto.old);
   let list = page.figures;
   let ratings = page.ratings;
@@ -159,8 +172,10 @@ async function run() {
   iphoneOn(onText(iphone));
   const show = start(page.data, {
     files: { saveWatch: (tickers) => (phone ? undefined : void step('watchlist', { tickers })), saved, save },
-    panel: () => html`${noticeBox(page.notices)}${panel(page.status, messages, parts, waiting(), openRatings())}`,
+    panel: () =>
+      html`${noticeBox(page.notices, !pack)}${panel(page.status, messages, parts, waiting(), openRatings())}`,
     tabs: [
+      ...(pack ? [{ id: 'welcome', title: 'Start and key', view: () => welcome(page, page.pack!, messages) }] : []),
       { id: 'figures', title: 'Check figures', view: () => figures(list, ratings) },
       ...(page.gems
         ? [{ id: 'gems', title: 'Hidden gems', view: (c: Context) => gems(page.gems!, gemsMessage, c) }]
@@ -173,7 +188,7 @@ async function run() {
   // The time of the last access changes often: it redraws only the page that shows it, the line on top is always new
   const seen = (p: Page) => {
     const last = location.hash === '#iphone' ? p.iphone?.last : '';
-    return JSON.stringify([p.data, p.status, p.notices, p.gems, { ...p.iphone, last }]);
+    return JSON.stringify([p.data, p.status, p.notices, p.gems, p.pack, { ...p.iphone, last }]);
   };
   let shown = seen(page);
   let silent = 0;
@@ -198,7 +213,7 @@ async function run() {
     iphoneOn(onText(fresh.iphone));
     // Not while the owner is typing
     const typed = [
-      ...document.querySelectorAll<HTMLInputElement>('form:is([data-new], [data-iphone-form]) input'),
+      ...document.querySelectorAll<HTMLInputElement>('form:is([data-new], [data-iphone-form], [data-pack-form]) input'),
     ].some((x) => x.value);
     if (seen(fresh) === shown || typed || document.activeElement?.matches('input, select, textarea')) return;
     take(fresh);
@@ -210,6 +225,7 @@ async function run() {
     page.status = fresh.status;
     page.notices = fresh.notices;
     if (fresh.gems) page.gems = fresh.gems;
+    if (fresh.pack) page.pack = fresh.pack;
     iphone = fresh.iphone;
     iphoneOn(onText(iphone));
     Object.assign(page.data, fresh.data);
@@ -301,6 +317,10 @@ async function run() {
   });
   document.addEventListener('submit', (e) => {
     const form = e.target as HTMLFormElement;
+    const field = String(new FormData(form).get('value') ?? '').trim();
+    if (form.dataset.packForm === 'key') return void step('key', { key: field });
+    if (form.dataset.packForm === 'company')
+      return void step('watchlist', { tickers: [...page.data.DEFAULT, field.toUpperCase().split(' ')[0]!] });
     const what = form.dataset.iphoneForm;
     if (!what) return;
     const password = new FormData(form).get('password');
@@ -329,7 +349,8 @@ async function run() {
     const b = (e.target as Element).closest<HTMLButtonElement>('button');
     if (!b) return;
     const d = b.dataset;
-    if (d.iphone) void phoneStep(d.iphone === 'off' ? { on: false } : { [d.iphone]: true });
+    if (d.pack) void step('key', { remove: true });
+    else if (d.iphone) void phoneStep(d.iphone === 'off' ? { on: false } : { [d.iphone]: true });
     else if (d.gems) {
       b.disabled = true;
       await gemStep({ [d.gems]: true });

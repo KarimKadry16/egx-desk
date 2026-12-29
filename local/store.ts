@@ -45,10 +45,13 @@ const WATCHLIST_START =
 export class Store {
   dir: string;
   env: string;
+  /** the copy for another person on Windows: its files are not in the program folder */
+  pack: boolean;
   /** dir: the private folder; env: the file with the key */
-  constructor(dir: string, env: string) {
+  constructor(dir: string, env: string, pack = false) {
     this.dir = dir;
     this.env = env;
+    this.pack = pack;
     mkdirSync(join(dir, 'local', 'prices'), { recursive: true });
   }
   private path = (name: string) => join(this.dir, 'local', name);
@@ -60,7 +63,7 @@ export class Store {
       return JSON.parse(readFileSync(path, 'utf8'));
     } catch {
       throw new Error(
-        `The file private/local/${name} is damaged. Nothing was changed. Earlier copies of your settings are in private/local/backup.`,
+        `The file ${this.pack ? '' : 'private/'}local/${name} is damaged. Nothing was changed. Earlier copies of your settings are in ${this.pack ? `the folder ${join(this.dir, 'local', 'backup')}` : 'private/local/backup'}.`,
       );
     }
   }
@@ -79,6 +82,13 @@ export class Store {
     const key = (parseEnv(readFileSync(this.env, 'utf8')).EODHD_API_KEY ?? '').trim();
     return /^[\w.-]{8,}$/.test(key) && key !== 'your-key' ? key : '';
   }
+
+  /** `text`: for the owner's copy, where the key is written into the file by hand */
+  noKey = (text: string) =>
+    this.pack ? 'No EODHD key is stored yet. Please enter it on the page “Start and key”.' : text;
+  /** The key is only written, never given back to the page */
+  saveKey = (key: string) => this.replace(this.env, `EODHD_API_KEY=${key}\n`, true);
+  removeKey = () => rmSync(this.env, { force: true });
 
   watchlist(): string[] {
     const path = join(this.dir, 'watchlist.md');

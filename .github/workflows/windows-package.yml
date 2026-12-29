@@ -1,0 +1,59 @@
+name: Windows package
+# Builds the copy for another person from the public code and tests it. Nothing is published here.
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      keep:
+        description: Hand the ZIP over to the next job, only for publishing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ZIP for Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium
+      - name: Lay out invented private files, which must not get into the ZIP
+        shell: bash
+        run: |
+          mkdir -p private/local
+          echo '{"hold":"INVENTED-PRIVATE-HOLDINGS-1"}' > private/local/settings.json
+          echo '- INVENTED-PRIVATE-WATCHLIST-1' > private/watchlist.md
+          echo 'EODHD_API_KEY=INVENTED-PRIVATE-KEY-0001' > .env
+      - name: Program folder and guide
+        run: node scripts/windows-package.mjs stage dist-windows && node scripts/windows-guide.mjs dist-windows
+      - name: ZIP with the official Node.js, and the check of its content
+        run: node scripts/windows-package.mjs zip dist-windows
+      - name: The included Node.js is signed
+        shell: pwsh
+        run: |
+          $s = Get-AuthenticodeSignature "dist-windows/unpacked/EGX Desk/program/node.exe"
+          "$($s.Status): $($s.SignerCertificate.Subject)"
+          if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'OpenJS Foundation') { exit 1 }
+      - name: First start, key, prices and update, from the unpacked ZIP and without another Node.js
+        run: npm run test:windows
+        env:
+          EGX_PACKAGE: dist-windows/unpacked/EGX Desk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.keep
+        with:
+          name: windows
+          path: |
+            dist-windows/*.zip
+            dist-windows/checksum.txt
+          if-no-files-found: error
+          retention-days: 1

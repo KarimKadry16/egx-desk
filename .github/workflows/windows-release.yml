@@ -1,0 +1,57 @@
+name: Publish the Windows ZIP
+# Only by hand, only by the owner, only from main
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Build and test
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows-package.yml
+    with:
+      keep: true
+
+  publish:
+    name: Download page
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish exactly the tested ZIP with its checksum
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name windows
+          zip=$(ls EGX-Desk-Windows-*.zip)
+          sum=$(cat checksum.txt)
+          echo "$sum  $zip" | sha256sum --check
+          version=${zip#EGX-Desk-Windows-}
+          version=${version%.zip}
+          cat > notes.md <<EOF
+          EGX Desk for one person on their own Windows computer. It starts empty: you need your own free key.
+
+          1. Download **$zip** below. You need no GitHub account.
+          2. **Before** you unpack it: right-click the file, choose Properties, tick "Unblock", press OK.
+          3. Right-click it again, choose "Extract All", and open the file "EGX Desk" in the new folder "EGX Desk".
+
+          The file "Guide.pdf" in the ZIP explains every step. Never switch off the protection of Windows. If a warning
+          comes again after "Unblock", stop and ask the person who gave you EGX Desk.
+
+          Checksum of the ZIP (SHA-256):
+
+          \`$sum\`
+          EOF
+          # An existing version is never replaced: this command fails if the version is already published
+          gh release create "windows-$version" "$zip" --target "$GITHUB_SHA" --title "EGX Desk for Windows, version $version" --notes-file notes.md
