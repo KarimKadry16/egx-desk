@@ -177,10 +177,11 @@ The Handbook is not built yet. This list collects its content. Every new feature
 
 ### 5. News in three lengths (local)
 
-- **What it shows:** _30 seconds:_ index, three largest price moves, new notices, up to five headlines of today and yesterday. _3 minutes:_ also each company with news in the last seven days and its confirmed figures. _Full article:_ also all headlines, with filters.
+- **What it shows:** At the top it says which length is chosen. All lengths begin with "The most important first". _30 seconds:_ index, three largest price moves, new notices, up to five headlines of today and yesterday. _3 minutes:_ also each company with news in the last seven days and its confirmed figures. _Full article:_ also all headlines, with filters.
 - **Step by step:** 1. Choose a length. 2. Read headline, date and source. 3. Click the source to read the article there. 4. "Look for news now" looks again. 5. To correct a company name, open "Sources and names", change the names, also in Arabic, and separate them with commas.
 - **How to read it:** headlines come from the free news feeds of the websites named beside them. First come headlines that name your company, then articles that name it only in the text, then market news. "Named only in the text" means that the article may be mainly about another company.
-- **What it does not say:** "No headline found" does not mean "nothing happened". A source may have failed, may use another name, or may not report it. The program does not check the articles. A price move beside a headline does not mean that the news caused it.
+  "News collected only since" with a date means that the program has not yet read all of the last seven days. At the first start this takes about two minutes.
+- **What it does not say:** "No headline found" does not mean "nothing happened". Some websites give the program only the beginning of an article, so a company named further down is not found. A source may have failed, may use another name, or may not report it. The program does not check the articles. A price move beside a headline does not mean that the news caused it.
 
 ### 6. Watchlist and analysing a stock
 

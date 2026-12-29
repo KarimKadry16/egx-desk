@@ -88,7 +88,10 @@ export interface NewsFile {
   /** sources the owner has switched off */
   off: string[];
   tried?: string;
-  sources: Record<string, { tried: string; ok?: string; error?: string; left: number }>;
+  /** which names and feeds the stored headlines were searched with */
+  searched?: string;
+  /** `from`: since when the headlines of this source are complete */
+  sources: Record<string, { tried: string; ok?: string; from?: string; error?: string; left: number }>;
 }
 /** private/local/cpi.json: consumer price index by month, and what the owner has compared */
 export interface CpiFile {

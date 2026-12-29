@@ -99,7 +99,11 @@ describe('price moves', () => {
 });
 
 /** Two companies: one confirmed, one not; prices of 23 and 24 December */
-function setup(list: { title: string; at: string; about: string[] }[] = [], tried = true) {
+function setup(
+  list: { title: string; at: string; about: string[] }[] = [],
+  tried = true,
+  since = '2026-12-10T09:00:00Z',
+) {
   const w = world(['XAAA', 'XBBB'], '2026-12-25T10:00:00Z');
   w.store.saveSymbols({ XAAA: 'Amber Mills', XBBB: 'Blue Quay' });
   w.store.saveNewsNames({ XAAA: ['Amber Mills'], XBBB: ['Blue Quay'] });
@@ -115,7 +119,10 @@ function setup(list: { title: string; at: string; about: string[] }[] = [], trie
   for (const f of file.figures)
     w.store.saveCheck('XAAA', figureId(f), { answer: 'correct', seal: seal(file, f), at: '' }, '2026-12-25');
   w.store.changeNews((f) => {
-    if (tried) f.tried = '2026-12-25T09:00:00Z';
+    if (tried) {
+      f.tried = '2026-12-25T09:00:00Z';
+      f.sources = { alborsa: { tried: f.tried, ok: f.tried, from: since, left: 0 } };
+    }
     f.items = list.map((x, i) => ({
       ...{ ...x, id: 'n' + i, lang: 'en' as const, market: !x.about.length },
       links: [{ source: 'alborsa', url: 'https://alborsaanews.com/' + i, title: x.title }],
@@ -150,6 +157,13 @@ describe('the three reading lengths', () => {
     expect(text).toContain('EGX30 closed 1.0% higher at 9,090 on 24 December 2026, compared with 23 December 2026.');
     expect(text).toContain('XAAA closed 5.0% higher at EGP 21.00 on 24 December, compared with 23 December');
     expect(text).toContain('XBBB closed 2.0% lower at EGP 49.00 on 24 December, compared with 23 December');
+    expect(text).toContain('The most important first');
+    expect(text).toContain('30 seconds: only the most important');
+    expect(show('3').text).toContain('3 minutes: the most important, and your companies with news');
+    expect(show('full').text).toContain(
+      'Full article: the most important, your companies with news, and all headlines',
+    );
+    expect(show('3').text + show('full').text + text).not.toContain('In 30 seconds');
     expect(text).toContain('An unread notice. Noticed on 24 December 2026.');
     expect(text).not.toContain('A read notice.');
     expect(text).toContain('24 December 2026 Amber Mills opens a mill');
@@ -182,11 +196,25 @@ describe('the three reading lengths', () => {
     expect(text).not.toMatch(/NaN|undefined|Infinity/);
     expect(show('full').text).toContain('EGX30 closes higher');
   });
+  it('puts headlines that name the company before those that name it only in the text', () => {
+    const { text } = setup([
+      { title: 'Harbour fees rise', at: '2026-12-24T10:00:00Z', about: ['XAAA'] },
+      { title: 'Amber Mills opens a mill', at: '2026-12-22T10:00:00Z', about: ['XAAA'] },
+    ]).show('3');
+    const part = text.split('My companies with news')[1]!;
+    expect(part.indexOf('Amber Mills opens')).toBeLessThan(part.indexOf('Harbour fees rise'));
+  });
   it('without headlines it never says that nothing happened', () => {
     const { text, first } = setup().show('3');
     for (const x of [text, first])
       expect(x).toContain('No headline found in the last 2 days. That does not mean that nothing happened.');
     expect(text).toContain('No headline found in the last 7 days for XAAA, XBBB.');
+    // Not complete: it says since when, instead of "in the last 7 days"
+    const part = setup([], true, '2026-12-24T09:00:00Z').show('3').text;
+    expect(part).toContain('News collected only since 24 December 2026. Older headlines may be missing.');
+    expect(part).toContain('No headline found since then for XAAA, XBBB.');
+    expect(part).not.toContain('last 7 days for');
+    expect(part).toContain('No headline found in the last 2 days.');
     expect(setup([], false).show('30').text).toContain('The program has not looked for news yet.');
   });
   it('shows no move while a split is not decided, and works without any prices', () => {

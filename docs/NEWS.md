@@ -7,6 +7,10 @@ News exists in local mode only. The public demo keeps its invented news.
 - Only free feeds that the website offers itself, and only if its `robots.txt` allows it. The program reads `robots.txt` before every look. It never works around a block.
 - One request after another with a pause, at most every four hours, by hand at most every ten minutes.
 - Stored are headline, date, link and the companies found. No text of an article is stored or shown.
+- At the first start, after a pause and after a change of names, older pages of the same feeds are read, at most seven days back and 20 pages for each feed. `robots.txt` counts for these pages too. A normal look reads only back to the last one.
+- If a feed contains the full text (Amwal Al Ghad, Enterprise), all of it is searched for the companies. Al Borsa and Hapi Journal put only the beginning into the feed, so a company named further down is not found there. Articles themselves are never opened.
+- Exchange rates of a bank and lists of risers and fallers, which some articles carry along, do not count as news about a company.
+- While the last seven days are not complete, the page says "News collected only since" with the date.
 - An item without source, date or link to the same website is not shown.
 - Headlines with unnamed sources or rumours are left out.
 - The feeds are the same for every user. Companies are found on the user's computer.
