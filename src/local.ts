@@ -3,9 +3,10 @@ import '@fontsource-variable/cairo/wght.css';
 import type { Page } from '../local/types';
 import { browserSettings, compare, isSettled, saver, settle } from './own-settings';
 import { start } from './page';
-import type { Settings } from './state';
+import type { Context, Settings } from './state';
 import { html } from './ui/html';
 import { figures } from './views/figures';
+import { gems } from './views/gems';
 import { iphonePage, onText } from './views/iphone';
 import { panel } from './views/my-prices';
 import { noticeBox } from './views/notices';
@@ -154,12 +155,16 @@ async function run() {
   const waiting = () => list.flatMap((c) => c.items).filter((x) => !x.problem && !x.answer).length;
   let iphone = page.iphone;
   let iphoneMessage = '';
+  let gemsMessage = '';
   iphoneOn(onText(iphone));
   const show = start(page.data, {
     files: { saveWatch: (tickers) => (phone ? undefined : void step('watchlist', { tickers })), saved, save },
     panel: () => html`${noticeBox(page.notices)}${panel(page.status, messages, parts, waiting(), openRatings())}`,
     tabs: [
       { id: 'figures', title: 'Check figures', view: () => figures(list, ratings) },
+      ...(page.gems
+        ? [{ id: 'gems', title: 'Hidden gems', view: (c: Context) => gems(page.gems!, gemsMessage, c) }]
+        : []),
       ...(iphone ? [{ id: 'iphone', title: 'iPhone at home', view: () => iphonePage(iphone!, iphoneMessage) }] : []),
     ],
   });
@@ -168,7 +173,7 @@ async function run() {
   // The time of the last access changes often: it redraws only the page that shows it, the line on top is always new
   const seen = (p: Page) => {
     const last = location.hash === '#iphone' ? p.iphone?.last : '';
-    return JSON.stringify([p.data, p.status, p.notices, { ...p.iphone, last }]);
+    return JSON.stringify([p.data, p.status, p.notices, p.gems, { ...p.iphone, last }]);
   };
   let shown = seen(page);
   let silent = 0;
@@ -204,10 +209,22 @@ async function run() {
     ratings = fresh.ratings;
     page.status = fresh.status;
     page.notices = fresh.notices;
+    if (fresh.gems) page.gems = fresh.gems;
     iphone = fresh.iphone;
     iphoneOn(onText(iphone));
     Object.assign(page.data, fresh.data);
+    // A company can move to another group, so its open parts are found by their names
+    const parts = () => [...document.querySelectorAll<HTMLDetailsElement>('#view details[id]')];
+    const open = new Map(parts().map((d) => [d.id, d.open]));
     show(true);
+    parts().forEach((d) => (d.open = open.get(d.id) ?? d.open));
+  };
+  /** After an answer the same button stays at the same place of the screen, wherever it moved on the page */
+  const stay = (top: number, button: string) => {
+    const b = document.querySelector<HTMLElement>(button);
+    if (!b) return;
+    scrollBy(0, b.getBoundingClientRect().top - top);
+    b.focus({ preventScroll: true });
   };
   /** Notices: read, settings, test. The page stays where it is. */
   const notices = async (body: unknown) => {
@@ -260,6 +277,28 @@ async function run() {
       unsaved(true);
     }
   };
+  /** Hidden gems: limits and prices */
+  const gemStep = async (body: unknown) => {
+    try {
+      const done = await post('gems', body);
+      const message: string = (await done.json()).messages?.[0] ?? '';
+      if (!done.ok || message === 'Not saved.') throw new Error();
+      gemsMessage = message === 'Saved.' ? '' : message;
+      take(await (await fetch('/api/page')).json());
+      unsaved(false);
+    } catch {
+      unsaved(true);
+    }
+  };
+  document.addEventListener('change', async (e) => {
+    const x = e.target as HTMLInputElement;
+    const k = x.dataset?.gemLimit;
+    if (!k) return;
+    if (!x.checkValidity() || !x.value) return void x.reportValidity();
+    await gemStep({ limits: { [k]: +x.value } });
+    // Tab may already have moved on to the next field
+    if (document.activeElement === document.body) document.getElementById(x.id)?.focus({ preventScroll: true });
+  });
   document.addEventListener('submit', (e) => {
     const form = e.target as HTMLFormElement;
     const what = form.dataset.iphoneForm;
@@ -282,11 +321,20 @@ async function run() {
   });
 
   document.addEventListener('click', async (e) => {
+    const jump = (e.target as Element).closest<HTMLElement>('[data-jump]');
+    if (jump) {
+      e.preventDefault();
+      return document.getElementById(jump.dataset.jump!)?.scrollIntoView();
+    }
     const b = (e.target as Element).closest<HTMLButtonElement>('button');
     if (!b) return;
     const d = b.dataset;
     if (d.iphone) void phoneStep(d.iphone === 'off' ? { on: false } : { [d.iphone]: true });
-    else if ('cpiLoad' in d) {
+    else if (d.gems) {
+      b.disabled = true;
+      await gemStep({ [d.gems]: true });
+      b.disabled = false; // after a failure the old button is still there
+    } else if ('cpiLoad' in d) {
       b.disabled = true;
       const message = await cpi({ load: true });
       const again = document.querySelector<HTMLButtonElement>('[data-cpi-load]');
@@ -295,10 +343,9 @@ async function run() {
       document.getElementById('cpi-message')!.textContent = message;
       again.focus({ preventScroll: true });
     } else if (d.cpi) {
+      const { top } = b.getBoundingClientRect();
       await cpi({ month: d.cpi, seal: d.seal, answer: d.answer });
-      document
-        .querySelector<HTMLElement>(`[data-cpi="${d.cpi}"][data-answer="${d.answer}"]`)
-        ?.focus({ preventScroll: true });
+      stay(top, `[data-cpi="${d.cpi}"][data-answer="${d.answer}"]`);
     } else if ('newsLoad' in d) {
       b.disabled = true;
       b.textContent = 'Looking, this takes about half a minute…';
@@ -326,18 +373,14 @@ async function run() {
       settle();
       location.reload();
     } else if (d.check) {
+      const { top } = b.getBoundingClientRect();
       try {
         const done = await post('check', { t: d.check, id: d.id, seal: d.seal, answer: d.answer });
         if (!done.ok) throw new Error();
         const fresh: Page = await (await fetch('/api/page')).json();
-        list = fresh.figures;
-        ratings = fresh.ratings;
-        Object.assign(page.data, fresh.data);
+        take(fresh);
         unsaved(false);
-        show(true);
-        document
-          .querySelector<HTMLElement>(`[data-check="${d.check}"][data-id="${d.id}"][data-answer="${d.answer}"]`)
-          ?.focus({ preventScroll: true });
+        stay(top, `[data-check="${d.check}"][data-id="${d.id}"][data-answer="${d.answer}"]`);
       } catch {
         unsaved(true);
       }

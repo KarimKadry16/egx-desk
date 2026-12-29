@@ -67,6 +67,7 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
     'planner',
     'summary',
     'figures',
+    'gems',
   ])
     for (const width of [360, 390]) {
       await phone.setViewportSize({ width, height: 844 });

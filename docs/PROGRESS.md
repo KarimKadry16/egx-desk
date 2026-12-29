@@ -138,6 +138,16 @@
 - On small screens the table of "My portfolio" and the figures in the watchlist are cards, and the other tables of these two pages fit without scrolling sideways. Only in local mode; the public demo is unchanged.
 - Tested with Chromium and WebKit, the engine of Safari, on the Mac. Not tested: a real iPhone, and an access from outside the home. A router address can be imitated; then the password and the certificate still protect.
 
+## Hidden gems (local mode only)
+
+- New page "Hidden gems": companies outside the watchlist, sorted by fixed rules into six groups. Each rule shows its result with the figures and the limit. No language model, no advice to buy or sell, no model value.
+- **Rules** (`local/gems.ts`), approved by the owner: a profit in each of the last five years; the newest profit higher than five years ago after inflation; return on equity at least 20% on average and 15% in the weakest year; loans at most half of the equity; free cash flow positive in four of five years and at least 70% of the profits; one-off gains at most half of the profit before tax; no reservation of the auditor; trading of at least EGP 1 million on a typical day; a price of at most 10 times profit and 10 times free cash flow. All limits can be changed on the page and set back.
+- **Groups:** meets all rules, possible, price too high, misses only one rule, figures missing, does not meet. A company "meets all rules" only after every page of its reports was checked by the owner. A missing year or a year that cannot be compared means "Figures missing", also if one rule is missed.
+- **Checking:** one click for each page of a report, with all used figures framed in the picture. A figure called wrong or uncertain is not used. The program compares the printed with the used figures by itself.
+- **Prices** only on Friday and Saturday, by a button, after the owner's own prices, one request for each company that is still in question. A price jump after the day of the number of shares stops the price.
+- Figures are read from the companies' own reports outside the program and stored in `private/local/gems.json`. Limits, checks and the history of the groups are saved on the computer too. Without this file the page does not appear. The iPhone shows it for looking only.
+- Tested with invented companies, one for each group. Not tested with real prices before the first Friday.
+
 ## Decisions of the owner, 27 December 2026
 
 These replace earlier plans, such as a private website with a login.
@@ -318,7 +328,15 @@ The Handbook is not built yet. This list collects its content. Every new feature
 - **If the page does not load:** is the Mac awake and the program running? Are both in the same Wi-Fi? Is a VPN on? To keep the Mac awake, look in System Settings, Battery, Options (on a desktop Mac: Energy) for "Prevent automatic sleeping on power adapter when the display is off". It helps only with the power adapter connected and the lid open, and uses a little more electricity.
 - **What it does not say:** the iPhone cannot change anything. Whoever holds your unlocked iPhone can see your holdings.
 
-### 22. Glossary
+### 22. Hidden gems (local)
+
+- **What it shows:** companies outside your watchlist, sorted by strict rules about profit, debt, cash, auditor and price. Each company shows which rules it meets and misses.
+- **Step by step:** 1. Open "Hidden gems" and read the groups from the top. 2. Open "All rules and figures" of a company. 3. Open "Check the figures" and compare every framed figure with the list above the picture. 4. Press "Correct" only if all figures of the page are right. 5. On Friday or Saturday press "Load prices", after your own prices are complete.
+- **How to read it:** "Misses only one rule" names the rule. "Figures missing" means that nothing can be decided. The earnings yield is the profit divided by the price: Amber Mills costs EGP 40 and earns EGP 8 a share, so it is 20%. Compare it with the interest for a deposit beside it.
+- **Change the limits:** under "Change the limits". "What changed" shows when a company moved to another group, and why.
+- **What it does not say:** good companies without complete reports on their own website are missing. The figures describe the past. Whether the managers are good, and whether people will still need the products, no rule can tell. It is not advice to buy or sell.
+
+### 23. Glossary
 
 - **What it shows:** the most important words in one or two simple sentences.
 - **Step by step:** 1. Look up the word. 2. Read the example. All companies and amounts are invented.
@@ -342,7 +360,6 @@ The Handbook is not built yet. This list collects its content. Every new feature
 
 Each of these gets its own plan first.
 
-- **"Hidden gems":** a filter in the style of Buffett, run by hand in Claude Code within the existing subscription. A source for every claim, missing data shown as missing, no buy or sell orders, and a history of the results.
 - **"Handbook"**, a new tab in the public demo and in local mode, after the local version and the company figures:
   - A list of contents on the left and one card per topic, with a short introduction, numbered steps, a short video and a "Remember" box. It must also work well on a phone.
   - Chapters: EGX Desk in 2 minutes; reading the overview; analysing a stock; support and resistance; watchlist; growth or income; finding stocks; portfolio planner; summary table and scores; entering holdings; loading real prices (also why the page shows two prices: the closing price used for all calculations, and TradingView's delayed price only for viewing; the official Egyptian close is an average price and can differ from the last trade in a broker app, especially for shares that trade little); warnings and missing figures; questions and word list.

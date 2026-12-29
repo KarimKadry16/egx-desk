@@ -25,6 +25,7 @@ const item = (t: string, x: Item) =>
             <img
               src="./api/picture/${t}/${x.picture}"
               loading="lazy"
+              ${x.size ? html`width="${x.size[0]}" height="${x.size[1]}"` : ''}
               alt="Page ${x.page} of the report. The figure ${x.printed} is marked."
             />
           </div>`

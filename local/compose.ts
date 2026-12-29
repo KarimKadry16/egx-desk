@@ -7,6 +7,7 @@ import type { Eodhd } from './eodhd.ts';
 import { cpiPage } from './cpi.ts';
 import { companyAnalysts } from './analysts.ts';
 import { companyFigures } from './figures.ts';
+import { gemsPage } from './gems.ts';
 import { newsPage } from './news.ts';
 import { splitsToCheck, waiting } from './load.ts';
 import { INDEX, LIMIT, type Store } from './store.ts';
@@ -94,7 +95,13 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
       ...{ file: allFigures[t], checks: checks[t], events, counts: c.shares ?? [], stop, cross: cross[t]?.shares },
       ...{ today: cairo(now).day, growth: growth[t] },
     });
-    if (own.check) figures.push({ t, name, ...own.check });
+    if (own.check) {
+      const items = own.check.items.map((x) => ({
+        ...x,
+        size: x.picture ? store.pictureSize(t, x.picture) : undefined,
+      }));
+      figures.push({ t, name, ...own.check, items });
+    }
     const opinions = companyAnalysts({ file: found[t], checks: checks[t], shares: c.shares, today: cairo(now).day });
     if (opinions.items.length) ratings.push({ t, name, items: opinions.items });
     const profile = profiles[t];
@@ -154,7 +161,10 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
   const noFigures = Object.values(STOCKS).some((s) => !s.missing) ? undefined : NO_FIGURES;
   const jobs = waiting(store, now);
   const noNames = !Object.keys(names).length;
+  const gems = gemsPage(store, now);
+  for (const c of gems?.cards ?? []) for (const p of c.parts) p.size = store.pictureSize(c.t, p.picture);
   return {
+    ...(gems ? { gems } : {}),
     ...{ settings: store.settings(), figures, ratings, notices: { items, settings: told } },
     data: {
       ...{
