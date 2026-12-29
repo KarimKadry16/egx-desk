@@ -5,9 +5,12 @@ import { INDEX, LIMIT, type Store } from './store.ts';
 export class LoadError extends Error {
   /** true: further requests are useless today */
   stop: boolean;
-  constructor(message: string, stop = false) {
+  /** true: the provider does not know the key */
+  refused: boolean;
+  constructor(message: string, stop = false, refused = false) {
     super(message);
     this.stop = stop;
+    this.refused = refused;
   }
 }
 type Fetch = (url: string, options: RequestInit) => Promise<Response>;
@@ -31,7 +34,7 @@ export class Eodhd {
 
   private async get(name: string, path: string, params: Record<string, string> = {}): Promise<unknown> {
     const key = this.store.key();
-    if (!key) throw new LoadError('No EODHD key found in the file .env.', true);
+    if (!key) throw new LoadError(this.store.noKey('No EODHD key found in the file .env.'), true);
     if (!this.left()) throw new LoadError(`Today's ${LIMIT} requests are used up. Please continue tomorrow.`, true);
     const at = this.now().toISOString();
     const entry = { day: at.slice(0, 10), at, name, status: 'no answer' as number | string };
@@ -52,7 +55,11 @@ export class Eodhd {
     entry.status = answer.status;
     this.store.saveRequests(log);
     if (answer.status === 401 || answer.status === 403)
-      throw new LoadError('EODHD did not accept the key, or the free plan does not include this.', true);
+      throw new LoadError(
+        'EODHD did not accept the key, or the free plan does not include this.',
+        true,
+        answer.status === 401,
+      );
     if (answer.status === 402 || answer.status === 429)
       throw new LoadError('EODHD says that the limit is reached. Please continue tomorrow.', true);
     if (answer.status === 404) throw new LoadError('EODHD does not know this ticker.');

@@ -15,7 +15,7 @@ const KINDS = [
   ['mac', 'Mac notification after automatic loading'],
 ] as const;
 
-export function noticeBox({ items, settings }: Page['notices']) {
+export function noticeBox({ items, settings }: Page['notices'], mac = true) {
   const fresh = items.filter((x) => !x.read);
   const earlier = items.filter((x) => x.read);
   return html`<section class="panel" id="new" style="margin:0 0 18px">
@@ -41,17 +41,21 @@ export function noticeBox({ items, settings }: Page['notices']) {
           value="${settings.limit}"
           data-notice="limit"
       /></label>
-      ${KINDS.map(
+      ${KINDS.filter(([k]) => mac || k !== 'mac').map(
         ([k, l]) =>
           html`<label class="chk"
             ><input type="checkbox" data-notice="${k}" ${settings[k] ? 'checked' : ''} />${l}</label
           >`,
       )}
-      <p class="small dim" style="margin:10px 0 0">
-        At most one Mac notification for each load, with the company and what happened. Never your holdings or amounts.
-        It may appear under the name “Script Editor”.
-      </p>
-      <button data-notices="test" style="margin-top:8px">Show a test notification</button>
+      ${
+        mac
+          ? html`<p class="small dim" style="margin:10px 0 0">
+                At most one Mac notification for each load, with the company and what happened. Never your holdings or
+                amounts. It may appear under the name “Script Editor”.
+              </p>
+              <button data-notices="test" style="margin-top:8px">Show a test notification</button>`
+          : ''
+      }
     </details>
     <p class="small dim" style="margin:12px 0 0">Notices are information. They are no advice to buy or sell.</p>
   </section>`;

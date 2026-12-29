@@ -1,0 +1,200 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { KEY } from './provider.mjs';
+
+const WINDOWS = process.platform === 'win32';
+const PORT = '4197';
+const HOME = `http://localhost:${PORT}/`;
+let running: ChildProcess | undefined;
+
+/** Starts the program like a double-click, on a computer that has no Node.js of its own */
+function start(folder: string, data: string, log: string) {
+  const env = {
+    ...{ SystemRoot: process.env.SystemRoot, PATH: WINDOWS ? `${process.env.SystemRoot}\\System32` : process.env.PATH },
+    ...{ LOCALAPPDATA: data, EGX_DESK_PORT: PORT, EGX_TEST_LOG: log },
+    EGX_TEST_NEWER: 'windows-99.0.0',
+    NODE_OPTIONS: `--import=${pathToFileURL(join(import.meta.dirname, 'provider.mjs'))}`,
+  };
+  const child = WINDOWS
+    ? spawn('cmd.exe', ['/d', '/s', '/c', `""${join(folder, 'EGX Desk.cmd')}" --no-open"`], {
+        ...{ env, windowsVerbatimArguments: true, stdio: ['ignore', 'pipe', 'pipe'] },
+      })
+    : spawn(process.execPath, [join(folder, 'program', 'local', 'windows.ts'), '--no-open'], {
+        ...{ env, stdio: ['ignore', 'pipe', 'pipe'] },
+      });
+  const out = { text: '' };
+  child.stdout!.on('data', (x) => (out.text += x));
+  child.stderr!.on('data', (x) => (out.text += x));
+  running = child;
+  return out;
+}
+async function stop() {
+  const child = running;
+  running = undefined;
+  if (!child || child.exitCode !== null) return;
+  const end = new Promise((r) => child.once('exit', r));
+  if (WINDOWS) execFileSync('taskkill', ['/T', '/F', '/PID', String(child.pid)]);
+  else child.kill();
+  await end;
+}
+test.afterEach(stop);
+
+const lines = (log: string) =>
+  readFileSync(log, 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l) as [string, string]);
+const opened = async (page: Page, out: { text: string }) => {
+  const code = async () => {
+    // Without this the reason would be hidden
+    if (running?.exitCode != null) throw new Error('EGX Desk has stopped: ' + out.text);
+    return (await page.request.get(HOME).catch(() => undefined))?.status();
+  };
+  await expect.poll(code, { timeout: 30_000 }).toBe(200);
+  await page.goto(HOME);
+};
+
+test('first start, key, companies, prices, and an update that keeps everything', async ({ page }, info) => {
+  const place = mkdtempSync(join(tmpdir(), 'egx-'));
+  // Folder names as they can be on a real computer
+  const folder = join(place, 'Meine Dateien مجلد', 'EGX Desk');
+  const data = join(place, 'Müller أحمد');
+  const log = join(place, 'log.txt');
+  writeFileSync(log, '');
+  let from = process.env.EGX_PACKAGE;
+  if (!from) {
+    execFileSync(process.execPath, ['scripts/windows-package.mjs', 'stage', place]);
+    from = join(place, 'EGX Desk');
+  }
+  cpSync(from, folder, { recursive: true });
+  const { version } = JSON.parse(readFileSync(join(folder, 'program', 'package.json'), 'utf8'));
+
+  const bad: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
+  page.on('pageerror', (e) => bad.push(String(e)));
+  await page.route(/tradingview/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  const answers: string[] = [];
+  page.on('response', async (r) => {
+    if (r.url().includes('/api/')) answers.push(await r.text().catch(() => ''));
+  });
+
+  // Nothing is there: no key, no companies, no figures of anybody
+  const out = start(folder, data, log);
+  await opened(page, out);
+  await expect(page.locator('main h1')).toHaveText('Welcome to EGX Desk');
+  await expect(page.locator('#pack')).toContainText(`Version ${version}`);
+  await expect(page.locator('#pack-about')).toContainText(join(data, 'EGX Desk'));
+  await expect(page.getByLabel('Company to add')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Load prices' })).toBeDisabled();
+  await expect(page.locator('nav')).not.toContainText('Hidden gems');
+  await expect(page.locator('nav')).not.toContainText('iPhone');
+  expect(lines(log).filter(([u]) => u.includes('eodhd.com'))).toEqual([]);
+
+  // A wrong key is refused and not stored
+  const key = page.getByLabel('Your EODHD key');
+  await expect(key).toHaveAttribute('type', 'password');
+  await key.fill('another.key.999');
+  await key.press('Enter');
+  await expect(page.locator('#pack-note')).toContainText('EODHD does not accept this key, so it was not stored.');
+  const file = join(data, 'EGX Desk', 'key.env');
+  expect(existsSync(file)).toBe(false);
+  await key.fill(` ${KEY} `);
+  await key.press('Enter');
+  await expect(page.locator('#pack-note')).toContainText('Your key works and is stored on this computer.');
+  await expect(key).toHaveValue('');
+  expect(readFileSync(file, 'utf8')).toContain(KEY);
+
+  // Companies by name, from the list of the exchange
+  await expect(page.locator('#pack-names option')).toHaveCount(4);
+  for (const x of ['XAAA Amber Mills', 'xbbb']) {
+    await page.getByLabel('Company to add').fill(x);
+    await page.getByRole('button', { name: 'Add company' }).click();
+    await expect(page.locator('#pack-note')).toContainText('added.');
+  }
+  await expect(page.locator('#pack-companies li')).toHaveText([/Amber Mills \(XAAA\)/, /Blue Quay \(XBBB\)/]);
+  await page.getByRole('button', { name: 'Load prices' }).click();
+  await expect(page.locator('#pack-note')).toContainText('New prices for');
+  await expect(page.locator('#pack-load')).toContainText('Your prices are up to date.');
+  await expect(page.locator('#pack')).toContainText('New: 99.0.0');
+  for (const width of [360, 768, 1300]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations.filter((v) => /serious|critical/.test(v.impact ?? '')).map((v) => v.id)).toEqual([]);
+    await page.screenshot({ path: info.outputPath(`start-${width}.png`), fullPage: true });
+  }
+
+  // The other pages say nothing about a Mac or about files this person does not have
+  for (const tab of [
+    'overview',
+    'portfolio',
+    'news',
+    'analyse',
+    'watchlist',
+    'groups',
+    'ideas',
+    'planner',
+    'summary',
+    'figures',
+  ]) {
+    await page.goto(`${HOME}#${tab}`);
+    await expect(page.locator('main h1')).toBeVisible();
+    await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+    expect(await page.locator('body').innerText(), tab).not.toMatch(/\bMac\b|iPhone|\.env|private\/|Hidden gems/);
+    await page.screenshot({ path: info.outputPath(`${tab}.png`), fullPage: true });
+  }
+
+  // The key goes to EODHD only. It is in no answer to the page, no other address, no text of the small window.
+  expect(
+    lines(log)
+      .filter(([u, body]) => (u + body).includes(KEY))
+      .map(([u]) => new URL(u).origin),
+  ).toEqual(expect.arrayContaining(['https://eodhd.com']));
+  for (const [u, body] of lines(log)) if (!u.startsWith('https://eodhd.com/')) expect(u + body).not.toContain(KEY);
+  expect(answers.join()).toContain('Amber Mills');
+  expect(answers.join()).not.toContain(KEY);
+  expect(out.text).not.toContain(KEY);
+  expect(out.text).toContain(`EGX Desk ${version}`);
+
+  // Nothing is written into the program folder
+  const names = (d: string) => readdirSync(d, { recursive: true }).map(String).sort();
+  expect(names(folder)).toEqual(names(from));
+
+  // An update: another program folder, the same data
+  await stop();
+  const next = join(place, 'EGX Desk new', 'EGX Desk');
+  cpSync(from, next, { recursive: true });
+  writeFileSync(join(next, 'program', 'package.json'), '{"private":true,"type":"module","version":"98.7.6"}');
+  await opened(page, start(next, data, log));
+  await expect(page.locator('#pack')).toContainText('Version 98.7.6');
+  await page.goto(`${HOME}#watchlist`);
+  await expect(page.locator('#a-XAAA')).toBeVisible();
+  await page.goto(`${HOME}#welcome`);
+  await expect(page.locator('#pack-key')).toContainText('A key is stored.');
+
+  // The key can be removed
+  await page.getByRole('button', { name: 'Remove my key from this computer' }).click();
+  await expect(page.locator('#pack-note')).toContainText('Your key is removed from this computer.');
+  expect(existsSync(file)).toBe(false);
+  expect(bad).toEqual([]);
+});
+
+test('opened inside the ZIP without unpacking, the start file explains what to do', () => {
+  test.skip(!WINDOWS, 'only on Windows');
+  const place = mkdtempSync(join(tmpdir(), 'egx-'));
+  cpSync('windows/EGX Desk.cmd', join(place, 'EGX Desk.cmd'));
+  let text = '';
+  try {
+    execFileSync('cmd.exe', ['/d', '/s', '/c', `""${join(place, 'EGX Desk.cmd')}""`], {
+      ...{ windowsVerbatimArguments: true, stdio: ['ignore', 'pipe', 'pipe'] },
+    });
+  } catch (e) {
+    text = String((e as { stdout: Buffer }).stdout);
+  }
+  expect(text).toContain('Please unpack the whole ZIP file first');
+});

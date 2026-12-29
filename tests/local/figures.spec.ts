@@ -71,7 +71,11 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(fresh).toContainText('Nothing new.');
   await expect(fresh).toContainText('Earlier notices: 1');
   await fresh.getByText('Choose what I am told').click();
+  // The page draws itself again after the tick is saved
+  const drawn = page.waitForResponse('**/api/page');
   await fresh.getByLabel('Mac notification after automatic loading').uncheck();
+  await (await drawn).finished();
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 200)));
   await fresh.getByLabel(/Price move in a day/).fill('7.5');
   await fresh.getByLabel(/Price move in a day/).press('Tab');
   const told = () => page.evaluate(async () => (await (await fetch('/api/page')).json()).notices.settings);

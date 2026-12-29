@@ -347,7 +347,7 @@ function loadState(store: Store, now: Date, cards: GemCard[]) {
       : own.shares.length || own.index
         ? 'Your own prices come first. They are not complete yet.'
         : !store.key()
-          ? 'No EODHD key found in the file .env.'
+          ? store.noKey('No EODHD key found in the file .env.')
           : '';
   return { list, why };
 }

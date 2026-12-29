@@ -207,7 +207,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
     },
     status: {
       auto,
-      ...{ key: !!store.key(), used: api.used(), limit: LIMIT },
+      ...{ key: !!store.key(), ...(store.pack ? { noKey: store.noKey('') } : {}), used: api.used(), limit: LIMIT },
       load: jobs.shares.length + +jobs.index + +(noNames && jobs.shares.length > 0),
       splits: splitsToCheck(store, now).length,
       ...{ due: fullLabel(due), last: fullLabel(last), warnings, questions },

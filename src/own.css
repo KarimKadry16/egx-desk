@@ -126,3 +126,10 @@
     gap: 10px;
   }
 }
+#pack {
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+#pack a {
+  color: var(--dim);
+}

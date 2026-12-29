@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>EGX Desk on Windows: guide</title>
+    <style>
+      body {
+        font:
+          11.5pt/1.5 Cairo,
+          Arial,
+          sans-serif;
+        color: #1c1a19;
+        margin: 0;
+      }
+      h1 {
+        font-size: 24pt;
+        margin: 0;
+      }
+      h2 {
+        font-size: 16pt;
+        margin: 0 0 6pt;
+        color: #7a4306;
+      }
+      section {
+        break-before: page;
+      }
+      section.same {
+        break-before: auto;
+        margin-top: 18pt;
+      }
+      li {
+        margin: 0 0 6pt;
+      }
+      .box {
+        border: 1.5pt solid #b96a12;
+        border-radius: 6pt;
+        padding: 8pt 12pt;
+        margin: 10pt 0;
+        break-inside: avoid;
+      }
+      .box p {
+        margin: 4pt 0;
+      }
+      img {
+        display: block;
+        width: 100%;
+        border: 0.75pt solid #999;
+        border-radius: 5pt;
+        margin: 8pt 0 2pt;
+      }
+      .cap {
+        font-size: 9.5pt;
+        color: #555;
+        margin: 0 0 8pt;
+      }
+      .path,
+      code {
+        font:
+          10.5pt Consolas,
+          Menlo,
+          monospace;
+        background: #f3eee8;
+        padding: 1pt 4pt;
+        border-radius: 3pt;
+      }
+      dt {
+        font-weight: 700;
+        margin-top: 7pt;
+        break-after: avoid;
+      }
+      dd {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>EGX Desk on Windows</h1>
+    <p>Guide for version {{version}}. All companies and prices in the pictures are invented.</p>
+    <p>
+      EGX Desk shows the companies on your list, their closing prices, news, and what your purchases have gained. It
+      runs only on your computer. Nobody else can see what you enter. It gives information, not advice to buy or sell.
+    </p>
+    <h2>What you need</h2>
+    <ul>
+      <li>A computer with Windows 10 or 11 and an internet connection.</li>
+      <li>The file <b>EGX-Desk-Windows-{{version}}.zip</b>. You need no GitHub account.</li>
+      <li>Your own free key from EODHD. Step 3 shows how to get it.</li>
+    </ul>
+    <div class="box">
+      <p><b>Four rules</b></p>
+      <p>1. Your key is only for you. Give it to nobody, also not to the person who gave you EGX Desk.</p>
+      <p>2. Do not pass on prices: no files, no lists, no pictures. EODHD allows only your own private use.</p>
+      <p>3. Never switch off the protection of Windows for EGX Desk.</p>
+      <p>4. If something looks different from this guide, stop and ask the person who gave you EGX Desk.</p>
+    </div>
+
+    <section>
+      <h2>Step 1: Unblock and unpack the file</h2>
+      <p>Windows marks every file from the internet. Remove this mark <b>before</b> you unpack the file:</p>
+      <ol>
+        <li>Open the folder “Downloads”. Right-click the ZIP file and choose <b>Properties</b>.</li>
+        <li>
+          At the bottom of the page “General”, tick <b>Unblock</b> and press <b>OK</b>. If there is no “Unblock”, the
+          file has no mark. That is fine.
+        </li>
+        <li>
+          Right-click the ZIP file again and choose <b>Extract All</b>. Choose a folder where it can stay, for example
+          your folder “Documents”. Press <b>Extract</b>.
+        </li>
+      </ol>
+      <p>
+        In the new folder you find a folder “EGX Desk”. It contains the file “EGX Desk”, this guide and a folder
+        “program”.
+      </p>
+      <div class="box">
+        <p><b>Unblock only this one file, and only if it came from the right place:</b></p>
+        <p>from the download page github.com/KarimKadry16/egx-desk/releases, or directly from the person you know.</p>
+      </div>
+      <div class="same">
+        <h2>If you want to be sure: compare the checksum</h2>
+        <p>
+          A checksum is like a fingerprint of a file. The download page shows the right one. To see the one of your
+          file, open the folder “Downloads”, right-click an empty place, choose “Open in Terminal” and type this line:
+        </p>
+        <p><code>Get-FileHash EGX-Desk-Windows-{{version}}.zip</code></p>
+        <p>Both must be the same. Small and capital letters do not matter. If they differ, delete the file and ask.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Step 2: Start EGX Desk</h2>
+      <ol>
+        <li>Open the folder “EGX Desk” and double-click the file <b>EGX Desk</b>.</li>
+        <li>A small text window opens. After a moment your browser shows the page.</li>
+        <li>Keep the small window open. You can make it small, but if you close it, EGX Desk stops.</li>
+      </ol>
+      <p>
+        If the browser does not open by itself, type this address into it:
+        <span class="path">http://localhost:4180</span>
+      </p>
+      <div class="box">
+        <p><b>If Windows shows a warning or does not start EGX Desk</b></p>
+        <p>
+          For example “Windows protected your PC”, or a message from “Smart App Control”. Then the mark from step 1 is
+          probably still there. Delete the unpacked folder, repeat step 1 with “Unblock”, and unpack again.
+        </p>
+        <p>
+          <b>If the warning comes again: stop and ask.</b> Send the words of the message. Do not switch off “Smart App
+          Control”, “SmartScreen” or your virus protection.
+        </p>
+      </div>
+      <p>
+        If Windows asks whether EGX Desk may be reached from networks, choose “Cancel”. EGX Desk does not need this.
+      </p>
+    </section>
+
+    <section>
+      <h2>Step 3: Your own key</h2>
+      <ol>
+        <li>Open <span class="path">https://eodhd.com/register</span> and create an account.</li>
+        <li>Stay on the <b>free</b> plan. You need no payment card. If the page asks for a payment, stop and ask.</li>
+        <li>In your EODHD account, copy the “API token”. This is your key.</li>
+        <li>On the page “Start and key” of EGX Desk, paste it and press <b>Save the key</b>.</li>
+      </ol>
+      <img src="shot:key" alt="The page Welcome to EGX Desk with the field for the key" />
+      <p class="cap">The first start</p>
+      <p>
+        EGX Desk tries the key at once. If it works, it is stored in a file on your computer. It is sent only to EODHD
+        and is not shown again. If your browser offers to save it as a password, choose “No”.
+      </p>
+    </section>
+
+    <section>
+      <h2>Step 4: Your companies and the first prices</h2>
+      <ol>
+        <li>Under “Your companies”, type a name or a ticker, choose the company and press <b>Add company</b>.</li>
+        <li>Repeat this. About 8 companies are a good start: the free plan has only 20 requests a day.</li>
+        <li>Press <b>Load prices</b>.</li>
+      </ol>
+      <img src="shot:companies" alt="Two invented companies on the list, and the button Load prices" />
+      <p class="cap">Two invented companies are on the list</p>
+      <p>
+        Later, EGX Desk loads new closing prices by itself on the evening of each trading day, or the next time you
+        start it. Trading days are Sunday to Thursday.
+      </p>
+    </section>
+
+    <section>
+      <h2>Step 5: Look around</h2>
+      <img src="shot:overview" alt="The overview with invented companies" />
+      <p class="cap">The overview, with invented companies</p>
+      <ul>
+        <li><b>Overview:</b> the index, the largest price moves and the newest headlines.</li>
+        <li><b>My portfolio:</b> enter what you bought and the dividends you received. You then see your real gain.</li>
+        <li><b>News:</b> headlines about your companies, with a link to the original.</li>
+        <li><b>Watchlist:</b> each of your companies with chart, support and resistance.</li>
+      </ul>
+      <p>
+        <b>Why do I see a dash (–)?</b> Values and scores need checked figures from the reports of the companies.
+        Without them EGX Desk shows a dash and never guesses. Prices, news and your gains work without them.
+      </p>
+      <p><b>Notices</b> appear only on the page, in the box “New”. Windows itself shows nothing.</p>
+    </section>
+
+    <section>
+      <h2>How to update</h2>
+      <p>When a new version is ready, EGX Desk says so under the menu and on the page “Start and key”.</p>
+      <ol>
+        <li>Close the small text window of EGX Desk.</li>
+        <li>Download the new ZIP file. Unblock it as in step 1, but do not unpack it yet.</li>
+        <li>Delete the old folder with EGX Desk from step 1. Your data is not in it.</li>
+        <li>
+          Unpack the new ZIP file at the same place and start EGX Desk. Your key and your entries are still there.
+        </li>
+      </ol>
+      <div class="same">
+        <h2>Where your data is</h2>
+        <p>
+          Press the Windows key and R, type <code>%LOCALAPPDATA%\EGX Desk</code> and press Enter. This folder contains
+          your list, your purchases, the prices and your key.
+        </p>
+        <ul>
+          <li><b>Copy for safety:</b> copy this folder to a USB stick of your own. Give the copy to nobody.</li>
+          <li><b>Remove EGX Desk:</b> delete the program folder. To delete your data too, delete this folder.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>If something does not work</h2>
+      <dl>
+        <dt>“Please unpack the whole ZIP file first”</dt>
+        <dd>You opened EGX Desk inside the ZIP file. Do step 1, then open it in the new folder.</dd>
+        <dt>The page does not open</dt>
+        <dd>
+          Is the small text window open? If not, start EGX Desk again. If it is, type
+          <span class="path">http://localhost:4180</span> into your browser.
+        </dd>
+        <dt>“EODHD does not accept this key”</dt>
+        <dd>Copy the “API token” again, without a space before or after it.</dd>
+        <dt>“Today’s 20 requests are used up”</dt>
+        <dd>Wait until tomorrow. Stored prices still work.</dd>
+        <dt>The red bar “Old prices”</dt>
+        <dd>
+          Read the reason in the bar. Prices can arrive late, and on holidays there are none. If a next try is shown,
+          you can simply wait.
+        </dd>
+        <dt>“EGX Desk is not running”</dt>
+        <dd>The small text window was closed. Start EGX Desk again and reload the page.</dd>
+        <dt>The computer was asleep in the evening</dt>
+        <dd>EGX Desk looks for the prices when the computer is awake again.</dd>
+        <dt>Anything else</dt>
+        <dd>
+          Write down the exact words and the version number under the menu, and ask the person who gave you EGX Desk. Do
+          not send your key, and do not send pictures that show prices or your purchases.
+        </dd>
+      </dl>
+    </section>
+  </body>
+</html>

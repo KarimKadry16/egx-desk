@@ -23,6 +23,8 @@ You need [Node.js](https://nodejs.org) 24 or newer.
 
 The dashboard with real closing prices runs only on your computer. Double-click `EGX Desk.command` (Mac) or `EGX Desk.cmd` (Windows), or run `npm start`. You need your own free key from [EODHD](https://eodhd.com) in the file `.env`; copy `.env.example` for that. Your key, watchlist, holdings, prices and company figures stay in `.env` and `private/`, which Git ignores. Check the provider's terms: a personal plan is for your own use only.
 
+For another person on Windows there is a copy with its own start page (`windows/`, `local/windows.ts`). GitHub builds it as a ZIP file from this public code only. It contains no data of anybody.
+
 ## Where things are
 
 | Folder     | Content                                           |

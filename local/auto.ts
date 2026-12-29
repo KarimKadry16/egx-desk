@@ -152,7 +152,7 @@ export function autoStatus(store: Store, left: number, now: Date, fault = ''): A
     s.why === 'off'
       ? 'It is switched off.'
       : s.why === 'key'
-        ? 'No EODHD key was found in the file .env.'
+        ? store.noKey('No EODHD key was found in the file .env.')
         : s.why === 'empty'
           ? 'The watchlist is empty.'
           : fault ||
