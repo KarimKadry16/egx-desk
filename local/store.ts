@@ -13,6 +13,7 @@ import type {
   GrowthFile,
   NewsFile,
   NewsNames,
+  ShortNames,
   NoticeFile,
   PriceFile,
   RequestEntry,
@@ -162,6 +163,8 @@ export class Store {
   }
   newsNames = () => this.read<NewsNames>('names.json', {});
   saveNewsNames = (names: NewsNames) => this.write('names.json', names);
+  shortNames = () => this.read<ShortNames>('short-names.json', {});
+  saveShortNames = (names: ShortNames) => this.write('short-names.json', names);
 
   /** official consumer price index */
   cpi = (): CpiFile => ({ months: {}, checks: {}, ...this.read('cpi.json', {}) });

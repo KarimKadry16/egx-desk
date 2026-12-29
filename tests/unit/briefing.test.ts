@@ -33,7 +33,7 @@ const item = (id: string, x: Partial<NewsHeadline> & { sites?: number } = {}): N
 const ids = (list: NewsHeadline[]) => important(list, TODAY).map((x) => x.id);
 
 describe('the most important headlines', () => {
-  it('own company in the headline, then in the text, then the market; more websites and newer first', () => {
+  it('own company in the headline, then the market, then only in the text; more websites and newer first', () => {
     const list = [
       item('market'),
       item('market-two-sites', { sites: 2, day: '2026-12-27' }),
@@ -41,17 +41,31 @@ describe('the most important headlines', () => {
       item('named-older', { about: ['XBBB'], named: ['XBBB'], day: '2026-12-27' }),
       item('named-newer', { about: ['XCCC'], named: ['XCCC'] }),
     ];
-    expect(ids(list)).toEqual(['named-newer', 'named-older', 'in-text', 'market-two-sites', 'market']);
+    expect(ids(list)).toEqual(['named-newer', 'named-older', 'market-two-sites', 'market', 'in-text']);
   });
   it('one for each company, unless another company comes in; five at most', () => {
     const a = { about: ['XAAA'], named: ['XAAA'] };
     const list = [
       item('a1', { ...a, at: TODAY + 'T12:00:00Z' }),
       item('a2', a),
-      item('ab', { about: ['XAAA', 'XBBB'] }),
+      item('ab', { about: ['XAAA', 'XBBB'], named: ['XAAA', 'XBBB'], day: '2026-12-27' }),
       ...['m1', 'm2', 'm3', 'm4', 'm5'].map((x) => item(x)),
     ];
     expect(ids(list)).toEqual(['a1', 'ab', 'm1', 'm2', 'm3']);
+  });
+  it('only in the text: one at most, only if there is room, and not about a company that is already there', () => {
+    const text = (id: string, ...about: string[]) => item(id, { about, market: false });
+    const market = (n: number) => Array.from({ length: n }, (_, i) => item('m' + i));
+    const own = item('own', { about: ['XAAA', 'XBBB'], named: ['XAAA'] });
+    expect(ids([text('t1', 'XAAA'), text('t2', 'XBBB')])).toEqual(['t1']);
+    expect(ids([...market(4), text('t1', 'XAAA')])).toEqual(['m0', 'm1', 'm2', 'm3', 't1']);
+    expect(ids([...market(5), text('t1', 'XAAA')])).toEqual(['m0', 'm1', 'm2', 'm3', 'm4']);
+    expect(ids([own, text('t1', 'XAAA'), text('t2', 'XBBB')])).toEqual(['own', 't2']);
+    // A market headline stays market news, also if an own company stands in its text
+    expect(ids([text('t1', 'XAAA'), item('m', { about: ['XBBB'] })])).toEqual(['m', 't1']);
+    // Named in a headline of its own, although it stood in the text of another one
+    const next = item('next', { about: ['XBBB'], named: ['XBBB'], day: '2026-12-27' });
+    expect(ids([own, next])).toEqual(['own', 'next']);
   });
   it('only today and yesterday', () => {
     const own = { about: ['XAAA'], named: ['XAAA'] };
@@ -187,7 +201,8 @@ describe('the three reading lengths', () => {
     expect(a).toContain('P/E 4.2 Price of 24 December 2026, earnings of Year 2025.');
     expect(a).not.toContain('A very old headline');
     const b = part('XBBB');
-    expect(b).toContain('Named only in the text, not in the headline Harbour fees rise');
+    expect(b).toContain('No headline names this company. Also mentioned in: 1 headline');
+    expect(b).toContain('Named only in the text or in a list of shares Harbour fees rise');
     expect(a).not.toContain('Named only in the text');
     expect(b).toMatch(/Profit – \S/);
     expect(b).toMatch(/P\/E – \S/);
@@ -202,7 +217,9 @@ describe('the three reading lengths', () => {
       { title: 'Amber Mills opens a mill', at: '2026-12-22T10:00:00Z', about: ['XAAA'] },
     ]).show('3');
     const part = text.split('My companies with news')[1]!;
-    expect(part.indexOf('Amber Mills opens')).toBeLessThan(part.indexOf('Harbour fees rise'));
+    expect(part.indexOf('Amber Mills opens')).toBeLessThan(part.indexOf('Also mentioned in: 1 headline'));
+    expect(part.indexOf('Also mentioned in: 1 headline')).toBeLessThan(part.indexOf('Harbour fees rise'));
+    expect(part).not.toContain('No headline names this company');
   });
   it('without headlines it never says that nothing happened', () => {
     const { text, first } = setup().show('3');

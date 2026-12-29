@@ -5,6 +5,7 @@ import {
   isMarket,
   isPriceList,
   isRumour,
+  isShareList,
   joinSame,
   mentions,
   News,
@@ -12,6 +13,7 @@ import {
   readFeed,
   sameEvent,
   SOURCES,
+  withoutPayingBanks,
 } from '../../local/news.ts';
 import { createState } from '../../src/state.ts';
 import { news as newsView } from '../../src/views/news.ts';
@@ -136,6 +138,46 @@ describe('finding companies and the market', () => {
     for (const x of ['البنك المركزي الأوروبي يثبت أسعار الفائدة', 'Football results', 'الأسهم الأمريكية ترتفع'])
       expect([x, isMarket(x)]).toEqual([x, false]);
   });
+  it('does not count a bank that only pays out the dividend of another company', () => {
+    const names = ['Blue Quay Bank', 'بنك الرصيف'];
+    for (const x of [
+      'Amber Mills pays a dividend of EGP 1.5 through a number of banks, including Azure Bank, and Blue Quay Bank.',
+      'The coupon can be collected at the branches of Blue Quay Bank.',
+      'تصرف مطاحن العنبر التوزيعات من خلال عدد من البنوك، تشمل بنك المرفأ، وبنك الرصيف.',
+      'صرف الكوبون عن طريق بنك الرصيف.',
+    ])
+      expect([x, mentions(withoutPayingBanks(x), names)]).toEqual([x, false]);
+    for (const x of [
+      'Blue Quay Bank pays its dividend through its branches.',
+      'Amber Mills pays a dividend through banks. Blue Quay Bank lends it money.',
+      'Amber Mills borrows through several banks, including Blue Quay Bank.',
+      'بنك الرصيف يوزع أرباحا من خلال فروع البنك.',
+      'أرباح بنك الرصيف ترتفع.',
+      'ارتفعت الأرباح لدى بنك الرصيف.',
+      'Profits at the bank rise: Blue Quay Bank earns more.',
+    ])
+      expect([x, mentions(withoutPayingBanks(x), names)]).toEqual([x, true]);
+    expect(withoutPayingBanks('Amber Mills pays a dividend through banks.')).toContain('Amber Mills pays a dividend');
+  });
+  it('knows lists of active, rising and falling shares', () => {
+    for (const x of [
+      '«مطاحن العنبر» و«الرصيف» يتصدران أنشط 10 أسهم في البورصة',
+      'مطاحن العنبر تتصدر الأسهم النشطة بالبورصة',
+      'الأسهم الأكثر ارتفاعًا اليوم',
+      'Amber Mills leads the most active shares',
+      'Top five stocks of the day',
+      'Gainers and losers: Amber Mills up 5%',
+    ])
+      expect([x, isShareList(x)]).toEqual([x, true]);
+    for (const x of [
+      'أرباح مطاحن العنبر ترتفع',
+      'مطاحن العنبر تشتري أسهم خزينة',
+      'Amber Mills buys its own shares',
+      'Amber Mills is among the 30 strongest companies',
+      'أكثر من 3 ملايين طن إنتاج مطاحن العنبر',
+    ])
+      expect([x, isShareList(x)]).toEqual([x, false]);
+  });
   it('knows rumours and daily price lists', () => {
     for (const x of [
       'مصادر: صفقة قريبة',
@@ -211,6 +253,69 @@ describe('loading news', () => {
       'News collected only since 28 December 2026. No headline found since then for XBBB. That does not mean that nothing happened.',
     );
     expect(view(w, 'Market').news.split('data-all')[1]).not.toContain('Amber Mills opens');
+  });
+  /** The first source has one article with this headline and text */
+  const one = (title: string, text: string) => ({
+    [first.host + '/category']: feed([{ ...mine(first.host, 1, title), text }]),
+  });
+  it('a short name counts with the full name in the text and no company called alike in the headline', async () => {
+    const full = 'Amber Mills builds.';
+    const cases: [title: string, text: string, named: string[]][] = [
+      ['Amber gets more room to invest', full, ['XAAA']],
+      ['«العنبر» تستثمر', 'مطاحن العنبر تبني.', ['XAAA']],
+      ['Amber gets more room to invest', 'Amber Shipping builds.', []],
+      ['Amber and Amber Shipping sign a contract', full, []],
+      ['Harbour fees rise', full, []],
+      // Also with a short name it is only a list
+      ['Amber leads the most active shares', full, []],
+    ];
+    for (const [title, text, named] of cases) {
+      const { news, page } = setup(one(title, text));
+      expect(await news.act({ t: 'XAAA', short: 'Amber، العنبر' })).toBe('Saved.');
+      expect(await news.act({ t: 'XAAA', others: 'Amber Shipping' })).toBe('Saved.');
+      expect(page().shorts).toEqual({ XAAA: { short: ['Amber', 'العنبر'], others: ['Amber Shipping'] } });
+      await news.tick();
+      expect([title, text, page().items.map((x) => x.named)]).toEqual([
+        title,
+        text,
+        text.includes('Shipping') ? [] : [named],
+      ]);
+      expect(page().names['XAAA']).toEqual(['Amber Mills', 'مطاحن العنبر']);
+    }
+  });
+  it('without a short name the headline does not count, and a new one is searched for soon', async () => {
+    const { w, news, page } = setup(one('Amber gets more room', 'Amber Mills builds.'));
+    await news.tick();
+    expect(page().items[0]).toMatchObject({ about: ['XAAA'], named: [] });
+    for (const bad of [
+      { t: 'XZZZ', short: 'a' },
+      { t: 'XAAA', short: 5 },
+      { t: 'XAAA', others: 'x'.repeat(90) },
+    ])
+      expect(await news.act(bad)).toBe('Not saved.');
+    await news.act({ t: 'XAAA', short: 'Amber' });
+    w.clock.now = new Date('2026-12-28T18:11:00Z');
+    await news.tick();
+    expect(page().items[0]).toMatchObject({ about: ['XAAA'], named: ['XAAA'] });
+    expect(page().items).toHaveLength(1);
+  });
+  it('leaves out a paying bank and a court, also in headlines stored before the rule existed', async () => {
+    const title = 'Azure Port pays a coupon';
+    const { w, news, page } = setup(one(title, 'The dividend is paid through several banks, such as Blue Quay.'));
+    const link = { source: first.id, url: `https://${first.host}/1`, title };
+    w.store.changeNews((f) => {
+      f.tried = '2026-12-28T17:00:00Z';
+      f.searched = 'older rules';
+      const at = '2026-12-28T14:00:00.000Z';
+      f.items = [{ ...{ id: 'a', title, lang: 'ar', at, about: ['XBBB'], market: false }, links: [link] }];
+    });
+    expect(page().items).toHaveLength(1);
+    await news.tick();
+    expect(page().items).toEqual([]);
+    const court = setup(one('حكم جديد', 'أمام مركز المدينة للتحكيم التجاري الدولي.'));
+    court.w.store.saveNewsNames({ XAAA: ['التجاري الدولي'] });
+    await court.news.tick();
+    expect(court.page().items).toEqual([]);
   });
   it('shows one event once with all its links, and nothing twice after the next look', async () => {
     const { w, news, page } = setup({

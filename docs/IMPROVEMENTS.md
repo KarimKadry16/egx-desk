@@ -58,6 +58,10 @@
 | 5 | Medium | Two feed pages with the same oldest time, or an article in two sections, could end the reading too early | `news.test.ts` |
 | 5 | Low | Double headlines that were already stored stayed double | `news.test.ts` |
 | 5 | Open | Al Borsa and Hapi Journal give only the beginning of an article. Finding companies further down would need opening each article; the owner decides | – |
+| 5 | Medium | A bank stood under news of another company because the dividend is paid there | `news.test.ts` |
+| 5 | Medium | Articles about commercial arbitration were taken for news about a bank with a similar name | `news.test.ts` |
+| 5 | Medium | A headline with only a short name of a company counted as "only in the text" | `news.test.ts` |
+| 5 | Low | Articles that name an own company only in passing stood above market news | `briefing.test.ts` |
 | 3 | High | The date above the headline belonged to the companies while the index was already one day newer | `own-pages.test.ts` |
 | 3 | Medium | The button suggested loading prices although the requests left today were not enough | `own-pages.test.ts` |
 | 3 | Low | The planner asked for 100% and said at the same time that a part stays in cash | `own-pages.test.ts` |

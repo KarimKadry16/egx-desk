@@ -264,11 +264,14 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(page.locator('[data-with-news="XBBB"]')).toContainText('24 December 2026');
   await page.getByRole('button', { name: 'Full article' }).click();
   const every = page.locator('[data-all] [data-news]');
-  await expect(every).toHaveCount(2);
+  await expect(every).toHaveCount(3);
   await page.getByRole('button', { name: 'XBBB', exact: true }).click();
-  await expect(every).toHaveCount(1);
+  await expect(every).toHaveCount(2);
   await page.getByText('Sources and names', { exact: true }).click();
-  await expect(every.getByRole('link', { name: 'Al Borsa' })).toHaveAttribute('href', 'https://alborsaanews.com/a');
+  await expect(every.first().getByRole('link', { name: 'Al Borsa' })).toHaveAttribute(
+    'href',
+    'https://alborsaanews.com/a',
+  );
   await expect(page.locator('[data-source="hapi"]')).toContainText('Did not work: Invented.');
   await page.locator('[data-news-source="hapi"]').uncheck();
   await expect(page.locator('[data-source="hapi"]')).toContainText('Switched off.');
@@ -276,6 +279,17 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await page.locator('[data-news-names="XBBB"]').press('Tab');
   const names = () => page.evaluate(async () => (await (await fetch('/api/page')).json()).data.news.names.XBBB);
   await expect.poll(names).toEqual(['Blue Quay', 'الأزرق']);
+  // Short names, and the closed list of headlines that name the company only in the text
+  await page.getByText('Short names in headlines', { exact: true }).click();
+  await page.locator('[data-news-short="XBBB"][data-kind="short"]').fill('Blue');
+  await page.locator('[data-news-short="XBBB"][data-kind="short"]').press('Tab');
+  const shorts = () => page.evaluate(async () => (await (await fetch('/api/page')).json()).data.news.shorts.XBBB);
+  await expect.poll(shorts).toEqual({ short: ['Blue'], others: [] });
+  const also = page.locator('[data-with-news="XBBB"] [data-also]');
+  await expect(also).toContainText('Also mentioned in: 1 headline');
+  await expect(also.getByText('Port fees rise')).toBeHidden();
+  await also.locator('summary').click();
+  await expect(also.getByText('Port fees rise')).toBeVisible();
 
   // Purchases, dividends and the real gain
   await page.goto('/#portfolio');

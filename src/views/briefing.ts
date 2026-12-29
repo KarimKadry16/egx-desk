@@ -11,7 +11,7 @@ export const headline = (x: NewsHeadline, t?: string) =>
   html`<article class="art" data-news>
     <span class="kick small">${x.about.length ? x.about.join(', ') : 'Market'}</span>
     <span class="small dim"
-      >${dayText(x.day)}${(t ? !x.named.includes(t) : x.about.length && !x.named.length) ? '. Named only in the text, not in the headline' : ''}</span
+      >${dayText(x.day)}${(t ? !x.named.includes(t) : x.about.length && !x.named.length) ? '. Named only in the text or in a list of shares' : ''}</span
     >
     <h3 dir="auto" lang="${x.lang}" style="margin:2px 0 6px;color:var(--ink);font-size:18px">${x.title}</h3>
     <p class="small dim">
@@ -173,15 +173,15 @@ export function long(c: Context) {
   const week = recent(n.items, n.today, RULES.longDays);
   const list = state.watch.map((t) => ({
     t,
-    // Headlines that name the company come first, otherwise the order stays: newest first
-    news: week.filter((x) => x.about.includes(t)).sort((a, b) => +b.named.includes(t) - +a.named.includes(t)),
+    named: week.filter((x) => x.named.includes(t)),
+    also: week.filter((x) => x.about.includes(t) && !x.named.includes(t)),
   }));
-  const quiet = list.filter((x) => !x.news.length).map((x) => x.t);
+  const quiet = list.filter((x) => !x.named.length && !x.also.length).map((x) => x.t);
   return html`<section data-long>
     <h2 style="margin-top:30px">My companies with news in the last ${RULES.longDays} days</h2>
     ${list
-      .filter((x) => x.news.length)
-      .map(({ t, news }) => {
+      .filter((x) => x.named.length || x.also.length)
+      .map(({ t, named, also }) => {
         const s = state.get(t);
         const m = lastMove(t, data.DAILY[t]);
         return html`<section class="panel" style="margin-top:14px" data-with-news="${t}">
@@ -198,8 +198,16 @@ export function long(c: Context) {
                 </div>`,
             )}
           </dl>
-          ${news.slice(0, RULES.perCompany).map((x) => headline(x, t))}
-          ${news.length > RULES.perCompany ? html`<p class="small dim">${news.length - RULES.perCompany} more in “Full article”.</p>` : ''}
+          ${named.length ? named.slice(0, RULES.perCompany).map((x) => headline(x, t)) : html`<p class="dim">No headline names this company.</p>`}
+          ${named.length > RULES.perCompany ? html`<p class="small dim">${named.length - RULES.perCompany} more in “Full article”.</p>` : ''}
+          ${
+            also.length
+              ? html`<details data-also style="margin-top:12px">
+                  <summary>Also mentioned in: ${also.length} ${also.length === 1 ? 'headline' : 'headlines'}</summary>
+                  ${also.map((x) => headline(x, t))}
+                </details>`
+              : ''
+          }
         </section>`;
       })}
     ${quiet.length ? html`<p class="dim" style="margin-top:14px">${none(n, RULES.longDays, ` for ${quiet.join(', ')}`)}</p>` : ''}

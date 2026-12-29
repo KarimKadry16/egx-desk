@@ -200,7 +200,7 @@ export interface NewsHeadline {
   day: string;
   /** companies of the watchlist */
   about: string[];
-  /** those that are named in the headline itself */
+  /** those the headline itself is about; not the companies in a list of active shares */
   named: string[];
   /** about the Egyptian market */
   market: boolean;
@@ -220,6 +220,8 @@ export interface NewsPage {
   byHand: Source[];
   /** names that are looked for, by ticker */
   names: Record<string, string[]>;
+  /** short names for headlines, and other companies that are called alike */
+  shorts: Record<string, { short: string[]; others: string[] }>;
 }
 
 /** Dated or version-specific texts, so that none are written into the program */

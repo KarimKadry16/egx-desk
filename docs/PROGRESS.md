@@ -113,7 +113,10 @@
 - **30 seconds** (News page and first page): index, the three largest price moves of the own companies, unread notices, and up to five headlines of today and yesterday (Cairo time). Without one: "No headline found in the last 2 days".
 - **3 minutes:** the same, and each company with news of the last seven days: headlines, price move, and profit, earnings per share, dividend and P/E. Only figures the owner has confirmed; otherwise a dash with the reason.
 - **Full article:** the same, and all headlines with the filters.
-- Order of headlines: own company in the headline, own company in the first lines, market; then more websites, then newer. A second headline about the same company is left out of the 30 seconds unless it brings in another company.
+- Order of headlines: own company in the headline, then market news; then more websites, then newer. One headline that names an own company only in the text follows at the end, if there are fewer than five others. A second headline about the same company is left out of the 30 seconds unless it brings in another company.
+- A headline that is a list of active, rising or falling shares never counts as naming a company. It stands under "Also mentioned in", a closed list below the headlines of each company.
+- A bank does not count if it is only named as the place where another company's dividend is paid.
+- Short names in headlines can be entered for each company. They count only if the full name stands in the text and no company called alike is named in the headline. They are stored in `private/local/short-names.json`.
 - Every headline and every price move shows its date. All texts are fixed sentences: no reason for a move, no effect on value, no prediction.
 
 ## Package 3, real gain in the own portfolio (local mode only)
@@ -178,8 +181,8 @@ The Handbook is not built yet. This list collects its content. Every new feature
 ### 5. News in three lengths (local)
 
 - **What it shows:** At the top it says which length is chosen. All lengths begin with "The most important first". _30 seconds:_ index, three largest price moves, new notices, up to five headlines of today and yesterday. _3 minutes:_ also each company with news in the last seven days and its confirmed figures. _Full article:_ also all headlines, with filters.
-- **Step by step:** 1. Choose a length. 2. Read headline, date and source. 3. Click the source to read the article there. 4. "Look for news now" looks again. 5. To correct a company name, open "Sources and names", change the names, also in Arabic, and separate them with commas.
-- **How to read it:** headlines come from the free news feeds of the websites named beside them. First come headlines that name your company, then articles that name it only in the text, then market news. "Named only in the text" means that the article may be mainly about another company.
+- **Step by step:** 1. Choose a length. 2. Read headline, date and source. 3. Click the source to read the article there. 4. "Look for news now" looks again. 5. To correct a company name, open "Sources and names", change the names, also in Arabic, and separate them with commas. 6. If headlines use only a part of a name, open "Short names in headlines" and enter it. Enter other companies that are called alike with their full names. Example: short name "Amber" for Amber Mills, other company "Amber Shipping".
+- **How to read it:** headlines come from the free news feeds of the websites named beside them. First come headlines that name your company, then market news. At most one article that names your company only in the text follows, if there is room. In "3 minutes", such articles are in the closed list "Also mentioned in" below each company: they may be mainly about another company, or only a list of active shares.
   "News collected only since" with a date means that the program has not yet read all of the last seven days. At the first start this takes about two minutes.
 - **What it does not say:** "No headline found" does not mean "nothing happened". Some websites give the program only the beginning of an article, so a company named further down is not found. A source may have failed, may use another name, or may not report it. The program does not check the articles. A price move beside a headline does not mean that the news caused it.
 

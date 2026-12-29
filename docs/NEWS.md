@@ -10,6 +10,10 @@ News exists in local mode only. The public demo keeps its invented news.
 - At the first start, after a pause and after a change of names, older pages of the same feeds are read, at most seven days back and 20 pages for each feed. `robots.txt` counts for these pages too. A normal look reads only back to the last one.
 - If a feed contains the full text (Amwal Al Ghad, Enterprise), all of it is searched for the companies. Al Borsa and Hapi Journal put only the beginning into the feed, so a company named further down is not found there. Articles themselves are never opened.
 - Exchange rates of a bank and lists of risers and fallers, which some articles carry along, do not count as news about a company.
+- A bank that is only named as the place where another company's dividend is paid does not count, and neither do courts for commercial arbitration whose name sounds like a bank.
+- In a headline that is a list of active, rising or falling shares, a company counts as named only in the text.
+- A short name in a headline counts only together with the full name in the text, and not if the headline names another company that is called alike. The owner enters both under "Sources and names".
+- After a change of these rules, the last seven days are searched again once.
 - While the last seven days are not complete, the page says "News collected only since" with the date.
 - An item without source, date or link to the same website is not shown.
 - Headlines with unnamed sources or rumours are left out.

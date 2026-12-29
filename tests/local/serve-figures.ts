@@ -101,6 +101,7 @@ w.store.changeNews((f) => {
   };
   f.items = [
     { ...x, id: 'a', title: 'Blue Quay opens a port', about: ['XBBB'], links: [link('a', 'Blue Quay opens a port')] },
+    { ...x, id: 'c', title: 'Port fees rise', about: ['XBBB'], links: [link('c', 'Port fees rise')] },
     { ...x, id: 'b', title: 'EGX30 closes', about: [], market: true, links: [link('b', 'EGX30 closes')] },
   ];
 });
