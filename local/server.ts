@@ -10,6 +10,7 @@ import { ratingId, ratingProblem, ratingSeal } from './analysts.ts';
 import { checkSplits, decide, loadNeeds } from './load.ts';
 import { cairo } from './calendar.ts';
 import { Cpi } from './cpi.ts';
+import { actGems, gemId, gemSeal, noteGems, partProblem } from './gems.ts';
 import { Iphone } from './iphone.ts';
 import { News } from './news.ts';
 import { goodSettings } from './notices.ts';
@@ -70,6 +71,8 @@ export function localServer({
     JSON.stringify({ version, ...more, ...compose(store, api, now(), auto.status()) });
   iphone.offer({ files, page: () => page({ phone: true }), picture: (t, name) => readFile(store.picture(t, name)) });
 
+  noteGems(store, now(), 'new figures');
+
   /** Answers a request that changes something. Returns the messages for the page. */
   async function act(path: string, body: any): Promise<string[]> {
     if (path === '/api/load') {
@@ -94,6 +97,7 @@ export function localServer({
       if (goodTime(first)) return [`Saved. The first try is now at ${first}, Cairo time.`];
       return [on ? 'Automatic loading is on.' : 'Automatic loading is off. The button still works.'];
     }
+    if (path === '/api/gems') return [await actGems(store, api, now(), body)];
     if (path === '/api/splits') return checkSplits(store, api, now());
     if (path === '/api/decide')
       return [decide(store, String(body.t), String(body.date), body.split === true) ? 'Saved.' : 'Nothing to decide.'];
@@ -129,6 +133,16 @@ export function localServer({
       if (!r || ratingProblem(r, day) || ratingSeal(r) !== body.seal) return false;
       if (!['correct', 'wrong', 'unsure'].includes(answer)) return false;
       store.saveCheck(t, id, { answer, seal: body.seal, at: day }, day);
+      return true;
+    }
+    if (typeof t === 'string' && typeof id === 'string' && id.startsWith('gem-')) {
+      const list = store.gems()?.companies ?? {};
+      const c = Object.hasOwn(list, t) ? list[t]! : undefined;
+      const p = c?.parts?.find((x) => gemId(x) === id);
+      if (!c || !p || partProblem(c, p) || gemSeal(c, p) !== body.seal) return false;
+      if (!['correct', 'wrong', 'unsure'].includes(answer)) return false;
+      store.saveCheck(t, id, { answer, seal: body.seal, at: day }, day);
+      noteGems(store, now(), 'your check');
       return true;
     }
     const all = store.figures();
@@ -168,6 +182,7 @@ export function localServer({
         '/api/news',
         '/api/cpi',
         '/api/iphone',
+        '/api/gems',
       ].includes(path)
     ) {
       const own = hosts.some((h) => req.headers.origin === 'http://' + h);

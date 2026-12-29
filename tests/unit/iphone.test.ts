@@ -307,6 +307,7 @@ describe('only looking', () => {
       'notices',
       'news',
       'cpi',
+      'gems',
       'iphone',
     ])
       for (const method of ['POST', 'PUT', 'DELETE']) {

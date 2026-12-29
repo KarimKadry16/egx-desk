@@ -6,7 +6,8 @@ import { LoadError, type Eodhd } from './eodhd.ts';
 import { INDEX, LIMIT, type Store } from './store.ts';
 
 const lastDay = (rows: Row[] | undefined) => rows?.at(-1)?.[0] ?? '';
-const text = (e: unknown) => (e instanceof LoadError ? e.message : 'Something went wrong. The old prices stay.');
+export const loadProblem = (e: unknown) =>
+  e instanceof LoadError ? e.message : 'Something went wrong. The old prices stay.';
 
 /** Companies and index without the prices of the last trading day: the oldest first, then the most traded */
 export function waiting(store: Store, now: Date) {
@@ -75,7 +76,8 @@ export function loadNeeds(store: Store, now: Date) {
   return Math.min(LIMIT, shares.length + +index + +names);
 }
 
-async function loadOne(store: Store, api: Eodhd, t: string, now: Date) {
+/** `ask`: a large price move becomes a question to the owner */
+export async function loadOne(store: Store, api: Eodhd, t: string, now: Date, ask = true) {
   const final = lastFinalDay(now);
   let rows = await api.prices(t, addDays(final, -366));
   const bad = problem(rows);
@@ -90,7 +92,7 @@ async function loadOne(store: Store, api: Eodhd, t: string, now: Date) {
       `not used, because the price of ${fullLabel(merged.changed)} has changed. The old prices stay.`,
     );
   store.savePrices(t, { loaded: now.toISOString(), rows: merged.rows });
-  if (t !== INDEX) await explainJumps(store, api, t, merged.rows, now);
+  if (ask && t !== INDEX) await explainJumps(store, api, t, merged.rows, now);
   return { last: lastDay(merged.rows), fresh: lastDay(merged.rows) > lastDay(stored) };
 }
 
@@ -120,8 +122,8 @@ export async function loadAll(store: Store, api: Eodhd, now: Date) {
       // A share without a trade on that day says nothing about the others once one had new prices
       else if (t !== INDEX && last && last === newest && !updated.length) nothingNew = true;
     } catch (e) {
-      failed.push(`${t}: ${text(e)}`);
-      out.push(`${t}: ${text(e)}`);
+      failed.push(`${t}: ${loadProblem(e)}`);
+      out.push(`${t}: ${loadProblem(e)}`);
       if (e instanceof LoadError && e.stop) {
         const rest = jobs.slice(i).map((x) => x.t);
         out.push(`Not finished: ${rest.join(', ')}.`);
@@ -134,7 +136,7 @@ export async function loadAll(store: Store, api: Eodhd, now: Date) {
     try {
       store.saveSymbols(await api.symbols());
     } catch (e) {
-      out.push(text(e));
+      out.push(loadProblem(e));
     }
   if (updated.length) out.unshift(`New prices for ${updated.join(', ')}.`);
   else if (nothingNew)
@@ -152,7 +154,7 @@ export async function checkSplits(store: Store, api: Eodhd, now: Date): Promise<
       found += await askSplits(store, api, t, now);
       done++;
     } catch (e) {
-      out.push(`${t}: ${text(e)}`);
+      out.push(`${t}: ${loadProblem(e)}`);
       if (e instanceof LoadError && e.stop) break;
     }
   }

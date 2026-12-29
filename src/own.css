@@ -89,3 +89,40 @@
     content: none;
   }
 }
+/* A chosen answer must look chosen, everywhere */
+#view button[aria-pressed='true'] {
+  background: var(--sel);
+  border-color: var(--gold);
+  color: var(--gold);
+  font-weight: 700;
+}
+/* The place for a picture is kept free, so that the page does not jump while pictures load */
+#view .shot img {
+  height: auto;
+}
+.gem {
+  margin: 0 0 14px;
+}
+.gem h3,
+.gem h4 {
+  color: var(--ink);
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+.gem details {
+  margin-top: 12px;
+}
+#view ul.rules {
+  list-style: none;
+  padding: 0;
+  margin-top: 12px;
+}
+/* Price, yield and deposit interest side by side, also on a phone */
+.gem .facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 480px) {
+  .gem .facts {
+    gap: 10px;
+  }
+}

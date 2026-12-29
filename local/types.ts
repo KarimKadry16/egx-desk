@@ -155,7 +155,142 @@ export interface Status {
   warnings: string[];
   questions: Question[];
 }
+export interface GemLimits {
+  /** return on equity, %: on average, and in the weakest year */
+  average: number;
+  lowest: number;
+  /** loans, % of equity */
+  loans: number;
+  /** years with a positive free cash flow, of five */
+  positive: number;
+  /** free cash flow of all years, % of the profits */
+  cash: number;
+  /** one-off gains, % of the profit before tax of a year */
+  oneOff: number;
+  /** EGP million on a typical day */
+  trading: number;
+  /** price divided by profit, and by free cash flow */
+  pe: number;
+  pf: number;
+}
+/** One year from a report, in the unit of the report */
+export interface GemYear {
+  /** last day of the year */
+  day: string;
+  profit?: number;
+  before?: number;
+  equity?: number;
+  loans?: number[];
+  cash?: number;
+  /** without a minus sign */
+  invest?: number[];
+  gains?: number[];
+  /** why this year cannot be compared with the others */
+  apart?: string;
+}
+/** One page of a report for the owner to check: every figure used from it */
+export interface GemPart {
+  id: string;
+  title: string;
+  report: string;
+  page: number;
+  picture: string;
+  note?: string;
+  values: [year: string, key: Exclude<keyof GemYear, 'day' | 'apart'> | 'shares' | 'audit', printed: string[]][];
+}
+export interface GemCompany {
+  name: string;
+  sector: string;
+  business: string;
+  unit: number;
+  currency: string;
+  reports: Record<string, { title: string; url: string }>;
+  years: Record<string, GemYear>;
+  audit?: { ok: boolean; text: string };
+  /** `printed`: the figure in the report, which can be the capital */
+  shares?: { number: number; printed: number; day: string };
+  parts?: GemPart[];
+  /** why years are missing */
+  gap?: string;
+  kind?: 'developer' | 'holding';
+  kindMore?: string;
+  unclear?: string[];
+  /** not all years were read, because rules were clearly missed */
+  stopped?: boolean;
+}
+/** private/local/gems.json */
+export interface GemFile {
+  /** day of the reading */
+  read: string;
+  companies: Record<string, GemCompany>;
+  /** companies without usable reports */
+  left: { name: string; why: string }[];
+}
+export type GemGroup = 'all' | 'possible' | 'price' | 'one' | 'missing' | 'no';
+export interface GemRule {
+  id: 'profit' | 'growth' | 'return' | 'loans' | 'cash' | 'oneOff' | 'audit' | 'trading' | 'price';
+  name: string;
+  state: 'met' | 'missed' | 'open';
+  text: string;
+}
+export type GemHistory = { day: string; t: string; from?: GemGroup; to: GemGroup; why: string }[];
+export interface GemCard {
+  t: string;
+  name: string;
+  sector: string;
+  business: string;
+  group: GemGroup;
+  rules: GemRule[];
+  /** all pages confirmed by the owner */
+  checked: boolean;
+  right: number;
+  pages: number;
+  currency: string;
+  missing: string;
+  notes: string[];
+  stopped: boolean;
+  price?: { price: number; day: string; trading: number | null; pe: number | null; pf: number | null; yield: number };
+  years: {
+    year: string;
+    end: string;
+    profit?: number;
+    free?: number;
+    return?: number;
+    /** return on the equity at the end of the year, because the year before is not known */
+    atEnd: boolean;
+    loans?: number;
+    apart?: string;
+  }[];
+  parts: {
+    id: string;
+    title: string;
+    page: number;
+    picture: string;
+    size?: [number, number];
+    note?: string;
+    seal: string;
+    problem: string;
+    answer?: Answer;
+    report: string;
+    url: string;
+    values: { year: string; name: string; printed: string[] }[];
+  }[];
+  reports: [string, string][];
+}
+export interface GemsPage {
+  read: string;
+  limits: GemLimits;
+  /** the limits at the start */
+  start: GemLimits;
+  cards: GemCard[];
+  left: GemFile['left'];
+  history: (GemHistory[number] & { name: string })[];
+  /** companies without a new price, and why they cannot be loaded now */
+  load: { list: string[]; why: string };
+}
 export type Page = {
+  /** hidden gems, if there is a file with companies */
+  gems?: GemsPage;
   /** of the running program; the page compares it with its own */
   version?: string;
   /** only for the page on the Mac */
@@ -304,6 +439,8 @@ export interface CompanyCheck {
     page: number;
     published: string;
     picture: string;
+    /** width and height of the picture */
+    size?: [number, number];
     note: string;
     problem: string;
     answer: Answer | '';

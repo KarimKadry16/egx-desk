@@ -1,8 +1,10 @@
 // "iPhone at home" for the browser tests: invented companies, an invented router, only this computer
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Iphone } from '../../local/iphone.ts';
 import { localServer } from '../../local/server.ts';
-import { bars, invented, world } from './world.ts';
+import { bars, gem, invented, world } from './world.ts';
 
 const port = +process.argv[2]!;
 const w = world(['XAAA', 'XBBB']);
@@ -11,6 +13,14 @@ const rows = (base: number) =>
 w.store.savePrices('XAAA', { loaded: '2026-12-27T14:00:00Z', rows: rows(50) });
 w.store.savePrices('XBBB', { loaded: '2026-12-27T14:00:00Z', rows: rows(80) });
 w.setFigures({ XAAA: invented() });
+w.setGems({ XGAA: gem(), XGBB: gem({ name: 'Blue Bricks', kind: 'developer' }, { 2025: { loans: [900] } }) });
+// The smallest possible picture
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+for (const t of ['XGAA', 'XGBB']) {
+  const file = w.store.picture(t, 'a.png');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, Buffer.from(PNG, 'base64'));
+}
 w.store.changeCpi((f) => (f.months = { '2025-01': 100, '2026-10': 112, '2026-11': 113 }));
 w.store.changeSettings(
   {

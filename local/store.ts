@@ -1,5 +1,16 @@
 // All files of one user. They are in private/, which Git ignores.
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import type { Settings } from '../src/state.ts';
@@ -11,6 +22,9 @@ import type {
   CompanyFigures,
   CompanyFile,
   CpiFile,
+  GemFile,
+  GemHistory,
+  GemLimits,
   GrowthFile,
   IphoneFile,
   NewsFile,
@@ -134,6 +148,27 @@ export class Store {
     this.write('checks.json', all);
   }
   picture = (t: string, name: string) => this.path(join('pictures', t, name));
+  /** Width and height from the beginning of the file, so that the page can keep the place free */
+  pictureSize(t: string, name: string): [number, number] | undefined {
+    let file: number | undefined;
+    try {
+      file = openSync(this.picture(t, name), 'r');
+      const b = Buffer.alloc(24);
+      if (readSync(file, b, 0, 24, 0) < 24 || b.toString('latin1', 1, 4) !== 'PNG') return;
+      return [b.readUInt32BE(16), b.readUInt32BE(20)];
+    } catch {
+      return;
+    } finally {
+      if (file !== undefined) closeSync(file);
+    }
+  }
+
+  /** hidden gems: figures from reports, the owner's limits, and when a company changed its group */
+  gems = () => this.read<GemFile | null>('gems.json', null);
+  gemLimits = () => this.read<Partial<GemLimits>>('gems-limits.json', {});
+  saveGemLimits = (x: Partial<GemLimits>) => this.write('gems-limits.json', x);
+  gemHistory = () => this.read<GemHistory>('gems-history.json', []);
+  saveGemHistory = (x: GemHistory) => this.write('gems-history.json', x.slice(-500));
 
   /** ticker: name, from the provider's list of the exchange */
   symbols = () => this.read<Record<string, string>>('symbols.json', {});
