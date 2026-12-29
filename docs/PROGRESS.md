@@ -270,7 +270,7 @@ The Handbook is not built yet. This list collects its content. Every new feature
 
 - **What it shows:** for each purchase, each company and all together: price gain, gain with dividends, and real gain after inflation.
 - **Step by step:** 1. Under "Add a purchase", enter company, date, number of shares and price as they were on that day. 2. Under "Add a dividend", enter the whole amount you received and the date. 3. If you sold shares, lower the number of that purchase. 4. Under "Price index to check", compare "in a year" of each month with the annual urban inflation of CAPMAS for the same month. 5. Press "Correct" or "Wrong". A difference of 0.1 comes from rounding.
-- **How to read it:** example: 100 shares of Blue Quay for EGP 1,000, worth EGP 1,250 today. The price gain is 25%. With EGP 50 of dividends it is 30%. If prices rose by 20% since the purchase, the EGP 1,000 are EGP 1,200 in today's money, so the real gain is much smaller: about 9%. "Date missing" means that the program cannot know how much inflation to count, so it shows no real gain for that purchase.
+- **How to read it:** example: 100 shares of Blue Quay for EGP 1,000, worth EGP 1,250 today. The price gain is 25%. You received a dividend of EGP 50 just now, so the gain with dividends is 30%. Prices rose by 20% since the purchase, so the EGP 1,000 you paid are EGP 1,200 in today's money. The dividend is already in today's money, because it was received just now, and needs no adjustment. (1,250 + 50) / 1,200 is 1.083, so the real gain is only about 8%. An older dividend would also be turned into today's money. "Date missing" means that the program cannot know how much inflation to count, so it shows no real gain for that purchase.
 - **What it does not say:** the newest months of inflation are missing, because the price index is published some weeks later. They are never estimated. Until they arrive, the real gain looks a little too high. Fees, tax and sales are not included, and gains are not per year.
 
 ### 19. Privacy and the public demo
@@ -279,6 +279,42 @@ The Handbook is not built yet. This list collects its content. Every new feature
 - **Step by step:** 1. Look at the bar at the top. 2. Enter holdings only in your own version. 3. Never send anybody the folder "private" or the file ".env".
 - **How to read it:** the demo has the same design, but invented companies and figures.
 - **What it does not say:** nothing in the demo is about a real company.
+
+### 20. When something does not work (local)
+
+- **What it shows:** the most common problems and what to do. Your data is safe in all these cases, because it stays in the files on your computer.
+- **Step by step, by problem:**
+  - **The page does not open.** Double-click "EGX Desk.command" in the folder and wait until the small window says "EGX Desk is running". The page then opens by itself. If the window says that Node.js is missing, install it from the address shown.
+  - **The small black window was closed.** The program has stopped. Open "EGX Desk.command" again, then reload the page. While it is closed, no prices, news or notifications arrive. The same is true while the Mac sleeps.
+  - **"Your last change is not saved yet."** The program is not running or was restarted. Open it if needed, reload the page and check your last entry.
+  - **"Please restart EGX Desk".** The page and the program are from different versions, or the page could not be shown. Close the small window, open EGX Desk again, then reload the page.
+  - **The red bar "Old prices".** Read the reason in the bar and under "My prices". Late prices: wait for the next try. No key or no free requests left: follow the text there. On a holiday of the exchange nothing is wrong.
+  - **No internet.** Stored prices and figures still work. The program tries again by itself when the connection is back. The TradingView chart stays empty until then.
+  - **No notification.** Press "Show a test notification" in the box "New". If nothing appears, open System Settings, Notifications, "Script Editor", and allow notifications. Check that no Focus is on, and that "Mac notification after automatic loading" is ticked. A real notification comes only if automatic loading found something new.
+  - **Start at login.** Open System Settings, General, "Login Items & Extensions". Under "Open at Login" press "+" and choose "EGX Desk.command" in the folder. From then on, the small window and the page open after every login.
+  - **Switch start at login off again.** Go to the same place, choose "EGX Desk.command" and press "−". This removes only the automatic start, not the program and not your data.
+- **How to read it:** if a message names a next try, you can simply wait. If it names no next try, follow its text.
+- **What it does not say:** if a problem comes back after a restart, note the exact words of the message. Do not delete files in the folder "private" to repair something.
+
+### 21. Glossary
+
+- **What it shows:** the most important words in one or two simple sentences.
+- **Step by step:** 1. Look up the word. 2. Read the example. All companies and amounts are invented.
+- **The words:**
+  - **P/E:** the price of a share divided by the earnings per share. Amber Mills costs EGP 40 and earns EGP 5 a share, so the P/E is 8.
+  - **Earnings per share:** the profit of one year divided by the number of shares. A profit of EGP 5 million and 1 million shares give EGP 5 a share.
+  - **Dividend yield:** the dividend of one year as a part of the price. A dividend of EGP 2 at a price of EGP 40 is a yield of 5%.
+  - **Free cash flow:** the money that the business brought in, minus what it spent on machines and buildings. EGP 6 million came in and EGP 2 million were spent, so EGP 4 million are free.
+  - **Return on equity:** the profit of one year as a part of the equity. A profit of EGP 5 million on equity of EGP 25 million is 20%.
+  - **Equity:** what would be left for the owners if the company paid all its debts, by the figures in its report. Blue Quay has EGP 60 million and owes EGP 35 million, so its equity is EGP 25 million.
+  - **Split:** one share becomes several, and the price falls in step. 100 shares at EGP 40 become 200 shares at EGP 20. You own as much as before.
+  - **Free shares:** the company gives new shares to its owners without payment, usually from its reserves. The price normally falls in step, so you are not richer. With one free share for four, 100 shares become 125.
+  - **Support:** a price at which falls have stopped before. It can break.
+  - **Resistance:** a price at which rises have stopped before. It can break too.
+  - **Inflation:** how much prices rose, usually within a year. At 10%, what cost EGP 100 now costs EGP 110.
+  - **Real gain:** the gain after inflation. If EGP 100 become EGP 121 while prices rise by 10%, the real gain is 10%, because 121 / 1.10 is 110.
+- **How to read it:** every other topic uses the words in this meaning.
+- **What it does not say:** no single figure shows whether a share is a good investment.
 
 ## Later
 
