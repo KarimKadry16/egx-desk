@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-const TABS = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary', 'handbook'];
+const TABS = [
+  'overview',
+  'news',
+  'analyse',
+  'watchlist',
+  'groups',
+  'ideas',
+  'planner',
+  'summary',
+  'markets',
+  'handbook',
+];
 
 test('all tabs work, show the demo notice and cause no errors', async ({ page, baseURL }) => {
   const bad: string[] = [];
@@ -18,7 +29,7 @@ test('all tabs work, show the demo notice and cause no errors', async ({ page, b
     await expect(page.locator('.demo')).toBeInViewport();
     await expect(page.locator('.demo')).toContainText('Demo data');
     expect((await page.locator('main').innerText()).length).toBeGreaterThan(200);
-    expect(await page.locator('main').innerText()).toMatch(/\bX[A-Z]{3}\b|Growth/);
+    expect(await page.locator('main').innerText()).toMatch(/\bX[A-Z]{3}\b|Growth|Demo World Prices/);
   }
   expect(
     await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px "Cairo Variable"', 'Abc'))),

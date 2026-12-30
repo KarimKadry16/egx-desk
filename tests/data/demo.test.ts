@@ -17,6 +17,22 @@ describe('demo data', () => {
   });
 });
 
+describe.each(Object.entries(data.markets))('world price: %s', (_, m) => {
+  const rows = m.rows as [string, number][];
+  it('has an invented source, only weekdays up to the last day, and no large jump', () => {
+    expect(m.source[0]).toContain('invented');
+    expect(rows.at(-1)![0]).toBe('2026-12-24');
+    rows.forEach(([d, v], i) => {
+      expect(new Date(d).getUTCDay() % 6).not.toBe(0);
+      expect(v).toBeGreaterThan(0);
+      if (i) {
+        expect(d > rows[i - 1]![0]).toBe(true);
+        expect(Math.abs(v / rows[i - 1]![1] - 1)).toBeLessThan(0.2);
+      }
+    });
+  });
+});
+
 describe.each(daily)('daily prices of %s', (t, d) => {
   it('low <= close <= high, all positive', () => {
     for (const [, high, low, close] of d.r) {

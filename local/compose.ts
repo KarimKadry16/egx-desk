@@ -9,6 +9,7 @@ import { companyAnalysts } from './analysts.ts';
 import { companyFigures } from './figures.ts';
 import { gemsPage } from './gems.ts';
 import { allChecked, sharedDay, usedFigures, view } from './shared.ts';
+import { marketsPage } from './markets.ts';
 import { newsPage } from './news.ts';
 import { splitsToCheck, waiting } from './load.ts';
 import { INDEX, LIMIT, type Store } from './store.ts';
@@ -201,6 +202,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
         NEWS: [],
         news: newsPage(store, now),
         cpi: cpiPage(store, now),
+        markets: marketsPage(store, api.left(), now),
       },
       INDEX: shown.map((r) => [short(r[0]), r[4]]),
       BRIEF: {

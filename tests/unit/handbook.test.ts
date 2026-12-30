@@ -7,7 +7,7 @@ import type { Topic } from '../../src/handbook/types';
 import { WORDS } from '../../src/handbook/words';
 import { handbook, results } from '../../src/views/handbook';
 
-const COMMON = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary'];
+const COMMON = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary', 'markets'];
 // The browser tests check that every page of the menu really has its “?”
 const PAGES = {
   mac: [...COMMON, 'portfolio', 'figures', 'share', 'gems', 'iphone'],
@@ -85,6 +85,15 @@ describe('texts', () => {
         for (const m of t.matchAll(/\b[A-Z]{4,5}\b/g))
           expect(['XAAA', 'XBBB', 'XPRP', 'EODHD'].concat('CAPMAS'), t).toContain(m[0]);
       }
+  });
+  it('fees: the page and the Handbook say the same', () => {
+    const page = readFileSync('src/views/my-portfolio.ts', 'utf8').replace(/\s+/g, ' ');
+    const topic = all(COPIES.mac.find((x) => x.id === 'portfolio')!);
+    for (const text of [page, topic]) {
+      expect(text).toContain('EGX Desk adds no fees itself');
+      expect(text).toContain('if the price you entered already contains them');
+      expect(text).not.toMatch(/Fees(, tax| and tax)[^.]*not included/);
+    }
   });
   it('examples are calculated correctly', () => {
     expect(Math.round(1080 / 1.1)).toBe(982);

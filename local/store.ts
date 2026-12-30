@@ -27,6 +27,8 @@ import type {
   GemLimits,
   GrowthFile,
   IphoneFile,
+  MarketFile,
+  MarketId,
   NewsFile,
   NewsNames,
   ShortNames,
@@ -246,6 +248,14 @@ export class Store {
     const f = this.cpi();
     change(f);
     this.write('cpi.json', f);
+  }
+
+  /** world prices of gold, silver and oil, and two exchange rates */
+  markets = (): Partial<Record<MarketId, MarketFile>> => this.read('markets.json', {});
+  changeMarket(id: MarketId, change: (f: MarketFile) => void) {
+    const all = this.markets();
+    change((all[id] ??= { rows: [] }));
+    this.write('markets.json', all);
   }
 
   /** the switch, the password (only its fingerprint) and the signed-in devices of "iPhone at home" */

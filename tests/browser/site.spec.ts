@@ -18,7 +18,18 @@ const test = base.extend<{ clean: void }>({
   ],
 });
 
-const TABS = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary', 'handbook'];
+const TABS = [
+  'overview',
+  'news',
+  'analyse',
+  'watchlist',
+  'groups',
+  'ideas',
+  'planner',
+  'summary',
+  'markets',
+  'handbook',
+];
 const slide = (page: Page, selector: string, value: number) =>
   page
     .locator(selector)
@@ -74,6 +85,19 @@ test('reading length changes the text and is remembered', async ({ page }) => {
   expect(await length()).toBeGreaterThan(medium);
   await page.reload();
   await expect(page.getByText('What to check next').first()).toBeVisible();
+});
+
+test('world prices are invented, with the calculation and without TradingView', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#market-line')).toContainText('Gold $1,555.20 per ounce');
+  await expect(page.locator('#today')).toHaveCount(0);
+  await page.click('#market-line a');
+  const gold = page.locator('[data-market=gold]');
+  await expect(gold.locator('[data-gram]')).toContainText('1,555.20 ÷ 31.1035 ÷ 1.5000');
+  await expect(gold.locator('[data-gram]')).toContainText((1555.2 / 31.1035 / 1.5).toFixed(2));
+  await expect(gold.locator('[data-gram]')).toContainText('1,000.02');
+  await expect(page.locator('main')).not.toContainText('TradingView');
+  await expect(page.locator('#m-gold [data-tip]').last()).toHaveAttribute('data-tip', '24 Dec 26: 1,555.20');
 });
 
 test('news filter', async ({ page }) => {
@@ -225,13 +249,14 @@ test('Handbook: every page has a “?” that opens its topic, and the way back'
     await page.click('[data-back]');
     await expect(page.locator(`#links a[href="#${tab}"]`)).toHaveAttribute('aria-current', 'page');
   }
+  await page.goto('/#summary');
   await expect(page.locator('#view [data-help="levels"] + .help')).toBeVisible();
 });
 
 test('Handbook: all topics open, fit the screen and are accessible', async ({ page }) => {
   await page.goto('/#handbook');
   const topics = await page.locator('.hb-start a').evaluateAll((l) => l.map((a) => a.getAttribute('href')!));
-  expect(topics.length).toBe(12);
+  expect(topics.length).toBe(13);
   for (const t of topics) {
     await page.goto('/' + t);
     await expect(page.locator('#topic')).toHaveAttribute('data-topic', t.slice(3));

@@ -4,7 +4,9 @@ import { showsTradingView } from '../ui/tradingview';
 import { priceDays } from './company-notes';
 import { chartPlace } from './own';
 import { short } from './briefing';
+import { marketLine } from './markets';
 import { ring } from './ring';
+import { todayPanel } from './today';
 import { readChoice, sources } from './widgets';
 
 /** The demo keeps the simple table of the mockup */
@@ -99,6 +101,7 @@ export function overview(c: Context) {
     </div>
     ${c.panel?.()}${data.news ? '' : readChoice(state)}
     <p>${data.BRIEF.a[1]}</p>
+    ${marketLine(c)}
     ${
       data.news
         ? html`${short(c, true)}
@@ -143,5 +146,5 @@ export function overview(c: Context) {
         <p class="small dim" style="margin:8px 0 0">${data.META.indexLevels}</p>
       </section>
     </div>
-    ${showsTradingView(data) ? chartPlace('EGX30') : ''} ${data.news ? '' : latest(c)}`;
+    ${todayPanel(c)} ${showsTradingView(data) ? chartPlace('EGX30') : ''} ${data.news ? '' : latest(c)}`;
 }

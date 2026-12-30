@@ -45,8 +45,17 @@ export const WORDS: Word[] = [
     text: 'How much prices rose, usually within a year. At 10%, what cost EGP 100 now costs EGP 110.',
   },
   {
+    word: 'Karat',
+    text: 'How much of a piece is gold, in 24 parts. 24 karat is almost pure gold. 21 karat is 21 / 24, which is 87.5%.',
+  },
+  {
     word: 'Model value',
     text: 'What a share is worth by a formula and its assumptions. With other assumptions it is another number, so it is an estimate and no price target.',
+  },
+  {
+    word: 'Ounce',
+    also: ['troy ounce'],
+    text: 'The unit for world prices of gold and silver. This troy ounce is 31.1035 grams, a little more than the ounce in a kitchen.',
   },
   {
     word: 'P/E',

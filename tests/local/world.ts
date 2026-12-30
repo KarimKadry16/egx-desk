@@ -26,6 +26,51 @@ export function days(last: string, count: number) {
     if (new Date(x).getUTCDay() < 5) out.unshift(new Date(x).toISOString().slice(0, 10));
   return out;
 }
+/** `count` days from Monday to Friday, the last one is `last` */
+export function weekdays(last: string, count: number) {
+  const out: string[] = [];
+  for (let x = Date.parse(last + 'T00:00Z'); out.length < count; x -= 864e5)
+    if (new Date(x).getUTCDay() % 6) out.unshift(new Date(x).toISOString().slice(0, 10));
+  return out;
+}
+const wave = (day: string, base: number, n = 2) =>
+  +(base + Math.sin(Date.parse(day) / 864e5 / 9) * base * 0.05).toFixed(n);
+/** Invented world prices as EODHD sends them */
+export const worldPrices = (last: string, base: number) =>
+  weekdays(last < '2026-12-26' || new Date(last).getUTCDay() % 6 ? last : weekdays(last, 1)[0]!, 262).map((date) => ({
+    ...{ date, close: wave(date, base) },
+  }));
+/** An invented file of the European Central Bank, newest day first */
+export const euroFile = (last: string) =>
+  `<gesmes:name>European Central Bank</gesmes:name><Cube>${weekdays(last, 60)
+    .reverse()
+    .map(
+      (d) =>
+        `<Cube time="${d}"><Cube currency="USD" rate="${wave(d, 1.5, 4)}"/><Cube currency="JPY" rate="99"/></Cube>`,
+    )
+    .join('')}</Cube>`;
+/** An invented Brent table: `last` is the Monday of the last week */
+export function brentFile(last: string, cells: Record<string, string> = {}) {
+  const day = (x: string, i: number) => new Date(Date.parse(x + 'T00:00Z') + i * 864e5).toISOString().slice(0, 10);
+  const name = (x: string) =>
+    new Date(x).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }) + '-' + String(+x.slice(8)).padStart(2);
+  const weeks = Array.from({ length: 60 }, (_, i) => day(last, (i - 59) * 7));
+  return `<title>Europe Brent Spot Price FOB  (Dollars per Barrel)</title>
+ <tr>
+ <th>Mon&nbsp;</th>
+ <th>Tue&nbsp;</th>
+ <th>Wed&nbsp;</th>
+ </tr>${weeks
+   .map(
+     (w) => `
+ <tr>
+ <td class='B6'>&nbsp;&nbsp;${w.slice(0, 4)} ${name(w)} to ${name(day(w, 4))}</td>
+${[0, 1, 2, 3, 4].map((i) => ` <td class='B3'>${cells[day(w, i)] ?? wave(day(w, i), 45)}</td>`).join('\n')}
+ </tr>`,
+   )
+   .join('')}
+ </table>`;
+}
 /** Prices in small waves around `base`; `split`: from this day on half the price */
 export function bars(last: string, count: number, base: number, volume = 1e6, split = '') {
   return days(last, count).map((date) => {

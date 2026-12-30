@@ -1,6 +1,6 @@
 import type { PriceEvent, Row } from '../src/calc/prices.ts';
 import type { Settings } from '../src/state.ts';
-import type { Analyst, Data, NewsHeadline, SharesCount, Source, Stock } from '../src/data/types.ts';
+import type { Analyst, Data, DayValue, NewsHeadline, SharesCount, Source, Stock } from '../src/data/types.ts';
 
 /** private/local/prices/TICKER.json */
 export interface PriceFile {
@@ -103,6 +103,18 @@ export interface CpiFile {
   ok?: string;
   error?: string;
   checks: Record<string, { answer: 'correct' | 'wrong'; seal: string; at: string }>;
+}
+/** private/local/markets.json: world prices and exchange rates */
+export type MarketId = 'gold' | 'silver' | 'brent' | 'pound' | 'euro';
+export interface MarketFile {
+  rows: DayValue[];
+  /** last question, and what went wrong */
+  tried?: string;
+  error?: string;
+  /** day on which EODHD said that the free plan does not include it. Then it is never asked for again. */
+  none?: string;
+  /** Brent from the U.S. Energy Information Administration: its own question, because EODHD has no Brent price */
+  official?: { tried: string; error?: string };
 }
 /** private/local/names.json: how the news call each company */
 export type NewsNames = Record<string, string[]>;

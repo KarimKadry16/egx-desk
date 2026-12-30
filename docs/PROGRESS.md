@@ -126,7 +126,7 @@
 - Consumer price index: free data of the International Monetary Fund (Egypt, all items), one request a day, only after purchases were entered. The request says nothing about the owner. Every month can be marked "Correct" or "Wrong"; a wrong month is not used.
 - The page says up to which month inflation is included and names the missing months. Missing months are never estimated.
 - Confirmed splits and free shares are applied to purchases before that day. While a split is not decided, no gain is shown.
-- Not included: fees, tax and sales. The page says so.
+- EGX Desk adds no fees itself: they are included if the entered price contains them. Tax and sales are not included. The page says so.
 
 ## iPhone at home (local mode on a Mac only)
 
@@ -169,10 +169,20 @@
 
 ## Handbook
 
-- New page "Handbook" in every copy: contents, one page for each topic, search while typing, glossary. Without internet, without new libraries. 12 topics in the demo, 24 on the Mac, 22 in the Windows copy.
+- New page "Handbook" in every copy: contents, one page for each topic, search while typing, glossary. Without internet, without new libraries. 13 topics in the demo, 26 on the Mac, 24 in the Windows copy.
 - Each copy shows only the topics whose pages it has. The public demo does not contain the private texts.
 - A small "?" beside the title of each page and beside important parts opens the topic. "Back" returns to the same place, also with a form that is only half filled in.
 - Videos and pictures follow later.
+
+## Gold, silver, oil, and today's prices
+
+- New page "Gold, silver, oil" in every copy, also on the iPhone, and one line on the Overview: closing price in dollars, changes over a day, a month and a year, highest and lowest of 12 months, chart. Gold and silver also in euros and Egyptian pounds per gram, with the calculation. World prices only, no shop prices. The demo has invented ones.
+- **EODHD** (`local/markets.ts`): gold, silver, dollars in pounds and Brent, one request a day each, never repeated on the same day. They wait while the shares, the index and Hidden gems need the requests, and enough stay free for all tries of the evening. A test runs nine days with 1, 8, 15 and 19 companies: never more than 20 requests a day, and the prices of the shares are exactly the same as without this page.
+- **Not tested yet: whether the free plan includes these four.** The first questions are asked on a Friday or Saturday, after the own prices and Hidden gems. What is not included gets a dash with the reason and is never asked for again.
+- **Euro:** reference rates of the European Central Bank, without a key. Its terms allow free use if it is named as the source.
+- **Brent, if EODHD has none:** the public table of the U.S. Energy Information Administration, without a key or account. It comes once a week.
+- A price that moves by more than 20% in a day waits until the next day confirms it. An exchange rate more than five days older than the price is not used.
+- **"Today, about 15 minutes delayed"** on the Overview of the private copies: a free TradingView table with EGX30 and the watchlist, only for viewing. It loads only after a click, because TradingView then sees the whole list. Not in the demo.
 
 ## Decisions of the owner, 27 December 2026
 
@@ -199,11 +209,11 @@ The texts are now in the program: `src/handbook/`. They are kept only there, so 
 - A page without a topic, a topic without its page, or the name of a button that does not exist fails a test.
 - A part of a page gets its own "?" with `data-help="topic"` at its heading.
 
-Planned, each in the pull request that builds it: "Prices of gold, silver and oil" and "Gold and silver in My portfolio".
+Planned, in the pull request that builds it: "Gold and silver in My portfolio".
 
 ## Later
 
 Each of these gets its own plan first.
 
 - **Videos and pictures for the Handbook**, after the pages about gold, silver and oil. 18 silent videos of 20 to 40 seconds with captions, one picture for most other topics, at most 10 MB in all. Recorded by a script at GitHub from the public code, with invented companies and without internet. A video is made again only if its page has changed.
-- **Page "Gold, silver, oil"**, then **gold and silver in "My portfolio"**.
+- **Gold and silver in "My portfolio"**, before the videos.

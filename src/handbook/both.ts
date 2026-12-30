@@ -119,6 +119,36 @@ export const both = (own: boolean): Topic[] => [
     ],
   },
   {
+    id: 'markets',
+    title: 'Gold, silver, oil',
+    chapter: 'Compare and judge',
+    pages: ['markets'],
+    what: `${own ? 'World' : 'Invented'} prices of gold (24 karat), silver and Brent oil: the last closing price, its changes, the highest and lowest of the past 12 months, and a chart.`,
+    steps: [
+      'Read the line with the three prices on “Overview”, or open “Gold, silver, oil”.',
+      'Look at the date of each price first.',
+      'For gold and silver, read “Euros per gram” and “Egyptian pounds per gram”. The calculation stands below each number.',
+      'Touch the chart to see the price of one day.',
+      ...(own ? ['Open “Chart from TradingView, only for viewing” to see the price of today.'] : []),
+    ],
+    read: [
+      'Example with invented numbers: gold costs $3,110.35 per ounce. Divided by 31.1035 this is $100 per gram. If one euro is $1.25, it is 80 euros. If one dollar is EGP 50, it is EGP 5,000.',
+      'The price in pounds can rise although gold itself does not: then the pound has become weaker.',
+      'Gold with 21 karat contains 21 of 24 parts gold, so its gold is worth 21 / 24 of this price.',
+      ...(own
+        ? [
+            'The program loads these prices once a day by itself. Your own shares and the index always come first. If too few of the 20 free requests are left, these prices wait. “Not the newest price” then gives the reason.',
+            'The euro rate is the reference rate of the European Central Bank. It is published only for information.',
+            'A dash means that there is no price or no exchange rate. The reason stands beside it.',
+          ]
+        : []),
+    ],
+    not: [
+      'It is no shop price. Shops add making charges, tax and their own profit, and usually pay less when they buy.',
+      'It is no forecast and no advice to buy or sell.',
+    ],
+  },
+  {
     id: 'words',
     title: 'Glossary',
     chapter: 'Words',

@@ -181,9 +181,12 @@ export function priceLine(pts: Point[] | undefined, today: string, fair: number 
   hi += m;
   const time = pts.map((p) => labelTime(p[0], today));
   const [first, last] = [time[0]!, time.at(-1)!];
+  // A year of days: only the last one gets a dot, and each day its own narrow place to touch
+  const many = pts.length > 60;
   const draw = (W: number) => {
     const x = (i: number) => l + 14 + ((time[i]! - first) * (W - l - r - 28)) / (last - first || 1);
     const y = (q: number) => t + ((hi - q) * (H - t - b)) / (hi - lo);
+    const gap = (W - l - r - 28) / (pts.length - 1);
     // Dates from right to left, only where there is room
     const dated = new Set([pts.length - 1]);
     let edge = x(pts.length - 1);
@@ -220,14 +223,14 @@ export function priceLine(pts: Point[] | undefined, today: string, fair: number 
         stroke-width="2"
       />${pts.map(
         (p, i) =>
-          html`<circle cx="${x(i)}" cy="${y(p[1])}" r="5" fill="#e08f10" stroke="#141113" stroke-width="2" /><rect
-              x="${x(i) - 22}"
+          html`${many && i < pts.length - 1 ? '' : html`<circle cx="${x(i)}" cy="${y(p[1])}" r="5" fill="#e08f10" stroke="#141113" stroke-width="2" />`}<rect
+              x="${x(i) - (many ? gap / 2 : 22)}"
               y="0"
-              width="44"
+              width="${many ? gap : 44}"
               height="${H}"
               fill="transparent"
               data-tip="${p[0]}: ${f(p[1], decimals)}"
-            />${dated.has(i) ? html`<text x="${x(i)}" y="${H - 8}" fill="${GREY}" font-size="13" text-anchor="${i ? 'middle' : 'start'}">${p[0]}</text>` : ''}`,
+            />${dated.has(i) ? html`<text x="${x(i)}" y="${H - 8}" fill="${GREY}" font-size="13" text-anchor="${i && x(i) > 40 ? 'middle' : 'start'}">${p[0]}</text>` : ''}`,
       )}`;
   };
   return { height: H, draw };

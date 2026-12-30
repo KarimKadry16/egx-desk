@@ -206,6 +206,27 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
       not: ['Neither price promises that you can buy or sell at it.'],
     },
     {
+      id: 'today',
+      title: 'Today’s prices of the whole watchlist',
+      chapter: 'Start',
+      pages: [],
+      what: 'A table from TradingView with the index EGX30 and all companies of your watchlist: price and change today, about 15 minutes delayed.',
+      steps: [
+        'Open “Overview” and go to “Today, about 15 minutes delayed”.',
+        'Press “Show today’s prices”. The table loads only after this click.',
+        'If you change your watchlist, press the button again. The table then shows the new list.',
+      ],
+      read: [
+        'The change compares the price now with the closing price of the trading day before.',
+        'Before the click TradingView learns nothing from this table. After it, TradingView sees all companies of your watchlist at once, but not how many shares you have.',
+        'Without internet the table stays away. Everything else works as usual.',
+      ],
+      not: [
+        'It is only for viewing. All values, gains and signals still use the closing prices.',
+        'It uses none of the 20 free requests, and EGX Desk reads nothing out of it.',
+      ],
+    },
+    {
       id: 'notices',
       title: mac ? 'The box “New” and Mac notifications' : 'The box “New”',
       chapter: 'Start',
@@ -391,7 +412,8 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
       ],
       not: [
         'The newest months of inflation are missing, because the price index is published some weeks later. They are never estimated. Until they arrive, the real gain looks a little too high.',
-        'Fees, tax and sales are not included, and gains are not per year.',
+        'EGX Desk adds no fees itself. They are included if the price you entered already contains them.',
+        'Tax and sales are not included, and gains are not per year.',
       ],
     },
     {

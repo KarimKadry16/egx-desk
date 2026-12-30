@@ -1,7 +1,18 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const TABS = ['overview', 'portfolio', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary'];
+const TABS = [
+  'overview',
+  'portfolio',
+  'news',
+  'analyse',
+  'watchlist',
+  'groups',
+  'ideas',
+  'planner',
+  'summary',
+  'markets',
+];
 
 // One story from the first start on, because every step changes the stored files
 test('page and program that do not fit together give a clear message', async ({ page }) => {

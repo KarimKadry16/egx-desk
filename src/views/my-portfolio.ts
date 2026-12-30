@@ -131,8 +131,9 @@ function totals({ all, rows, list, counted, last }: Book) {
       </table>
     </div>
     <p class="small dim" style="margin-top:10px">
-      Amounts in EGP. Gains are since each purchase, not per year. Fees and tax are not included. Sales are not
-      included: if you sold shares, lower the number of that purchase.
+      Amounts in EGP. Gains are since each purchase, not per year. EGX Desk adds no fees itself: they are included if
+      the price you entered already contains them. Tax and sales are not included: if you sold shares, lower the number
+      of that purchase.
     </p>`;
 }
 

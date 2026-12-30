@@ -66,6 +66,7 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
     'ideas',
     'planner',
     'summary',
+    'markets',
     'figures',
     'gems',
   ])
@@ -79,7 +80,7 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
       expect(await wide(phone), tab).toBeLessThanOrEqual(0);
       const left = await phone.evaluate(() => ({
         buttons: [...document.querySelectorAll<HTMLElement>('#view button')]
-          .filter((b) => b.offsetParent && !b.dataset.read && !b.dataset.f)
+          .filter((b) => b.offsetParent && !b.dataset.read && !b.dataset.f && !('today' in b.dataset))
           .map((b) => b.textContent),
         fields: [...document.querySelectorAll<HTMLInputElement>('#view :is(input, select)')].filter((x) => !x.disabled)
           .length,
@@ -91,6 +92,11 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
         ).length,
       }));
       expect(left, tab).toEqual({ buttons: [], fields: 0, small: 0 });
+      if (tab === 'markets') {
+        await expect(phone.locator('[data-gram]').first()).toContainText('Euros per gram');
+        expect(await serious(phone)).toEqual([]);
+        await phone.screenshot({ path: info.outputPath(`phone-markets-${width}.png`), fullPage: true });
+      }
       if (['watchlist', 'portfolio'].includes(tab)) {
         // The tables of these two pages need no scrolling sideways
         const over = await phone.evaluate(

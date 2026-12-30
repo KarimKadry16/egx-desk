@@ -10,6 +10,7 @@ import { html, link, safeUrl } from '../../src/ui/html';
 import { analyse } from '../../src/views/analyse';
 import { groups } from '../../src/views/groups';
 import { ideas } from '../../src/views/ideas';
+import { markets } from '../../src/views/markets';
 import { news } from '../../src/views/news';
 import { overview } from '../../src/views/overview';
 import { planner } from '../../src/views/planner';
@@ -26,7 +27,7 @@ beforeEach(() => saved.clear());
 
 const copy = () => structuredClone(demo) as unknown as Data;
 const open = (data = copy()): Context => ({ data, state: createState(data) });
-const VIEWS = { overview, news, analyse, watchlist, groups, ideas, planner, summary };
+const VIEWS = { overview, news, analyse, watchlist, groups, ideas, planner, summary, markets };
 /** Every tab in every reading length, and every chart */
 function everything(c: Context) {
   const out: string[] = [];
@@ -66,7 +67,12 @@ describe('text from outside is shown as text', () => {
     const d: any = copy();
     const keep = { DEFAULT: d.DEFAULT, ASKED: d.ASKED };
     const all = d.ALL.map((c: any) => ({ ...texts(c), t: c.t }));
-    const out = everything(open({ ...texts(d), ...keep, ALL: all }));
+    // The program lets in only real days for world prices
+    const world = texts(d.markets);
+    for (const id of Object.keys(world)) world[id].rows = d.markets[id].rows;
+    world.gold.old = attack;
+    world.silver = { ...world.silver, rows: [], missing: attack };
+    const out = everything(open({ ...texts(d), ...keep, ALL: all, markets: world }));
     expect(out).toContain('&#60;img src=x');
     expect(out).not.toContain('<img');
     expect(out).not.toMatch(/onerror='/);

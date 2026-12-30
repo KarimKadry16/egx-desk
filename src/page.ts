@@ -15,11 +15,13 @@ import { COMPARE, compare } from './views/compare';
 import { groups } from './views/groups';
 import { handbook, meaning, results, type Back } from './views/handbook';
 import { ideas } from './views/ideas';
+import { chartPoints, markets } from './views/markets';
 import { news } from './views/news';
 import { myPortfolio } from './views/my-portfolio';
 import { overview } from './views/overview';
 import { planner } from './views/planner';
 import { summary } from './views/summary';
+import { closeToday, fillToday, listenToday } from './views/today';
 import { watchlist } from './views/watchlist';
 import { readButtons } from './views/widgets';
 
@@ -34,6 +36,7 @@ const TABS: Tab[] = [
   { id: 'ideas', title: 'Find stocks', view: ideas },
   { id: 'planner', title: 'Portfolio planner', view: planner },
   { id: 'summary', title: 'Summary table', view: summary },
+  { id: 'markets', title: 'Gold, silver, oil', view: markets },
 ];
 const at = (id: string) => document.getElementById(id)!;
 
@@ -51,9 +54,12 @@ function menu({ data, state }: Context, tabs: Tab[], tab: Tab) {
   links.scrollLeft = current.offsetLeft - (links.clientWidth - current.offsetWidth) / 2;
 }
 
-function charts({ data, state }: Context) {
+function charts(context: Context) {
+  const { data, state } = context;
   const today = data.META.date;
   show('ix', priceLine(data.INDEX, today, null, 0));
+  for (const id of ['gold', 'silver', 'brent'] as const)
+    show('m-' + id, priceLine(chartPoints(data.markets[id].rows), today, null));
   show('gi', scatter(data.ALL, state.type, state.watch, !data.META.demo));
   for (const t of new Set([...state.watch, ...state.asked])) {
     const s = state.get(t);
@@ -61,6 +67,7 @@ function charts({ data, state }: Context) {
     show('b-' + t, priceBars(data.DAILY[t]));
   }
   document.querySelectorAll<HTMLElement>('[data-tv]').forEach(loadTradingView);
+  fillToday(context);
 }
 
 /** A small “?” beside the title of the page and beside parts with `data-help`, if this copy has the topic */
@@ -133,6 +140,7 @@ export function start(data: Data, topics: Topic[], local?: Local) {
     const returned = tab !== guide && shown?.tab === guide && back?.hash === hash ? putBack : undefined;
     if (tab !== guide) back = putBack = undefined;
     shown = { hash, tab };
+    if (!keep) closeToday();
     at('view').innerHTML = tab.view(context).text;
     if (keep) details().forEach((d, i) => (d.open = !!open[i]));
     helpLinks(book, tab.id);
@@ -145,6 +153,7 @@ export function start(data: Data, topics: Topic[], local?: Local) {
     else scrollTo(0, 0);
   };
   listen(context, render);
+  listenToday(render);
   if (local) listenTrades(context, render);
   document.addEventListener('input', (e) => {
     const field = e.target as HTMLInputElement;

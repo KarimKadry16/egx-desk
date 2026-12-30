@@ -11,6 +11,9 @@
 | 0       | Medium | On small screens the current tab could be out of sight in the menu                                                                                    | `site.spec.ts`                      |
 | 0       | Low    | The demo notice took two lines on small phones                                                                                                        | `site.spec.ts`                      |
 | 0       | Low    | The font was loaded from Google at every visit. It is now part of the site, and outside content is blocked                                            | `site.spec.ts`                      |
+| 5       | Medium | The new table of TradingView had a white background with pale names on the dark page                                                                  | Seen with the real table            |
+| 5       | Medium | "Fees are not included" was wrong for a purchase price that already contains them                                                                     | `handbook.test.ts`                  |
+| 5       | Low    | The first date below a long chart was cut off                                                                                                         | Seen in the pictures                |
 | 5       | Medium | A form that was only half filled in would have been empty after a look into the Handbook                                                              | `site.spec.ts`, `handbook.spec.ts`  |
 | 5       | Low    | The list of topics said that the Windows copy has no opinions of analysts. They can be entered there by hand, so it has this topic with its own steps | `handbook.test.ts`                  |
 
@@ -89,17 +92,19 @@
 
 ## Open
 
-| Level now | Finding                                                                                                                            | Planned                                                                 |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Low       | Public holidays are not known to the program. After a holiday it says that prices "are not loaded yet, or the exchange was closed" | Package 4                                                               |
-| Low       | A small bonus issue of less than 20% is only found by the button "Check for splits", offered every 30 days                         | Package 3, company figures                                              |
-| Medium    | The ZIP for Windows is not yet tried on a real Windows computer, and it is not known whether "Unblock" is enough for its warnings  | Test computer of the owner, before publishing                           |
-| Low       | A file with company figures has a checksum, but no signature: somebody who knows the program could make a false one                | Only open files directly from the sender. The page and the guide say so |
-| Low       | The version of Node.js in the ZIP has to be raised by hand in `windows/node.json` when a new one closes a security gap             | With the monthly review                                                 |
-| Low       | The same event appears twice if two websites use very different headlines                                                          | With the summaries                                                      |
-| Low       | Sold shares are not part of the gains. The number of a purchase has to be lowered by hand                                          | Ask the owner                                                           |
-| Low       | On a phone the marked place in a report picture must be scrolled into sight                                                        | With the phone version                                                  |
-| Low       | The pictures of the reports are made with a Mac program outside the repository                                                     | With the exchange of company figures                                    |
-| Low       | iPhone at home is not yet tried on a real iPhone, and not from outside the home network                                            | The owner, with the steps in the pull request                           |
-| Low       | Hidden gems: prices and trading values are not yet loaded, and a company with several kinds of shares is not known to the program  | First Friday or Saturday                                                |
-| Low       | On a phone the wide tables of "Compare my stocks", planner and summary still scroll sideways                                       | After the first use on the iPhone                                       |
+| Level now | Finding                                                                                                                                   | Planned                                                                 |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Low       | Public holidays are not known to the program. After a holiday it says that prices "are not loaded yet, or the exchange was closed"        | Package 4                                                               |
+| Low       | A small bonus issue of less than 20% is only found by the button "Check for splits", offered every 30 days                                | Package 3, company figures                                              |
+| Medium    | The ZIP for Windows is not yet tried on a real Windows computer, and it is not known whether "Unblock" is enough for its warnings         | Test computer of the owner, before publishing                           |
+| Low       | A file with company figures has a checksum, but no signature: somebody who knows the program could make a false one                       | Only open files directly from the sender. The page and the guide say so |
+| Low       | The version of Node.js in the ZIP has to be raised by hand in `windows/node.json` when a new one closes a security gap                    | With the monthly review                                                 |
+| Low       | The same event appears twice if two websites use very different headlines                                                                 | With the summaries                                                      |
+| Low       | Sold shares are not part of the gains. The number of a purchase has to be lowered by hand                                                 | Ask the owner                                                           |
+| Low       | On a phone the marked place in a report picture must be scrolled into sight                                                               | With the phone version                                                  |
+| Low       | The pictures of the reports are made with a Mac program outside the repository                                                            | With the exchange of company figures                                    |
+| Low       | iPhone at home is not yet tried on a real iPhone, and not from outside the home network                                                   | The owner, with the steps in the pull request                           |
+| Low       | Hidden gems: prices and trading values are not yet loaded, and a company with several kinds of shares is not known to the program         | First Friday or Saturday                                                |
+| Low       | On a phone the wide tables of "Compare my stocks", planner and summary still scroll sideways                                              | After the first use on the iPhone                                       |
+| Medium    | It is not known yet whether the free EODHD plan includes gold, silver, pounds and Brent. Until then the page shows a dash with the reason | Friday 1 or Saturday 2 January 2027                                     |
+| Low       | A public holiday in New York or London looks like a missing price: the page then says that no newer one was there                         | With the public holidays                                                |
