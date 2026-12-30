@@ -118,6 +118,8 @@ export function start(data: Data, topics: Topic[], local?: Local) {
     // "#s-TICKER" opens the analysis of one stock
     const hash = location.hash.slice(1);
     const jump = hash.startsWith('s-') ? hash.slice(2) : '';
+    // There and back so fast that this page never went away: a new drawing would lose what was typed
+    if (!keep && shown?.hash === hash) return;
     // "#h-TOPIC" opens a topic of the Handbook
     topic = hash.startsWith('h-') ? hash.slice(2) : '';
     const id = jump ? (context.state.watch.includes(jump) ? 'watchlist' : 'analyse') : topic ? guide.id : hash;

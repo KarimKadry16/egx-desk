@@ -268,6 +268,9 @@ test('Handbook: nothing typed or opened is lost on the way there and back', asyn
   await page.press('#q', 'Enter');
   const form = page.locator('form.man');
   await form.locator('[name=eps]').fill('2.5');
+  // Very fast there and back: the browser tells the page about it only when the old address is back
+  await page.evaluate(() => dispatchEvent(new HashChangeEvent('hashchange')));
+  await expect(form.locator('[name=eps]')).toHaveValue('2.5');
   await page.locator('main h1 + .help').click();
   await page.goBack();
   await expect(form.locator('[name=eps]')).toHaveValue('2.5');
