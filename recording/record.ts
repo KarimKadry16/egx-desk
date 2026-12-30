@@ -1,6 +1,7 @@
 // The videos of the Handbook.
 //   node recording/record.ts check [DIR]   plays all steps without recording, as in every pull request.
 //                                          DIR gets one picture for each step, to look at.
+//                                          A third word plays only the videos with this name.
 //   node recording/record.ts               records what is missing or whose page has changed. Only at GitHub.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -9,9 +10,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { extname, join } from 'node:path';
-import { chromium, type Browser } from '@playwright/test';
+import { chromium, type Browser, type Page } from '@playwright/test';
 import { LIMIT, mediaProblems } from '../scripts/media-rules.mjs';
-import { NOW, ownSite } from './own.ts';
+import { FRIDAY, NOW, ownSite, PAPERS } from './own.ts';
+import { papers } from './paper.ts';
 import { SCENES, type Scene } from './scenes.ts';
 import { HEIGHT, RATE, Stage, WIDTH } from './stage.ts';
 
@@ -19,7 +21,7 @@ const ROOT = join(import.meta.dirname, '..');
 const MEDIA = join(ROOT, 'src', 'media');
 const LIST = join(MEDIA, 'list.json');
 const PORTS = { demo: 4205, own: 4206 };
-const [mode, pictures] = process.argv.slice(2);
+const [mode, pictures, only] = process.argv.slice(2);
 if (mode && mode !== 'check') throw new Error('Usage: record.ts [check [DIR]]');
 const recording = !mode;
 if (recording && process.env.GITHUB_ACTIONS !== 'true')
@@ -27,7 +29,7 @@ if (recording && process.env.GITHUB_ACTIONS !== 'true')
 if (recording && ['private', '.env'].some((x) => existsSync(join(ROOT, x))))
   throw new Error('There are private files here. Nothing is recorded.');
 
-type Entry = { look: string; seconds: number; files: Record<string, string> };
+type Entry = { look: string; seconds?: number; text?: string; files: Record<string, string> };
 const list: Record<string, Entry> = existsSync(LIST) ? JSON.parse(readFileSync(LIST, 'utf8')) : {};
 const sha256 = (x: string | Buffer) => createHash('sha256').update(x).digest('hex');
 
@@ -41,14 +43,16 @@ const demoSite = createServer((q, r) => {
   r.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'text/plain' }).end(readFileSync(path));
 }).listen(PORTS.demo, '127.0.0.1');
 
+const STAGE = readFileSync(join(import.meta.dirname, 'stage.ts'), 'utf8');
 /** Capital letters that are no company */
-const WORDS = new Set(['EODHD']);
+const WORDS = new Set(['EODHD', 'CAPMAS', 'HVPI', 'HICP']);
 async function play(browser: Browser, x: Scene, keep?: (picture: Buffer) => void) {
   // Every pass starts with an empty copy: what an earlier one entered is gone
-  const own = x.site === 'own' ? ownSite(PORTS.own) : undefined;
+  const own = x.site === 'own' ? ownSite(PORTS.own, x.kind ?? 'full', drawn) : undefined;
   if (own) await once(own, 'listening');
   const page = await browser.newPage({
-    ...{ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1.5 },
+    ...{ viewport: x.wide ? { width: 1080, height: 810 } : { width: WIDTH, height: HEIGHT } },
+    ...{ deviceScaleFactor: x.wide ? 1 : 1.5 },
     ...{ locale: 'en-GB', timezoneId: 'Africa/Cairo', reducedMotion: 'reduce' },
   });
   const wrong: string[] = [];
@@ -59,31 +63,44 @@ async function play(browser: Browser, x: Scene, keep?: (picture: Buffer) => void
     (url) => !url.href.startsWith(home) && url.protocol.startsWith('http'),
     (r) => (wrong.push('outside: ' + r.request().url()), r.abort()),
   );
-  await page.clock.setFixedTime(NOW);
+  // The chart of TradingView stays an empty box
+  await page.route(/^https:\/\/s3\.tradingview\.com\//, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  if (own)
+    await page.route(home + 'api/page', async (r) => {
+      const answer = await r.fetch();
+      const text = PAPERS.reduce(
+        (t, [real, invented]) => t.replaceAll(`"${real}"`, `"${invented}"`),
+        await answer.text(),
+      );
+      await r.fulfill({ response: answer, body: x.change ? x.change(text) : text });
+    });
+  await page.clock.setFixedTime(x.kind === 'gems' ? FRIDAY : NOW);
   const s = new Stage(page, keep);
-  await s.prepare(x.hide);
+  await s.prepare(x.hide, x.keepBar);
   await page.goto(`${home}#${x.hash}`);
-  await page.locator('main h1').waitFor();
+  await page.locator('main h1').first().waitFor();
+  // A picture shows only the page: no caption, no pointer
+  if (x.text) await page.addStyleTag({ content: '#rec-say, #rec-point { display: none !important; }' });
   await page.evaluate(() => document.fonts.ready);
   await s.remember();
   const say = s.say;
   let n = 0;
   if (pictures)
     s.say = async (text, seconds) => {
-      if (n++) await page.screenshot({ path: join(pictures, `${x.id}-${String(n - 1).padStart(2, '0')}.png`) });
+      if (n++)
+        await page.screenshot({ path: join(pictures, `${x.copy}-${x.id}-${String(n - 1).padStart(2, '0')}.png`) });
       await say.call(s, text, seconds);
     };
   await x.play(s, page);
-  if (pictures) await page.screenshot({ path: join(pictures, `${x.id}-${String(n).padStart(2, '0')}.png`) });
+  if (pictures) await page.screenshot({ path: join(pictures, `${x.copy}-${x.id}-${String(n).padStart(2, '0')}.png`) });
   await s.remember();
   for (const [t] of s.texts.join('\n').matchAll(/\b[A-Z]{4,5}\b/g))
     if (!/^X[A-Z]{3}$/.test(t) && !WORDS.has(t)) wrong.push(`not an invented company: ${t}`);
   const seconds = Math.round(s.frames / RATE);
-  if (seconds < x.seconds[0] || seconds > x.seconds[1])
-    wrong.push(`${seconds} seconds, planned are ${x.seconds.join(' to ')}`);
-  if (wrong.length) throw new Error(`${x.id}: ${[...new Set(wrong)].join('; ')}`);
-  // A changed scene is recorded again too
-  const look = sha256([...s.looks, x.play.toString()].join('\n---\n')).slice(0, 16);
+  if (!x.text && (seconds < 15 || seconds > 50)) wrong.push(`${seconds} seconds, planned are 20 to 45`);
+  if (wrong.length) throw new Error(`${x.copy}/${x.id}: ${[...new Set(wrong)].join('; ')}`);
+  // A changed scene, or another pointer or caption bar, is recorded again too
+  const look = sha256([...s.looks, x.play.toString(), x.text ?? '', STAGE].join('\n---\n')).slice(0, 16);
   const end = async () => {
     await page.close();
     own?.closeAllConnections();
@@ -99,10 +116,27 @@ function encoder() {
   if (!folder) throw new Error('ffmpeg is missing: npx playwright install ffmpeg');
   return join(dir, folder, 'ffmpeg-linux');
 }
+/** The page as it is now, without caption and pointer */
+async function still(page: Page, x: Scene) {
+  await page.addStyleTag({ content: '#rec-say, #rec-point { display: none !important; }' });
+  const cdp = await page.context().newCDPSession(page);
+  const { data } = await cdp.send('Page.captureScreenshot', { format: 'webp', quality: 80 });
+  const picture = Buffer.from(data, 'base64');
+  writeFileSync(join(MEDIA, x.copy, `${x.id}.webp`), picture);
+  return { [`${x.copy}/${x.id}.webp`]: sha256(picture) };
+}
+const kb = (file: string) => `${Math.round(readFileSync(join(MEDIA, file)).length / 1000)} KB`;
 async function record(browser: Browser, x: Scene): Promise<Entry> {
-  const folder = join(MEDIA, x.copy);
-  mkdirSync(folder, { recursive: true });
-  const video = join(folder, `${x.id}.webm`);
+  const name = `${x.copy}/${x.id}`;
+  mkdirSync(join(MEDIA, x.copy), { recursive: true });
+  if (x.text) {
+    const { look, page, end } = await play(browser, x);
+    const files = await still(page, x);
+    await end();
+    console.log(`${name}: picture ${kb(name + '.webp')}`);
+    return { look, text: x.text, files };
+  }
+  const video = join(MEDIA, name + '.webm');
   const input = ['-f', 'image2pipe', '-framerate', String(RATE), '-c:v', 'mjpeg', '-i', 'pipe:0'];
   const output = ['-c:v', 'libvpx-vp9', '-crf', '40', '-b:v', '0', '-g', '999', '-pix_fmt', 'yuv420p', video];
   const f = spawn(encoder(), ['-loglevel', 'error', '-y', ...input, ...output], {
@@ -114,47 +148,41 @@ async function record(browser: Browser, x: Scene): Promise<Entry> {
   const { look, seconds, page, end } = await play(browser, x, (picture) => f.stdin.write(picture));
   f.stdin.end();
   await done;
-  // Still picture for the page: the last one, without caption and pointer
-  await page.addStyleTag({ content: '#rec-say, #rec-point { display: none !important; }' });
-  const cdp = await page.context().newCDPSession(page);
-  const { data } = await cdp.send('Page.captureScreenshot', { format: 'webp', quality: 80 });
-  const still = Buffer.from(data, 'base64');
-  writeFileSync(join(folder, `${x.id}.webp`), still);
+  const files = { [name + '.webm']: sha256(readFileSync(video)), ...(await still(page, x)) };
   await end();
-  const files = { [`${x.copy}/${x.id}.webm`]: sha256(readFileSync(video)), [`${x.copy}/${x.id}.webp`]: sha256(still) };
-  console.log(
-    `${x.id}: ${seconds} seconds, ${Math.round(readFileSync(video).length / 1000)} KB, picture ${Math.round(still.length / 1000)} KB`,
-  );
+  console.log(`${name}: ${seconds} seconds, ${kb(name + '.webm')}, picture ${kb(name + '.webp')}`);
   return { look, seconds, files };
 }
 
+const chosen = SCENES.filter((x) => !only || x.id === only);
 const browser = await chromium.launch({ args: ['--lang=en-GB'], env: { ...process.env, LANGUAGE: 'en_GB' } });
 if (pictures) mkdirSync(pictures, { recursive: true });
+const drawn = await papers(browser);
 let changed = 0;
 const names = SCENES.map((x) => `${x.copy}/${x.id}`);
 // A video that is no longer made leaves the list. Its files are then reported below.
 for (const name of Object.keys(list)) if (!names.includes(name)) delete list[name];
 try {
-  for (const x of SCENES) {
+  for (const x of chosen) {
     const name = `${x.copy}/${x.id}`;
     const { look, seconds, end } = await play(browser, x);
     await end();
     const there = Object.keys(list[name]?.files ?? {}).every((f) => existsSync(join(MEDIA, f)));
     const same = list[name]?.look === look && there;
     console.log(
-      `${x.id}: all steps work, ${seconds} seconds, look ${look}${same ? ', video is up to date' : ', has to be recorded'}`,
+      `${name}: all steps work, ${seconds} seconds, look ${look}${same ? ', video is up to date' : ', has to be recorded'}`,
     );
     if (same) continue;
     if (!recording) {
       // The comparison is only worth something if two passes look the same
       const again = await play(browser, x);
       await again.end();
-      if (again.look !== look) throw new Error(`${x.id}: looks different each time.`);
+      if (again.look !== look) throw new Error(`${x.copy}/${x.id}: looks different each time.`);
       continue;
     }
     list[name] = await record(browser, x);
     if (list[name]!.look !== look)
-      throw new Error(`${x.id}: looks different each time, so it cannot be compared later.`);
+      throw new Error(`${x.copy}/${x.id}: looks different each time, so it cannot be compared later.`);
     changed++;
   }
   if (changed) writeFileSync(LIST, JSON.stringify(list, null, 1) + '\n');

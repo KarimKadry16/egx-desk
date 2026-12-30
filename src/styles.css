@@ -793,7 +793,8 @@ button:disabled {
   white-space: nowrap;
   box-shadow: 0 0 0 6px #0b0908;
 }
-.film video {
+.film video,
+.film img {
   display: block;
   width: 100%;
   height: auto;

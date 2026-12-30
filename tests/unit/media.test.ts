@@ -80,12 +80,39 @@ describe('videos in the Handbook', () => {
     expect(videos.get('planner')).toEqual({ file: '/a.webm', still: '/a.webp', seconds: 36 });
     expect(videosOf(f, {}).size).toBe(0);
     expect(videosOf({ './media/both/planner.webm': '/a.webm' }, list()).size).toBe(0);
+    expect(videosOf({ './media/both/planner.webp': '/a.webp' }, list()).size).toBe(0);
     const show = (id: string) => handbook(demoTopics, id, '', undefined, videos).text;
     expect(show('planner')).toMatch(/data-film="\/a\.webm"/);
     expect(show('planner')).toContain('Video, 36 seconds, without sound.');
     // Only a click gives the address to the video
     expect(show('planner')).not.toMatch(/<video[^>]*\ssrc=/);
     expect(show('groups')).not.toContain('<video');
+  });
+  it('can be a picture with a description instead', () => {
+    const known = { 'both/levels': { text: 'Two lines "above" the price' } };
+    const pictures = videosOf({ './media/both/levels.webp': '/l.webp' }, known);
+    const text = handbook(demoTopics, 'levels', '', undefined, pictures).text;
+    expect(text).toMatch(/alt="Two lines (&quot;|&#34;)above(&quot;|&#34;) the price"/);
+    expect(text).not.toContain('<video');
+    expect(text).toContain('Everything in it is invented');
+  });
+  it('are there for every topic, except those that wait or need only words', () => {
+    const waiting = ['start', 'share', 'file'];
+    for (const [topics, copy] of [
+      [demoTopics, 'demo'],
+      [ownTopics('mac'), 'own'],
+    ] as const) {
+      const made = SCENES.filter((x) => x.copy === copy || x.copy === 'both').map((x) => x.id);
+      const none = topics.map((x) => x.id).filter((id) => !made.includes(id));
+      expect(none.filter((id) => !waiting.includes(id)).sort()).toEqual(
+        copy === 'demo' ? ['words'] : ['today', 'words'],
+      );
+    }
+  });
+  it('the texts in pictures and captions name no real company', () => {
+    for (const x of SCENES)
+      for (const [word] of `${x.play} ${x.text ?? ''}`.matchAll(/\b[A-Z]{4,5}\b/g))
+        if (!['FRAME', 'EODHD'].includes(word)) expect(word, x.id).toMatch(/^X/);
   });
 });
 

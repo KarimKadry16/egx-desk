@@ -6,9 +6,11 @@ export const HEIGHT = 540;
 /** Pictures in a second */
 export const RATE = 10;
 const LABEL = 'Example: everything here is invented';
+/** Free corner of the caption bar: here the pointer covers no text and no number */
+const PARK = { x: WIDTH - 40, y: HEIGHT - 46 };
 
 /** Drawn over the page: label, pointer, frame around a part, caption */
-function overlay([label, hide]: [string, string]) {
+function overlay([label, hide, park, keepBar]: [string, string, { x: number; y: number }, boolean]) {
   const draw = () => {
     const style = document.createElement('style');
     style.textContent = `
@@ -18,17 +20,26 @@ function overlay([label, hide]: [string, string]) {
       *, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }
       body { padding-bottom: 260px; }
       #rec-say { position: fixed; inset: auto 0 0 0; z-index: 90; min-height: 84px; display: flex; align-items: center;
-        justify-content: center; padding: 8px 28px; background: #0b0908; border-top: 3px solid #f5a02c; color: #fff;
-        font: 600 21px/1.35 'Cairo Variable', sans-serif; text-align: center; }
-      #rec-mark { position: fixed; z-index: 91; border: 3px solid #f5a02c; border-radius: 12px; pointer-events: none; display: none; }
+        justify-content: center; padding: 8px 60px; background: #0b0908; border-top: 3px solid #f5a02c; color: #fff;
+        font: 600 21px/1.35 'Cairo Variable', sans-serif; text-align: center; text-wrap: balance; }
+      #rec-mark { position: fixed; z-index: 7; border: 3px solid #f5a02c; border-radius: 12px; pointer-events: none; display: none; }
       #rec-point { position: fixed; z-index: 92; left: 0; top: 0; width: 30px; height: 30px; pointer-events: none;
-        transform: translate(560px, 400px); }
+        transform: translate(${park.x}px, ${park.y}px); }
       #rec-ring { position: fixed; z-index: 91; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
         border: 4px solid #f5a02c; pointer-events: none; display: none; }`;
     document.head.append(style);
     const bar = document.querySelector<HTMLElement>('.demo')!;
-    bar.classList.remove('own');
-    bar.textContent = label;
+    if (keepBar) {
+      // The picture about this bar: the label stands above it
+      const own = document.createElement('p');
+      own.className = 'demo';
+      own.textContent = label;
+      bar.before(own);
+      bar.style.top = '32px';
+    } else {
+      bar.classList.remove('own');
+      bar.textContent = label;
+    }
     const boxes = document.createElement('div');
     boxes.innerHTML = `<div id="rec-say"></div><div id="rec-mark"></div><div id="rec-ring"></div>
       <svg id="rec-point" viewBox="0 0 24 24"><path d="M4 2l15 12-7 1 4 7-3 1.5-4-7-5 5z" fill="#fff" stroke="#111" stroke-width="1.6"/></svg>`;
@@ -61,13 +72,16 @@ export class Stage {
   frames = 0;
   private keep?: (picture: Buffer) => void;
   private last?: Buffer;
-  private at = { x: 560, y: 400 };
+  private marked = false;
+  private text = '';
+  private at = { ...PARK };
   /** `keep` gets every picture. Without it the same steps run fast, as a check. */
   constructor(page: Page, keep?: (picture: Buffer) => void) {
     this.page = page;
     this.keep = keep;
   }
-  prepare = (hide = '') => this.page.addInitScript(overlay, [LABEL, hide] as [string, string]);
+  prepare = (hide = '', keepBar = false) =>
+    this.page.addInitScript(overlay, [LABEL, hide, PARK, keepBar] as Parameters<typeof overlay>[0]);
 
   picture = (): Promise<Buffer> => this.page.screenshot({ type: 'jpeg', quality: 95 });
   /** One new picture */
@@ -84,10 +98,16 @@ export class Stage {
     }
   }
 
-  /** Caption, and how the page looks at this moment */
+  private caption = () =>
+    this.page.evaluate((x) => {
+      document.getElementById('rec-say')!.textContent = x;
+    }, this.text);
+  /** Caption. A frame from the step before goes away. */
   async say(text: string, seconds = 2) {
     if (text.length > 105) throw new Error(`Caption too long: ${text}`);
-    await this.page.evaluate((x) => (document.getElementById('rec-say')!.textContent = x), text);
+    this.text = text;
+    await this.mark();
+    await this.caption();
     await this.wait(seconds);
   }
   /** Until the page has stopped changing, for example after saving */
@@ -99,6 +119,19 @@ export class Stage {
       before = now;
       await new Promise((ok) => setTimeout(ok, 80));
     }
+  }
+  /**
+   * Explains a part of the page: the pointer goes away first, then the part comes into sight.
+   * `frame`: an orange frame around it; `top`: how far below the upper edge it stands
+   */
+  async explain(text: string, part?: Locator, seconds = 3.5, { frame = false, top = 56 } = {}) {
+    await this.mark();
+    await this.move(PARK.x, PARK.y);
+    await this.say(text, 0.5);
+    if (part) await this.show(part, top);
+    if (part && frame) await this.mark(part);
+    await this.wait(seconds);
+    await this.remember();
   }
   async remember() {
     await this.settle();
@@ -124,20 +157,31 @@ export class Stage {
       await this.frame();
     }
   }
-  async mark(part?: Locator) {
+  /** The red bar about old prices is hidden in the videos. One picture is about it. */
+  showBar = () =>
+    this.page
+      .addStyleTag({ content: '#stale { display: block !important; top: 64px !important; }' })
+      .then(() => undefined);
+  /** `gap`: between the part and its frame */
+  async mark(part?: Locator, gap = 8) {
+    if (!part && !this.marked) return;
+    this.marked = !!part;
     const r = part && (await part.boundingBox());
     if (part && !r) throw new Error('The part to mark is not there.');
-    await this.page.evaluate((r) => {
-      const m = document.getElementById('rec-mark')!;
-      m.style.display = r ? 'block' : 'none';
-      if (r)
-        Object.assign(m.style, {
-          left: r.x - 8 + 'px',
-          top: r.y - 8 + 'px',
-          width: r.width + 16 + 'px',
-          height: r.height + 16 + 'px',
-        });
-    }, r ?? null);
+    await this.page.evaluate(
+      ([r, gap]) => {
+        const m = document.getElementById('rec-mark')!;
+        m.style.display = r ? 'block' : 'none';
+        if (r)
+          Object.assign(m.style, {
+            left: r.x - gap + 'px',
+            top: r.y - gap + 'px',
+            width: r.width + 2 * gap + 'px',
+            height: r.height + 2 * gap + 'px',
+          });
+      },
+      [r ?? null, gap] as const,
+    );
     await this.frame();
   }
 
@@ -160,7 +204,11 @@ export class Stage {
     if (!r) throw new Error('The part to point at is not there.');
     const [x, y] = [r.x + r.width * side, r.y + r.height / 2];
     if (y < 34 || y > HEIGHT - 90) throw new Error(`The part to point at is out of sight (${Math.round(y)}).`);
+    await this.move(x, y);
+  }
+  private async move(x: number, y: number) {
     const from = { ...this.at };
+    if (from.x === x && from.y === y) return;
     for (let i = 1; i <= 6; i++) {
       const t = i / 6;
       const k = t * t * (3 - 2 * t);
@@ -180,7 +228,12 @@ export class Stage {
     await part.click();
     await result?.waitFor();
     await this.settle();
-    await this.wait(0.5);
+    // Some answers load the page again: caption and pointer come back
+    await this.caption();
+    await this.place(this.at.x, this.at.y);
+    await this.wait(0.3);
+    // What the click changed must not be covered
+    await this.move(PARK.x, PARK.y);
   }
   async type(part: Locator, text: string) {
     await this.point(part, 0.3);

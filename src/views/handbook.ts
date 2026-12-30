@@ -65,7 +65,7 @@ const contents = (topics: Topic[], now?: Topic) =>
  * The address stands in the button, not in the video: some browsers would load it before a click.
  * Without the video, and if it does not play, the steps below say the same.
  */
-const film = (x: Topic, v: Video) =>
+const film = (x: Topic, v: Extract<Video, { file: string }>) =>
   html`<figure class="film">
     <div>
       <video muted playsinline width="720" height="540" poster="${v.still}" aria-label="Video: ${x.title}"></video>
@@ -74,6 +74,12 @@ const film = (x: Topic, v: Video) =>
     <figcaption class="small dim" role="status">
       Video, ${v.seconds} seconds, without sound. Everything in it is invented. The steps below say the same.
     </figcaption>
+  </figure>`;
+
+const picture = (v: Extract<Video, { text: string }>) =>
+  html`<figure class="film">
+    <img src="${v.still}" width="720" height="540" alt="${v.text}" />
+    <figcaption class="small dim">Example picture. Everything in it is invented.</figcaption>
   </figure>`;
 
 /** A click on “Play the video” */
@@ -101,7 +107,7 @@ function card(x: Topic, topics: Topic[], video?: Video) {
     <h2>${x.title}</h2>
     <h3>What it shows</h3>
     <p>${write(x.what, seen)}</p>
-    ${video ? film(x, video) : ''}
+    ${!video ? '' : 'file' in video ? film(x, video) : picture(video)}
     <h3>Step by step</h3>
     <ol>
       ${x.steps.map((s) => html`<li>${write(s, seen)}</li>`)}
