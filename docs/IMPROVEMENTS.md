@@ -82,20 +82,22 @@
 | 3 | Medium | A change of the browser's old holdings would have been offered although purchases already replace them | `figures.test.ts` |
 | 3 | Medium | The real gain of a company did not say when it covers only some of its purchases | `real.test.ts` |
 | 3 | Low | An automatic refresh of the page would have emptied a half-filled form | `local.spec.ts` |
+| Windows | Low | "Choose what I am told": a number was lost if a tick was saved while it was typed | `figures.spec.ts` |
+| Windows | Medium | A figure with an unknown name such as "constructor" passed the check of a figure | `shared.test.ts` |
 
 ## Open
 
-| Level now | Finding                                                                                                                            | Planned                                       |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Low       | Public holidays are not known to the program. After a holiday it says that prices "are not loaded yet, or the exchange was closed" | Package 4                                     |
-| Low       | A small bonus issue of less than 20% is only found by the button "Check for splits", offered every 30 days                         | Package 3, company figures                    |
-| Medium    | The ZIP for Windows is not yet tried on a real Windows computer, and it is not known whether "Unblock" is enough for its warnings  | Test computer of the owner, before publishing |
-| Low       | "Choose what I am told": a number typed in the same moment in which a tick is saved is lost, because the page draws itself again   | With the next change of the notices           |
-| Low       | The version of Node.js in the ZIP has to be raised by hand in `windows/node.json` when a new one closes a security gap             | With the monthly review                       |
-| Low       | The same event appears twice if two websites use very different headlines                                                          | With the summaries                            |
-| Low       | Sold shares are not part of the gains. The number of a purchase has to be lowered by hand                                          | Ask the owner                                 |
-| Low       | On a phone the marked place in a report picture must be scrolled into sight                                                        | With the phone version                        |
-| Low       | The pictures of the reports are made with a Mac program outside the repository                                                     | With the exchange of company figures          |
-| Low       | iPhone at home is not yet tried on a real iPhone, and not from outside the home network                                            | The owner, with the steps in the pull request |
-| Low       | Hidden gems: prices and trading values are not yet loaded, and a company with several kinds of shares is not known to the program  | First Friday or Saturday                      |
-| Low       | On a phone the wide tables of "Compare my stocks", planner and summary still scroll sideways                                       | After the first use on the iPhone             |
+| Level now | Finding                                                                                                                            | Planned                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Low       | Public holidays are not known to the program. After a holiday it says that prices "are not loaded yet, or the exchange was closed" | Package 4                                                               |
+| Low       | A small bonus issue of less than 20% is only found by the button "Check for splits", offered every 30 days                         | Package 3, company figures                                              |
+| Medium    | The ZIP for Windows is not yet tried on a real Windows computer, and it is not known whether "Unblock" is enough for its warnings  | Test computer of the owner, before publishing                           |
+| Low       | A file with company figures has a checksum, but no signature: somebody who knows the program could make a false one                | Only open files directly from the sender. The page and the guide say so |
+| Low       | The version of Node.js in the ZIP has to be raised by hand in `windows/node.json` when a new one closes a security gap             | With the monthly review                                                 |
+| Low       | The same event appears twice if two websites use very different headlines                                                          | With the summaries                                                      |
+| Low       | Sold shares are not part of the gains. The number of a purchase has to be lowered by hand                                          | Ask the owner                                                           |
+| Low       | On a phone the marked place in a report picture must be scrolled into sight                                                        | With the phone version                                                  |
+| Low       | The pictures of the reports are made with a Mac program outside the repository                                                     | With the exchange of company figures                                    |
+| Low       | iPhone at home is not yet tried on a real iPhone, and not from outside the home network                                            | The owner, with the steps in the pull request                           |
+| Low       | Hidden gems: prices and trading values are not yet loaded, and a company with several kinds of shares is not known to the program  | First Friday or Saturday                                                |
+| Low       | On a phone the wide tables of "Compare my stocks", planner and summary still scroll sideways                                       | After the first use on the iPhone                                       |

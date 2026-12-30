@@ -8,6 +8,7 @@ import { cpiPage } from './cpi.ts';
 import { companyAnalysts } from './analysts.ts';
 import { companyFigures } from './figures.ts';
 import { gemsPage } from './gems.ts';
+import { allChecked, sharedDay, usedFigures, view } from './shared.ts';
 import { newsPage } from './news.ts';
 import { splitsToCheck, waiting } from './load.ts';
 import { INDEX, LIMIT, type Store } from './store.ts';
@@ -17,11 +18,16 @@ import type { CompanyCheck, CompanyFigures, Page, Question, RatingCheck } from '
 export const LEVEL_DAYS = 60;
 const INDEX_DAYS = 20;
 const NO_FIGURES = 'No checked company figures yet. They will come from the companies’ own reports.';
+const NO_FILE = 'No company figures yet. You can open a file with figures on the page “Company figures”.';
 export const NO_SECTOR = 'Sector not known';
 const GROUPS_HOW = [
   'Growth uses the growth rate you approved for each company. These rates are cautious. They are not forecasts by analysts, and past growth is not used.',
   'Income uses the last dividend divided by the closing price. It looks back: if the profit falls, the next dividend can be lower.',
   'A group says where a return may mainly come from. It does not say whether a share is cheap or expensive.',
+];
+const GROUPS_HOW_PACK = [
+  'Growth uses the growth rate you entered for each company. It is your own estimate, not a forecast by analysts, and past growth is not used.',
+  ...GROUPS_HOW.slice(1),
 ];
 const GROUPS_NOTE = 'This is a way to sort your own companies. It is information, not investment advice.';
 const SOURCE: [string, string] = ['EODHD, closing prices', 'https://eodhd.com/'];
@@ -44,7 +50,9 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
   const watch = store.watchlist();
   const names = store.symbols();
   const companies = store.companies();
-  const [allFigures, checks, cross, growth] = [store.figures(), store.checks(), store.cross(), store.growth()];
+  const [allFigures, checks, cross, growth] = [usedFigures(store), store.checks(), store.cross(), store.growth()];
+  // Only in the copy for another person: figures the sender has checked
+  const sent = sharedDay(store);
   const found = store.analysts();
   const { items, done: _done, seen: _seen, ...told } = store.notices();
   const profiles = store.profiles();
@@ -92,10 +100,17 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
       ...(stop ? { stop } : {}),
     };
     const own = companyFigures({
-      ...{ file: allFigures[t], checks: checks[t], events, counts: c.shares ?? [], stop, cross: cross[t]?.shares },
-      ...{ today: cairo(now).day, growth: growth[t] },
+      ...{
+        file: allFigures[t],
+        checks: sent[t] ? allChecked(allFigures[t]!) : checks[t],
+        events,
+        counts: c.shares ?? [],
+        stop,
+        cross: cross[t]?.shares,
+      },
+      ...{ today: cairo(now).day, growth: growth[t], sender: !!sent[t] },
     });
-    if (own.check) {
+    if (own.check && !sent[t]) {
       const items = own.check.items.map((x) => ({
         ...x,
         size: x.picture ? store.pictureSize(t, x.picture) : undefined,
@@ -104,12 +119,13 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
     }
     const opinions = companyAnalysts({ file: found[t], checks: checks[t], shares: c.shares, today: cairo(now).day });
     if (opinions.items.length) ratings.push({ t, name, items: opinions.items });
-    const profile = profiles[t];
+    const profile = profiles[t] ?? store.shared()[t]?.company.profile;
     const s: Data['STOCKS'][string] = {
       ...{ n: name, sec: profile?.sector ?? NO_SECTOR, p: today[4], g: 0, basis: '', src: '–', why: '', risk: '–' },
       d: fullLabel(today[0]) + (today[0] < last ? ', outdated' : ''),
       ...own.stock,
-      ...(own.missing ? { missing: own.missing } : {}),
+      ...(sent[t] ? { sender: { day: sent[t], ...(c.checked ? {} : { splits: true }) } } : {}),
+      ...(own.missing ? { missing: store.pack && !allFigures[t] ? NO_FILE : own.missing } : {}),
       analysts: opinions.analysts,
       splits: events.filter((e) => e.status === 'adjust'),
       ...(profile?.audit ? { audit: profile.audit } : {}),
@@ -158,13 +174,19 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
       `Two different days: ${INDEX} is from ${fullLabel(end[0])}, your companies are from ${fullLabel(last)}.`,
     );
 
-  const noFigures = Object.values(STOCKS).some((s) => !s.missing) ? undefined : NO_FIGURES;
+  const noFigures = Object.values(STOCKS).some((s) => !s.missing) ? undefined : store.pack ? NO_FILE : NO_FIGURES;
+  const shared = Object.entries(store.shared()).map(([t, x]) => ({
+    ...{ ...view(t, names[t] ?? t, x.company), day: x.day, listed: watch.includes(t) },
+    splits: watch.includes(t) && !companies[t]?.checked,
+    ...(growth[t] ? { growth: growth[t] } : {}),
+  }));
   const jobs = waiting(store, now);
   const noNames = !Object.keys(names).length;
   const gems = gemsPage(store, now);
   for (const c of gems?.cards ?? []) for (const p of c.parts) p.size = store.pictureSize(c.t, p.picture);
   return {
     ...(gems ? { gems } : {}),
+    ...(store.pack ? { shared } : {}),
     ...{ settings: store.settings(), figures, ratings, notices: { items, settings: told } },
     data: {
       ...{
@@ -191,7 +213,12 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
         ...{ b: [], c: [], l: [SOURCE] },
       },
       META: {
-        ...{ demo: false, tradingView: true, ...(noFigures ? { noFigures } : {}) },
+        ...{
+          demo: false,
+          tradingView: true,
+          ...(noFigures ? { noFigures } : {}),
+          ...(store.pack ? { sender: true } : {}),
+        },
         ...(twoDays ? { brief: `Market brief. Index: ${fullLabel(end[0])}. Companies: ${fullLabel(last)}` } : {}),
         source: 'Your watchlist',
         date: fullLabel(last || end?.[0] || now.toISOString().slice(0, 10)),
@@ -202,7 +229,12 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
         indexNote: 'Closing values from EODHD.',
         indexLevels: '',
         newsNote: '',
-        ...{ companies: 'companies', groupsHow: GROUPS_HOW, groupsNote: GROUPS_NOTE, priceNote: '' },
+        ...{
+          companies: 'companies',
+          groupsHow: store.pack ? GROUPS_HOW_PACK : GROUPS_HOW,
+          groupsNote: GROUPS_NOTE,
+          priceNote: '',
+        },
       },
     },
     status: {

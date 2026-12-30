@@ -297,6 +297,10 @@ export type Page = {
   version?: string;
   /** only in the copy for another person on Windows */
   pack?: Pack;
+  /** only there: figures from a file */
+  shared?: SharedPage;
+  /** only on the Mac: companies for a file */
+  share?: ShareChoice[];
   /** only for the page on the Mac */
   iphone?: IphoneStatus;
   /** this page is shown on the iPhone: only for looking */
@@ -419,6 +423,42 @@ export interface Figure {
   picture?: string;
   note?: string;
 }
+/** One company in the file with company figures: never pictures, answers, growth rates or anything of the owner */
+export interface SharedCompany extends CompanyFigures {
+  profile?: Omit<ProfileFile, 'confirmed'>;
+}
+/** The file the owner gives to another person */
+export interface SharedFile {
+  format: string;
+  version: number;
+  created: string;
+  checksum: string;
+  companies: Record<string, SharedCompany>;
+}
+/** local/shared.json in the copy for another person; `day`: when the sender made the file */
+export type Shared = Record<string, { day: string; company: SharedCompany }>;
+/** A company the owner can put into a file, or why not */
+export type ShareChoice = { t: string; name: string; count: number; why: string };
+/** Everything a file says about one company */
+export interface SharedView {
+  t: string;
+  name: string;
+  bank: boolean;
+  warnings: string[];
+  profile?: SharedCompany['profile'];
+  yearEnd?: YearEnd;
+  last12?: string;
+  items: (CompanyCheck['items'][number] & { remark: string })[];
+}
+/** The same on the page of the other person */
+export type SharedPage = (SharedView & {
+  day: string;
+  /** on the watchlist */
+  listed: boolean;
+  /** the program has not asked for splits yet */
+  splits: boolean;
+  growth?: GrowthFile;
+})[];
 export type Answer = 'correct' | 'wrong' | 'unsure';
 /** private/local/checks.json: ticker, figure, answer of the owner */
 export type Checks = Record<string, Record<string, { answer: Answer; seal: string; at: string }>>;

@@ -7,6 +7,7 @@ import { html } from '../ui/html';
 import { showsTradingView } from '../ui/tradingview';
 import { levelBox } from './levels';
 import { chartPlace, priceLabel, ratingPanel, remarkBox, reportPanel, signalNotes, valuePanel } from './own';
+import { senderNote } from './share';
 import { kindOf, kindText, sources } from './widgets';
 
 export function stock(c: Context, t: string, inList = false) {
@@ -47,7 +48,7 @@ export function stock(c: Context, t: string, inList = false) {
       ${v ? `The price is ${Math.abs(gap) < 3 ? 'close to' : f(Math.abs(gap), 0) + '% ' + (gap > 0 ? 'above' : 'below')} the model value of EGP ${f(v)}.${outlook(s, state.assume).uncertain ? ' This value is uncertain, see the warning below.' : ''}` : (s.missing ?? s.wait) ? `No model value. ${s.missing ?? s.wait}` : 'No model value, because owner earnings are missing or negative.'}
       ${s.missing ? '' : `The dividend source is: ${s.src.toLowerCase()}.`}
     </p>
-    ${own ? priceLabel(s) : ''}
+    ${own ? priceLabel(s) : ''}${senderNote(s)}
     <div class="facts num">
       <div><span>${own ? 'Closing price' : `Price, ${s.d}`}</span><b>${f(s.p)}</b></div>
       <div>
@@ -61,7 +62,7 @@ export function stock(c: Context, t: string, inList = false) {
       ${s.last12 && s.last12.eps > 0 ? html`<div><span>P/E ${s.last12.period}, calculated, before the employees’ part</span><b>${f(s.p / s.last12.eps, 1)}</b></div>` : ''}
       <div><span>Dividend yield</span><b>${s.dps != null ? f((s.dps / s.p) * 100, 1) + '%' : '–'}</b></div>
     </div>
-    ${showsTradingView(data) ? chartPlace(t) : ''}${remarkBox(s)}${sigbox(c, t, s)}${valuePanel(s, state.assume, state.inflation)}${s.report ? reportPanel(s.report) : ''}${data.META.demo ? '' : ratingPanel(c, t, s)}
+    ${showsTradingView(data) ? chartPlace(t) : ''}${remarkBox(s)}${sigbox(c, t, s)}${valuePanel(s, state.assume, state.inflation)}${s.report ? reportPanel(s.report, !!s.sender) : ''}${data.META.demo ? '' : ratingPanel(c, t, s)}
     ${levelBox(c, t)}
     ${
       s.s && (state.read !== '30' || !data.DAILY[t])

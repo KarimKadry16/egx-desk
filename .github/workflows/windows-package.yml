@@ -34,6 +34,8 @@ jobs:
           echo '{"hold":"INVENTED-PRIVATE-HOLDINGS-1"}' > private/local/settings.json
           echo '- INVENTED-PRIVATE-WATCHLIST-1' > private/watchlist.md
           echo 'EODHD_API_KEY=INVENTED-PRIVATE-KEY-0001' > .env
+          mkdir -p private/share
+          echo '{"text":"INVENTED-PRIVATE-SHARED-FIGURES-1"}' > private/share/EGX-Desk-figures-2026-12-30.json
       - name: Program folder and guide
         run: node scripts/windows-package.mjs stage dist-windows && node scripts/windows-guide.mjs dist-windows
       - name: ZIP with the official Node.js, and the check of its content

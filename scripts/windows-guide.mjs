@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
+import { sentFile } from '../tests/windows/sent.ts';
 
 const dir = resolve(process.argv[2]);
 const program = join(dir, 'EGX Desk', 'program');
@@ -59,6 +60,15 @@ try {
   await page.reload();
   await page.locator('#own').waitFor();
   await shot('overview', '#own');
+  await page.goto(home + '#figures');
+  await page.reload();
+  await page.locator('#open-file').waitFor();
+  await page
+    .getByLabel('File with company figures')
+    .setInputFiles({ name: 'EGX-Desk-figures.json', mimeType: 'application/json', buffer: Buffer.from(sentFile()) });
+  await page.getByRole('button', { name: 'Use these figures' }).click();
+  await page.locator('#k-XAAA').waitFor();
+  await shot('figures', '#growth-XAAA');
 
   const text = readFileSync('windows/guide.html', 'utf8')
     .replaceAll('{{version}}', version)

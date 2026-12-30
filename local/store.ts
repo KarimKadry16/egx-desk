@@ -34,6 +34,7 @@ import type {
   PriceFile,
   RequestEntry,
   ProfileFile,
+  Shared,
 } from './types.ts';
 
 export const TICKER = /^[A-Z0-9]{2,8}$/;
@@ -146,6 +147,31 @@ export class Store {
   cross = () => this.read<Record<string, { shares: number }>>('cross.json', {});
   /** growth rates the owner has approved */
   growth = () => this.read<Record<string, GrowthFile>>('growth.json', {});
+  /** growth rates that are entered on the page, in the copy for another person */
+  changeGrowth(change: (all: Record<string, GrowthFile>) => void, day: string) {
+    const all = this.growth();
+    change(all);
+    this.backup('growth', day);
+    this.write('growth.json', all);
+  }
+  /** figures from a file of the sender. The owner's own copy never has them. */
+  shared = (): Shared => (this.pack ? this.read<Shared>('shared.json', {}) : {});
+  saveShared(all: Shared, day: string) {
+    this.backup('shared', day);
+    this.write('shared.json', all);
+  }
+  /** Saves a file for another person in the private folder. An earlier file is never replaced. */
+  saveShareFile(day: string, text: string): string {
+    const dir = join(this.dir, 'share');
+    mkdirSync(dir, { recursive: true });
+    for (let i = 1; ; i++) {
+      const name = `EGX-Desk-figures-${day}${i > 1 ? `-${i}` : ''}.json`;
+      const path = join(dir, name);
+      if (!existsSync(path)) this.replace(path, text);
+      else if (readFileSync(path, 'utf8') !== text) continue;
+      return name;
+    }
+  }
   /** sectors and auditors' reservations */
   profiles = () => this.read<Record<string, ProfileFile>>('profiles.json', {});
   /** published opinions of analysts, found by a search */

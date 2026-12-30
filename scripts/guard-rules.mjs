@@ -95,6 +95,8 @@ export function findProblems(file, text, terms, email) {
   const out = [];
   if (/^(private\/|\.env$|\.env\.(?!example$)|node_modules\/)/.test(file))
     out.push(`${file}: this file must stay private`);
+  if (/"format"\s*:\s*"EGX Desk company figures"/.test(text))
+    out.push(`${file}: a file with company figures must stay private`);
   if (KEYS.some((k) => k.test(text))) out.push(`${file}: looks like a key or password`);
   if (email && text.toLowerCase().includes(email.toLowerCase()))
     out.push(`${file}: contains the private email address`);

@@ -95,7 +95,10 @@ export function welcome({ status: s, data }: Page, pack: Pack, messages: string[
       <h2>Good to know</h2>
       <ul>
         <li>Prices from EODHD are only for your own private use. Do not pass them on, also not as a picture.</li>
-        <li>Without checked company figures, values and scores show a dash. Prices, news and your gains work.</li>
+        <li>
+          Without company figures, values and scores show a dash. Prices, news and your gains work. If you received a
+          file with figures, open it on the page <a href="#figures">Company figures</a>.
+        </li>
         <li>EGX Desk gives information, not advice to buy or sell.</li>
         <li>Your data is in this folder: <b style="overflow-wrap:anywhere">${pack.folder}</b></li>
         <li>

@@ -16,6 +16,7 @@ import { Iphone } from './iphone.ts';
 import { News } from './news.ts';
 import { goodSettings } from './notices.ts';
 import { figureId, seal, unusable } from './figures.ts';
+import { choices, fileText, makeFile, MAX, saveGrowth, takeFile, view } from './shared.ts';
 import { TICKER, type Store } from './store.ts';
 import type { Pack, Page } from './types.ts';
 
@@ -164,6 +165,31 @@ export function localServer({
     return true;
   }
 
+  /** The file for another person: first its contents, then exactly the same is saved in the private folder */
+  function share(body: any) {
+    const list: unknown = body?.tickers;
+    const file = Array.isArray(list) && list.length <= 100 && makeFile(store, list.map(String), cairo(now()).day);
+    if (!file) return { messages: ['Please choose at least one company that is ready.'] };
+    const text = fileText(file);
+    if (body.save !== true) {
+      const names = store.symbols();
+      const companies = Object.entries(file.companies).map(([t, c]) => view(t, names[t] ?? t, c));
+      return { messages: [], preview: { text, checksum: file.checksum, companies } };
+    }
+    // Only what the owner has just seen
+    if (body.checksum !== file.checksum)
+      return { messages: ['Not saved: the figures have changed since you looked. Please show the contents again.'] };
+    return { messages: [], saved: store.saveShareFile(file.created, text) };
+  }
+  function received(body: any, day: string): string[] {
+    if (typeof body?.remove !== 'string') return takeFile(store, body?.text, day);
+    const all = store.shared();
+    if (!Object.hasOwn(all, body.remove)) return ['Not saved.'];
+    delete all[body.remove];
+    store.saveShared(all, day);
+    return [`The figures of ${body.remove} are removed. Your own entries stay.`];
+  }
+
   async function answer(req: IncomingMessage, res: ServerResponse) {
     const port = (server.address() as { port: number }).port;
     const send = (code: number, body: string | Buffer, type = 'application/json') => {
@@ -182,7 +208,7 @@ export function localServer({
         200,
         pack
           ? page({ pack: { ...pack(), folder: store.dir, names: store.symbols() } })
-          : page({ iphone: iphone.status() }),
+          : page({ iphone: iphone.status(), share: choices(store) }),
       );
     if (
       [
@@ -198,7 +224,7 @@ export function localServer({
         '/api/cpi',
         '/api/iphone',
         '/api/gems',
-        ...(pack ? ['/api/key'] : []),
+        ...(pack ? ['/api/key', '/api/shared', '/api/growth'] : ['/api/share']),
       ].includes(path)
     ) {
       const own = hosts.some((h) => req.headers.origin === 'http://' + h);
@@ -208,10 +234,22 @@ export function localServer({
       if (other !== undefined && other !== version)
         return send(409, JSON.stringify({ messages: ['EGX Desk was updated. Please reload this page.'] }));
       let text = '';
-      for await (const part of req) if ((text += part).length > 1e5) return send(413, '{}');
+      // A letter must not be cut in two between two parts
+      req.setEncoding('utf8');
+      for await (const part of req)
+        if ((text += part).length > (path === '/api/shared' ? 3 * MAX : 1e5)) return send(413, '{}');
       if (path === '/api/settings' || path === '/api/check') {
         const ok = keep(path, JSON.parse(text || '{}'));
         return send(ok ? 200 : 400, JSON.stringify({ messages: [ok ? 'Saved.' : 'Not saved.'] }));
+      }
+      if (path === '/api/share') return send(200, JSON.stringify(share(JSON.parse(text || '{}'))));
+      if (path === '/api/shared' || path === '/api/growth') {
+        const body = JSON.parse(text || '{}');
+        const { day } = cairo(now());
+        return send(
+          200,
+          JSON.stringify({ messages: path === '/api/growth' ? [saveGrowth(store, body, day)] : received(body, day) }),
+        );
       }
       // Reading feeds takes a while and must not keep the prices waiting
       if (path === '/api/news')

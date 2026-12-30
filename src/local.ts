@@ -1,6 +1,6 @@
 // Start of the page in local mode: the data comes from the program on this computer
 import '@fontsource-variable/cairo/wght.css';
-import type { Page } from '../local/types';
+import type { NoticeSettings, Page } from '../local/types';
 import { browserSettings, compare, isSettled, saver, settle } from './own-settings';
 import { start } from './page';
 import type { Context, Settings } from './state';
@@ -10,6 +10,7 @@ import { gems } from './views/gems';
 import { iphonePage, onText } from './views/iphone';
 import { panel } from './views/my-prices';
 import { noticeBox } from './views/notices';
+import { companyFigures, sharePage, type FriendNote, type ShareState } from './views/share';
 import { welcome } from './views/welcome';
 import './styles.css';
 import './own.css';
@@ -169,6 +170,8 @@ async function run() {
   let iphone = page.iphone;
   let iphoneMessage = '';
   let gemsMessage = '';
+  let note: FriendNote | undefined;
+  let sharing: ShareState = { chosen: new Set(), messages: [] };
   iphoneOn(onText(iphone));
   const show = start(page.data, {
     files: { saveWatch: (tickers) => (phone ? undefined : void step('watchlist', { tickers })), saved, save },
@@ -176,7 +179,12 @@ async function run() {
       html`${noticeBox(page.notices, !pack)}${panel(page.status, messages, parts, waiting(), openRatings())}`,
     tabs: [
       ...(pack ? [{ id: 'welcome', title: 'Start and key', view: () => welcome(page, page.pack!, messages) }] : []),
-      { id: 'figures', title: 'Check figures', view: () => figures(list, ratings) },
+      pack
+        ? { id: 'figures', title: 'Company figures', view: () => companyFigures(page.shared ?? [], note) }
+        : { id: 'figures', title: 'Check figures', view: () => figures(list, ratings) },
+      ...(page.share?.length
+        ? [{ id: 'share', title: 'Share figures', view: () => sharePage(page.share ?? [], sharing) }]
+        : []),
       ...(page.gems
         ? [{ id: 'gems', title: 'Hidden gems', view: (c: Context) => gems(page.gems!, gemsMessage, c) }]
         : []),
@@ -188,7 +196,7 @@ async function run() {
   // The time of the last access changes often: it redraws only the page that shows it, the line on top is always new
   const seen = (p: Page) => {
     const last = location.hash === '#iphone' ? p.iphone?.last : '';
-    return JSON.stringify([p.data, p.status, p.notices, p.gems, p.pack, { ...p.iphone, last }]);
+    return JSON.stringify([p.data, p.status, p.notices, p.gems, p.pack, p.shared, p.share, { ...p.iphone, last }]);
   };
   let shown = seen(page);
   let silent = 0;
@@ -214,7 +222,7 @@ async function run() {
     // Not while the owner is typing
     const typed = [
       ...document.querySelectorAll<HTMLInputElement>('form:is([data-new], [data-iphone-form], [data-pack-form]) input'),
-    ].some((x) => x.value);
+    ].some((x) => x.value !== x.defaultValue);
     if (seen(fresh) === shown || typed || document.activeElement?.matches('input, select, textarea')) return;
     take(fresh);
   }, CHECK);
@@ -226,6 +234,8 @@ async function run() {
     page.notices = fresh.notices;
     if (fresh.gems) page.gems = fresh.gems;
     if (fresh.pack) page.pack = fresh.pack;
+    page.shared = fresh.shared;
+    page.share = fresh.share;
     iphone = fresh.iphone;
     iphoneOn(onText(iphone));
     Object.assign(page.data, fresh.data);
@@ -242,12 +252,26 @@ async function run() {
     scrollBy(0, b.getBoundingClientRect().top - top);
     b.focus({ preventScroll: true });
   };
+  /** The cursor is in the number of the notices: a new drawing of the page would take it away and lose the number */
+  const typing = () => !!document.activeElement?.matches('[data-notice=limit]');
+  let later = false;
   /** Notices: read, settings, test. The page stays where it is. */
-  const notices = async (body: unknown) => {
+  const notices = async (body: { set?: Partial<NoticeSettings>; [step: string]: unknown }) => {
     try {
       const done = await post('notices', body);
       if (!done.ok || (await done.json()).messages?.[0] !== 'Saved.') throw new Error();
-      take(await (await fetch('/api/page')).json());
+      if (body.set) {
+        // Nothing else on the page depends on these settings, so it is not drawn again
+        page.notices = { ...page.notices, settings: { ...page.notices.settings, ...body.set } };
+      } else later = true;
+      if (later && !typing()) {
+        const fresh = await (await fetch('/api/page')).json();
+        // Typing can also begin while the page is on its way
+        if (!typing()) {
+          later = false;
+          take(fresh);
+        }
+      }
       unsaved(false);
     } catch {
       unsaved(true);
@@ -306,6 +330,54 @@ async function run() {
       unsaved(true);
     }
   };
+  /** In the copy for another person: a file with figures, and own growth rates */
+  const friendStep = async (at: string, path: string, body: unknown) => {
+    try {
+      const done = await post(path, body);
+      const messages: string[] | undefined = (await done.json()).messages;
+      if (!done.ok || !messages) throw new Error();
+      note = { at, messages };
+      take(await (await fetch('/api/page')).json());
+      unsaved(false);
+    } catch {
+      unsaved(true);
+    }
+  };
+  async function openFile(file: File | null) {
+    if (!file) return;
+    if (file.size > 3e6) {
+      note = { at: 'file', messages: ['This file is too large. Nothing was changed.'] };
+      return show(true);
+    }
+    await friendStep('file', 'shared', { text: await file.text() });
+  }
+  /** On the Mac: the file for another person */
+  const shareStep = async (save: boolean) => {
+    const tickers = [...sharing.chosen];
+    try {
+      const done = await post('share', { tickers, ...(save ? { save, checksum: sharing.preview?.checksum } : {}) });
+      if (!done.ok) throw new Error();
+      const { messages, preview, saved } = await done.json();
+      sharing = { ...sharing, messages, saved, preview: preview ?? (saved ? sharing.preview : undefined) };
+      show(true);
+      document.getElementById(saved || !preview ? 'share-note' : 'share-contents')?.scrollIntoView();
+      unsaved(false);
+    } catch {
+      unsaved(true);
+    }
+  };
+  document.addEventListener('change', (e) => {
+    const x = e.target as HTMLInputElement;
+    const t = x.dataset?.shareCompany;
+    if (!t) return;
+    const chosen = new Set(sharing.chosen);
+    if (x.checked) chosen.add(t);
+    else chosen.delete(t);
+    // The contents shown before do not fit any more
+    sharing = { chosen, messages: [] };
+    show(true);
+    document.getElementById(x.id)?.focus({ preventScroll: true });
+  });
   document.addEventListener('change', async (e) => {
     const x = e.target as HTMLInputElement;
     const k = x.dataset?.gemLimit;
@@ -321,6 +393,13 @@ async function run() {
     if (form.dataset.packForm === 'key') return void step('key', { key: field });
     if (form.dataset.packForm === 'company')
       return void step('watchlist', { tickers: [...page.data.DEFAULT, field.toUpperCase().split(' ')[0]!] });
+    const all = new FormData(form);
+    if (form.dataset.packForm === 'file') return void openFile(all.get('file') as File | null);
+    if (form.dataset.packForm === 'growth') {
+      const t = form.dataset.t!;
+      const [rate, reason, risk] = ['rate', 'reason', 'risk'].map((k) => String(all.get(k) ?? ''));
+      return void friendStep(t, 'growth', { t, rate: +rate!, reason, risk });
+    }
     const what = form.dataset.iphoneForm;
     if (!what) return;
     const password = new FormData(form).get('password');
@@ -350,6 +429,13 @@ async function run() {
     if (!b) return;
     const d = b.dataset;
     if (d.pack) void step('key', { remove: true });
+    else if (d.share === 'all') {
+      sharing = { chosen: new Set((page.share ?? []).filter((x) => !x.why).map((x) => x.t)), messages: [] };
+      show(true);
+    } else if (d.share) void shareStep(d.share === 'save');
+    else if (d.sharedAdd) void step('watchlist', { tickers: [...page.data.DEFAULT, d.sharedAdd] });
+    else if (d.sharedRemove) void friendStep('file', 'shared', { remove: d.sharedRemove });
+    else if (d.growthRemove) void friendStep(d.growthRemove, 'growth', { t: d.growthRemove, remove: true });
     else if (d.iphone) void phoneStep(d.iphone === 'off' ? { on: false } : { [d.iphone]: true });
     else if (d.gems) {
       b.disabled = true;

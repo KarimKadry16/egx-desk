@@ -248,7 +248,7 @@ export function summary(c: Context) {
           </tbody>
         </table>
       </div>
-      ${data.META.noFigures && k.every((x) => x.s.missing) ? html`<p class="small dim">– ${data.META.noFigures}</p>` : ''}${wait.length ? html`<p class="small dim">Waiting for data: ${wait.join(', ')}</p>` : ''}
+      ${data.META.sender && k.some((x) => x.s.sender) ? html`<p class="small dim">Company figures come from a file. They were checked by the sender, not by you.</p>` : ''}${data.META.noFigures && k.every((x) => x.s.missing) ? html`<p class="small dim">– ${data.META.noFigures}</p>` : ''}${wait.length ? html`<p class="small dim">Waiting for data: ${wait.join(', ')}</p>` : ''}
     </section>
     ${k.filter((x) => x.s.approved?.budget && x.v).map((x) => html`<p class="small" style="color:var(--mid)"><b>${x.t}, risk for the model value, lower budget:</b> ${x.s.approved!.budget!.text} Source: ${link(...x.s.approved!.budget!.source)}.</p>`)}
     <div class="note">

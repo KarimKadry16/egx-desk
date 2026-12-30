@@ -36,6 +36,8 @@ export interface Stock {
   last12?: { eps: number; period: string; basis: string; note?: string };
   /** newest confirmed number of shares; `calculated` from the capital in the report */
   count?: { shares: number; day: string; calculated?: boolean };
+  /** the figures come from a file and were checked by its sender; `splits`: not asked for yet */
+  sender?: { day: string; splits?: boolean };
   /** a reservation of the auditor; `settled` if a newer report corrected it */
   audit?: { text: string; settled?: boolean; source: Source };
   /** confirmed splits, to compare older price targets with today's price */
@@ -229,6 +231,8 @@ export interface Meta {
   demo: boolean;
   /** why groups, planner and search are empty */
   noFigures?: string;
+  /** the copy for another person, whose company figures come from a file */
+  sender?: boolean;
   tradingView: boolean;
   /** line above the headline, if the index and the companies are from different days */
   brief?: string;

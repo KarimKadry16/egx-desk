@@ -70,7 +70,7 @@ export function companyNotes(s: Stock, a: Assumptions): Note[] {
       : []),
     ...(s.src === 'Mixed' ? [{ label: 'Dividend source: mixed', text: s.why }] : []),
     ...(badDividend(s) ? [{ label: dividendWarning(s).trim().replace(/\.$/, ''), text: s.why }] : []),
-    ...(s.wait ? [{ label: 'No approved growth rate', text: s.wait }] : []),
+    ...(s.wait ? [{ label: s.sender ? 'No growth rate entered' : 'No approved growth rate', text: s.wait }] : []),
   ];
 }
 
@@ -119,5 +119,6 @@ export function notesSection(c: Context) {
           ${s.missing || s.risk === '–' ? '' : html`<p class="small" style="margin:4px 0 0"><b>Main risk:</b> ${s.risk}</p>`}
         </div>`,
     )}
+    ${c.data.META.sender ? html`<p class="small dim">Company figures come from a file. They were checked by the sender, not by you.</p>` : ''}
   </section>`;
 }

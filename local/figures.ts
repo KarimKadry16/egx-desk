@@ -119,7 +119,7 @@ export function unusable(c: CompanyFigures, f: Figure): string {
   if (
     !f.printed.split(' + ').every((x) => /^-?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(x)) ||
     !(f.unit in UNITS) ||
-    !(f.key in NAMES)
+    !Object.hasOwn(NAMES, f.key)
   )
     return 'The figure cannot be read.';
   if (f.key === 'capital' && !f.divide) return 'The value of one share is missing.';
@@ -159,6 +159,8 @@ type Input = {
   cross?: number;
   /** the growth rate the owner has approved */
   growth?: GrowthFile;
+  /** the figures come from a file and were checked by somebody else */
+  sender?: boolean;
   /** to mark old figures */
   today?: string;
 };
@@ -170,7 +172,17 @@ type Result = {
   check?: Omit<CompanyCheck, 't' | 'name'>;
 };
 
-export function companyFigures({ file, checks = {}, events, counts, stop, cross, today = '', growth }: Input): Result {
+export function companyFigures({
+  file,
+  checks = {},
+  events,
+  counts,
+  stop,
+  cross,
+  today = '',
+  growth,
+  sender,
+}: Input): Result {
   const answer = (f: Figure): Answer | undefined => {
     const a = checks[figureId(f)];
     return file && a?.seal === seal(file, f) ? a.answer : undefined;
@@ -400,9 +412,16 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
 
   /** What the approved growth rate needs: starting figure, or for banks the part of the profit that is kept */
   const valuation = (): Partial<Stock> => {
-    const none = (wait: string) => ({ risk: growth?.risk ?? RISK_LATER, wait });
+    const none = (wait: string) => ({
+      risk: growth?.risk ?? (sender ? 'You have not entered a main risk yet.' : RISK_LATER),
+      wait,
+    });
     if (!growth || !DAY.test(growth.approved) || !(Math.abs(growth.rate) <= 50))
-      return none('The growth rate for this company is not approved yet.');
+      return none(
+        sender
+          ? 'You have not entered a growth rate for this company yet. You can do that on the page “Company figures”.'
+          : 'The growth rate for this company is not approved yet.',
+      );
     const g = growth.rate / 100;
     const approved = {
       ...{ day: growth.approved, reason: growth.reason },
@@ -411,7 +430,12 @@ export function companyFigures({ file, checks = {}, events, counts, stop, cross,
         ? { recent: recent && !file!.bank ? { b: recent.eps, period: recent.period, basis: recent.basis } : {} }
         : {}),
     };
-    const open = (what: string) => none(`${what} must first be confirmed on the page “Check figures”.`);
+    const open = (what: string) =>
+      none(
+        sender
+          ? `Not in the file with the company figures: ${what[0]!.toLowerCase()}${what.slice(1)}.`
+          : `${what} must first be confirmed on the page “Check figures”.`,
+      );
     if (staffWaits) return open('The part of the profit for employees and the board');
     if (eps == null) return open('The earnings per share');
     if (file!.bank) {

@@ -212,8 +212,9 @@ export function long(c: Context) {
       })}
     ${quiet.length ? html`<p class="dim" style="margin-top:14px">${none(n, RULES.longDays, ` for ${quiet.join(', ')}`)}</p>` : ''}
     <p class="small dim">
-      Figures come from the companies’ reports and were confirmed by you. A price move beside a headline does not mean
-      that the news caused it.
+      Figures come from the companies’ reports and were
+      ${data.META.sender ? 'checked by the sender of the file, not by you' : 'confirmed by you'}. A price move beside a
+      headline does not mean that the news caused it.
     </p>
   </section>`;
 }
