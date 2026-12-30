@@ -61,24 +61,36 @@ const contents = (topics: Topic[], now?: Topic) =>
       : '';
   });
 
-/** Loaded only after a click. Without it, and if it does not play, the steps below say the same. */
+/**
+ * The address stands in the button, not in the video: some browsers would load it before a click.
+ * Without the video, and if it does not play, the steps below say the same.
+ */
 const film = (x: Topic, v: Video) =>
   html`<figure class="film">
-    <video
-      controls
-      muted
-      playsinline
-      preload="none"
-      width="720"
-      height="540"
-      poster="${v.still}"
-      src="${v.file}"
-      aria-label="Video: ${x.title}"
-    ></video>
-    <figcaption class="small dim">
+    <div>
+      <video muted playsinline width="720" height="540" poster="${v.still}" aria-label="Video: ${x.title}"></video>
+      <button class="go" data-film="${v.file}">▶ Play the video</button>
+    </div>
+    <figcaption class="small dim" role="status">
       Video, ${v.seconds} seconds, without sound. Everything in it is invented. The steps below say the same.
     </figcaption>
   </figure>`;
+
+/** A click on “Play the video” */
+export function play(button: HTMLElement) {
+  const box = button.closest('.film')!;
+  const video = box.querySelector('video')!;
+  video.onerror = () => {
+    box.querySelector('figcaption')!.textContent =
+      'The video does not play in this browser. The steps below say the same.';
+  };
+  video.src = button.dataset.film!;
+  video.controls = true;
+  button.remove();
+  video.focus();
+  // A refusal is not an error: the controls are there
+  video.play().catch(() => undefined);
+}
 
 function card(x: Topic, topics: Topic[], video?: Video) {
   // Each word of the glossary is marked once. In the glossary itself nothing is marked.

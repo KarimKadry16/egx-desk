@@ -81,8 +81,10 @@ describe('videos in the Handbook', () => {
     expect(videosOf(f, {}).size).toBe(0);
     expect(videosOf({ './media/both/planner.webm': '/a.webm' }, list()).size).toBe(0);
     const show = (id: string) => handbook(demoTopics, id, '', undefined, videos).text;
-    expect(show('planner')).toMatch(/<video[^>]*preload="none"[^>]*src="\/a\.webm"/);
+    expect(show('planner')).toMatch(/data-film="\/a\.webm"/);
     expect(show('planner')).toContain('Video, 36 seconds, without sound.');
+    // Only a click gives the address to the video
+    expect(show('planner')).not.toMatch(/<video[^>]*\ssrc=/);
     expect(show('groups')).not.toContain('<video');
   });
 });

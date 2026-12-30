@@ -15,7 +15,7 @@ import { listenTrades } from './trades';
 import { analyse } from './views/analyse';
 import { COMPARE, compare } from './views/compare';
 import { groups } from './views/groups';
-import { handbook, meaning, results, type Back } from './views/handbook';
+import { handbook, meaning, play, results, type Back } from './views/handbook';
 import { ideas } from './views/ideas';
 import { chartPoints, markets } from './views/markets';
 import { news } from './views/news';
@@ -172,6 +172,8 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
   document.addEventListener('click', (e) => {
     const word = (e.target as Element).closest<HTMLElement>('[data-word]');
     if (word) meaning(word);
+    const film = (e.target as Element).closest<HTMLElement>('[data-film]');
+    if (film) play(film);
   });
   // Tables also become wide when a closed part is opened or the window gets smaller
   document.addEventListener('toggle', scrollable, true);

@@ -311,7 +311,7 @@ test('Handbook: a video loads only after a click, plays, and has a picture', asy
     });
     expect(still).toBeGreaterThanOrEqual(720);
     expect(loaded).toEqual([]);
-    await video.evaluate((v: HTMLVideoElement) => v.play());
+    await page.getByRole('button', { name: 'Play the video' }).click();
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.3);
     expect(loaded.length).toBeGreaterThan(0);
     const seconds = await video.evaluate((v: HTMLVideoElement) => v.duration);
@@ -319,6 +319,11 @@ test('Handbook: a video loads only after a click, plays, and has a picture', asy
     await video.evaluate((v: HTMLVideoElement) => v.pause());
     loaded.length = 0;
   }
+  // A video that cannot be played says so
+  await page.route('**/*.webm', (r) => r.fulfill({ contentType: 'video/webm', body: 'no video' }));
+  await page.goto('/#h-planner');
+  await page.getByRole('button', { name: 'Play the video' }).click();
+  await expect(page.locator('.film figcaption')).toContainText('does not play in this browser');
 });
 
 test('Handbook: search while typing', async ({ page }) => {

@@ -134,12 +134,13 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
   // A video in parts, as Safari on an iPhone asks for it
   await phone.goto(`${PHONE}/#h-planner`);
   const video = phone.locator('#topic video');
-  const part = await video.evaluate(async (v: HTMLVideoElement) => {
-    const r = await fetch(v.src, { headers: { range: 'bytes=0-1' } });
+  const play = phone.getByRole('button', { name: 'Play the video' });
+  const part = await play.evaluate(async (b) => {
+    const r = await fetch(b.dataset.film!, { headers: { range: 'bytes=0-1' } });
     return [r.status, r.headers.get('content-type'), (await r.arrayBuffer()).byteLength];
   });
   expect(part).toEqual([206, 'video/webm', 2]);
-  await video.evaluate((v: HTMLVideoElement) => v.play());
+  await play.click();
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.3);
   await phone.goto(`${PHONE}/#handbook`);
   await expect(phone.locator('.hb-start')).not.toContainText('iPhone at home');

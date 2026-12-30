@@ -783,6 +783,16 @@ button:disabled {
   margin: 14px 0 18px;
   max-width: 720px;
 }
+.film > div {
+  position: relative;
+}
+#view .film button {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  box-shadow: 0 0 0 6px #0b0908;
+}
 .film video {
   display: block;
   width: 100%;
