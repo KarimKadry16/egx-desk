@@ -120,11 +120,11 @@ function encoder() {
   return join(dir, folder, 'ffmpeg-linux');
 }
 /** The page as it is now, without caption and pointer */
-async function still(page: Page, x: Scene) {
+async function still(page: Page) {
   await page.addStyleTag({ content: '#rec-say, #rec-point { display: none !important; }' });
   const png = (await page.screenshot({ type: 'png' })).toString('base64');
   // All points of the screen, so that text stays sharp. An empty page turns it into the smaller format.
-  const empty = await page.context().newPage();
+  const empty = await page.context().browser()!.newPage();
   const url = await empty.evaluate(async (png) => {
     const i = new Image();
     i.src = 'data:image/png;base64,' + png;
@@ -135,7 +135,10 @@ async function still(page: Page, x: Scene) {
     return c.toDataURL('image/webp', 0.8);
   }, png);
   await empty.close();
-  const picture = Buffer.from(url.split(',')[1]!, 'base64');
+  return Buffer.from(url.split(',')[1]!, 'base64');
+}
+async function saveStill(page: Page, x: Scene) {
+  const picture = await still(page);
   writeFileSync(join(MEDIA, x.copy, `${x.id}.webp`), picture);
   return { [`${x.copy}/${x.id}.webp`]: sha256(picture) };
 }
@@ -145,7 +148,7 @@ async function record(browser: Browser, x: Scene): Promise<Entry> {
   mkdirSync(join(MEDIA, x.copy), { recursive: true });
   if (x.text) {
     const { look, page, end } = await play(browser, x);
-    const files = await still(page, x);
+    const files = await saveStill(page, x);
     await end();
     console.log(`${name}: picture ${kb(name + '.webp')}`);
     return { look, text: x.text, files };
@@ -162,7 +165,7 @@ async function record(browser: Browser, x: Scene): Promise<Entry> {
   const { look, seconds, page, end } = await play(browser, x, (picture) => f.stdin.write(picture));
   f.stdin.end();
   await done;
-  const files = { [name + '.webm']: sha256(readFileSync(video)), ...(await still(page, x)) };
+  const files = { [name + '.webm']: sha256(readFileSync(video)), ...(await saveStill(page, x)) };
   await end();
   console.log(`${name}: ${seconds} seconds, ${kb(name + '.webm')}, picture ${kb(name + '.webp')}`);
   return { look, seconds, files };
@@ -190,6 +193,7 @@ try {
     if (!recording) {
       // The comparison is only worth something if two passes look the same
       const again = await play(browser, x);
+      if (pictures) writeFileSync(join(pictures, `${x.copy}-${x.id}.webp`), await still(again.page));
       await again.end();
       if (again.look !== look) throw new Error(`${x.copy}/${x.id}: looks different each time.`);
       continue;
