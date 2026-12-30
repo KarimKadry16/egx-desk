@@ -67,6 +67,14 @@ describe('privacy guard', { timeout: 30_000 }, () => {
       XBBB: null,
     };
     expect(localEntries({ trades }, null).holdings).toEqual(['70,12.5']);
+    // Own gold and silver: the pair in any spelling, and every long amount alone
+    const metals = localEntries({ metals: [{ g: 20, paid: 1350, making: 123.45 }, null] }, null);
+    const known = { ...terms, metals: metals.metals, figures: metals.figures };
+    for (const x of ['{"what":"g21","g":20,"cur":"EUR","paid":1350}', '20 grams of gold for €1,350', 'charges 123.45'])
+      expect(findProblems('a', x, known, ''), x).toHaveLength(1);
+    for (const x of ['20 grams of gold for €1,200', 'width 20, height 1350'])
+      expect(findProblems('a', x, known, '')).toEqual([]);
+    expect(localEntries({ metals: 'x' }, null).metals).toEqual([]);
     const links = privateLinks(
       { XAAA: { ratings: [{ link: 'https://example.com/a' }] } },
       { XAAA: { budget: { source: ['Paper', 'https://example.com/b'] } }, XBBB: {} },

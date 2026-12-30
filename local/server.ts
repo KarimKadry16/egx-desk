@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, relative, sep } from 'node:path';
 import { Auto, goodTime, loadAndNote } from './auto.ts';
-import { compose } from './compose.ts';
+import { compose, forPhone } from './compose.ts';
 import type { Eodhd } from './eodhd.ts';
 import { ratingId, ratingProblem, ratingSeal } from './analysts.ts';
 import { checkSplits, decide, loadNeeds } from './load.ts';
@@ -29,6 +29,7 @@ const TYPES: Record<string, string> = {
 const SETTINGS: Record<string, 'text' | 'list' | 'object'> = {
   ...{ read: 'text', asked: 'list', mine: 'object', hold: 'object', assume: 'object' },
   ...{ type: 'object', plan: 'object', filter: 'object', ratings: 'object', inflation: 'object', trades: 'object' },
+  metals: 'list',
 };
 const kind = (x: unknown) =>
   typeof x === 'string' ? 'text' : Array.isArray(x) ? 'list' : x && typeof x === 'object' ? 'object' : '';
@@ -40,6 +41,7 @@ type Options = {
   auto?: Auto;
   news?: News;
   cpi?: Cpi;
+  cpiEuro?: Cpi;
   markets?: Markets;
   iphone?: Iphone;
   /** the copy for another person on Windows */
@@ -65,6 +67,7 @@ export function localServer({
   auto = new Auto(store, api, now),
   news = new News(store, now),
   cpi = new Cpi(store, now),
+  cpiEuro = new Cpi(store, now, undefined, 'AT'),
   markets = new Markets(store, api, auto, now),
   iphone = new Iphone(store, { now }),
   pack,
@@ -75,9 +78,13 @@ export function localServer({
       .get('/index.html')
       ?.toString()
       .match(/name="version" content="([^"]*)"/)?.[1] ?? '';
-  const page = (more: Partial<Page>) =>
-    JSON.stringify({ version, ...more, ...compose(store, api, now(), auto.status()) });
-  iphone.offer({ files, page: () => page({ phone: true }), picture: (t, name) => readFile(store.picture(t, name)) });
+  const all = () => compose(store, api, now(), auto.status());
+  const page = (more: Partial<Page>) => JSON.stringify({ version, ...more, ...all() });
+  iphone.offer({
+    files,
+    page: () => JSON.stringify({ version, phone: true, ...forPhone(all()) }),
+    picture: (t, name) => readFile(store.picture(t, name)),
+  });
 
   noteGems(store, now(), 'new figures');
 
@@ -259,8 +266,10 @@ export function localServer({
       // Reading feeds takes a while and must not keep the prices waiting
       if (path === '/api/news')
         return send(200, JSON.stringify({ messages: [await news.act(JSON.parse(text || '{}'))] }));
-      if (path === '/api/cpi')
-        return send(200, JSON.stringify({ messages: [await cpi.act(JSON.parse(text || '{}'))] }));
+      if (path === '/api/cpi') {
+        const body = JSON.parse(text || '{}');
+        return send(200, JSON.stringify({ messages: [await (body?.land === 'AT' ? cpiEuro : cpi).act(body)] }));
+      }
       if (path === '/api/iphone')
         return send(200, JSON.stringify({ messages: [await iphone.act(JSON.parse(text || '{}'))] }));
       if (auto.busy)

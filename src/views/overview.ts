@@ -12,6 +12,8 @@ import { readChoice, sources } from './widgets';
 /** The demo keeps the simple table of the mockup */
 function enter({ state }: Context) {
   const s = state.watch.filter((t) => state.get(t));
+  const have = state.holdings();
+  const value = (t: string, i: number) => +((have[t] ?? state.hold[t])?.[i] ?? NaN).toFixed(4) || '';
   return html`<details id="hd">
     <summary>Enter my holdings</summary>
     <table>
@@ -26,7 +28,7 @@ function enter({ state }: Context) {
         (t) =>
           html`<tr>
             <td class="name">${t}</td>
-            ${[0, 1].map((i) => html`<td><input type="number" min="0" step="any" data-h="${t}" data-i="${i}" aria-label="${t} ${i ? 'average cost' : 'shares'}" value="${state.hold[t]?.[i] ?? ''}" /></td>`)}
+            ${[0, 1].map((i) => html`<td><input type="number" min="0" step="any" data-h="${t}" data-i="${i}" aria-label="${t} ${i ? 'average cost' : 'shares'}" value="${value(t, i)}" /></td>`)}
           </tr>`,
       )}
     </table>
@@ -136,8 +138,8 @@ export function overview(c: Context) {
           ${data.META.demo ? 'Sample holdings, valued at the latest price found.' : `My holdings. ${priceDays(c, (t) => state.holdings()[t]?.[0]! > 0)}`}
           Returns exclude dividends.
         </p>
-        ${ring(c)}
-        ${data.cpi ? html`<p style="margin:14px 0 0"><a href="#portfolio">Purchases, dividends and real gain</a></p>` : enter(c)}
+        ${ring(c)} ${data.META.demo ? enter(c) : ''}
+        <p style="margin:14px 0 0"><a href="#portfolio">Purchases, dividends and real gain</a></p>
       </section>
       <section class="panel">
         <h2>${data.META.indexTitle}</h2>

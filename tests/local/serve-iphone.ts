@@ -23,12 +23,18 @@ for (const t of ['XGAA', 'XGBB']) {
   writeFileSync(file, Buffer.from(PNG, 'base64'));
 }
 w.store.changeCpi((f) => (f.months = { '2025-01': 100, '2026-10': 112, '2026-11': 113 }));
+w.store.changeCpi(
+  (f) => Object.assign(f, { months: { '2025-02': 100, '2026-11': 103 }, approved: '2026-12-27' }),
+  'AT',
+);
 w.store.changeSettings(
   {
     trades: {
       XAAA: { buy: [{ d: '2025-01-15', n: 12500, p: 40 }], div: [{ d: '2026-04-19', a: 25000 }] },
       XBBB: { buy: [{ d: '2026-10-05', n: 300, p: 95.5 }], div: [] },
     },
+    // Must never arrive on the iPhone
+    metals: [{ kind: 'bar', what: 'g24', n: 1, g: 77.75, cur: 'EUR', d: '2025-02-03', paid: 3456.78 }],
   },
   '2026-12-27',
 );

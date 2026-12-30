@@ -124,7 +124,7 @@ export function purchases(
   return { rows, unassigned };
 }
 
-const gain = (end: number, cost: number) => ({ egp: end - cost, pct: cost ? (end / cost - 1) * 100 : null });
+const gain = (end: number, cost: number) => ({ amount: end - cost, pct: cost ? (end / cost - 1) * 100 : null });
 /** Adds up purchases of one company or of all. The real gain covers only the purchases that have one. */
 export function gains(rows: Row[]) {
   // Without a price paid there is no gain

@@ -149,6 +149,53 @@ export const both = (own: boolean): Topic[] => [
     ],
   },
   {
+    id: 'metals',
+    title: 'My gold and silver',
+    chapter: 'My money',
+    // The part is on the page “My portfolio”, whose own topic comes first
+    pages: ['portfolio'],
+    what: 'What your coins, bars and jewellery are worth at the world price, and what you gained in the currency you paid in.',
+    steps: [
+      'Open “My portfolio” and go to “Add gold or silver”.',
+      'Choose the kind, and the metal and purity. 24 karat is already chosen.',
+      'Enter the number of equal pieces and the grams of one piece. For jewellery leave out the stones.',
+      own
+        ? 'Choose the currency you paid in. It decides which price index is used.'
+        : 'Choose the currency you paid in. Euros are already chosen.',
+      'Enter the date and the total paid, with making charges and tax. Write these two also in their own fields if you know them.',
+      ...(own
+        ? [
+            'For purchases in euros compare some months under “Price index of Austria to check”, then press “These figures are correct: use them”. Before that no real gain in euros is shown.',
+          ]
+        : []),
+    ],
+    read: [
+      'Example: a 21 karat bracelet of 20 grams contains 20 × 87.5% = 17.5 grams of pure gold. At €50 a gram the value at world price is €875.',
+      'You paid €1,000, of this €150 making charges. The gain is −12.5%. The making charges are part of what you paid, but not of the value.',
+      'Purchases in euros use the price index of Austria, purchases in pounds that of Egypt. The two are never mixed.',
+      'The gain in euros does not change when only the Egyptian pound moves.',
+      '“Shares, gold and silver together” adds everything up in euros and in pounds, with one exchange rate and its date. This total also moves when the exchange rate moves.',
+      'Without date or total paid you see only the value. It is counted in the total, but not in the gain.',
+    ],
+    not: [
+      'It is no offer of a dealer. A dealer usually pays less than the world price.',
+      'A collector may pay more for a rare coin. EGX Desk does not know that.',
+      'It is no forecast and no advice to buy or sell.',
+    ],
+    ...(own
+      ? {
+          more: [
+            {
+              title: 'Where it appears',
+              list: [
+                'Only here, on “My portfolio” on this computer. It is in no notice and in no file for another person, and no other device gets it.',
+              ],
+            },
+          ],
+        }
+      : {}),
+  },
+  {
     id: 'words',
     title: 'Glossary',
     chapter: 'Words',

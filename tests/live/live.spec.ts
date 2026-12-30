@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const TABS = [
   'overview',
+  'portfolio',
   'news',
   'analyse',
   'watchlist',

@@ -202,6 +202,8 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
         NEWS: [],
         news: newsPage(store, now),
         cpi: cpiPage(store, now),
+        cpiEuro: cpiPage(store, now, 'AT'),
+        METALS: [],
         markets: marketsPage(store, api.left(), now),
       },
       INDEX: shown.map((r) => [short(r[0]), r[4]]),
@@ -247,4 +249,12 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
       ...{ due: fullLabel(due), last: fullLabel(last), warnings, questions },
     },
   };
+}
+
+/** The iPhone gets nothing about own gold and silver, also not that there is such a part */
+export function forPhone(page: Page): Page {
+  const { METALS: _list, cpiEuro: _index, ...data } = page.data;
+  if (!page.settings) return { ...page, data };
+  const { metals: _own, ...settings } = page.settings;
+  return { ...page, data, settings };
 }

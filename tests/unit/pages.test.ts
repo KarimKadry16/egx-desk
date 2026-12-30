@@ -11,6 +11,7 @@ import { analyse } from '../../src/views/analyse';
 import { groups } from '../../src/views/groups';
 import { ideas } from '../../src/views/ideas';
 import { markets } from '../../src/views/markets';
+import { myPortfolio } from '../../src/views/my-portfolio';
 import { news } from '../../src/views/news';
 import { overview } from '../../src/views/overview';
 import { planner } from '../../src/views/planner';
@@ -27,7 +28,7 @@ beforeEach(() => saved.clear());
 
 const copy = () => structuredClone(demo) as unknown as Data;
 const open = (data = copy()): Context => ({ data, state: createState(data) });
-const VIEWS = { overview, news, analyse, watchlist, groups, ideas, planner, summary, markets };
+const VIEWS = { overview, myPortfolio, news, analyse, watchlist, groups, ideas, planner, summary, markets };
 /** Every tab in every reading length, and every chart */
 function everything(c: Context) {
   const out: string[] = [];

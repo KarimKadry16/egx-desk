@@ -1,4 +1,6 @@
+import type { Piece } from '../calc/metals';
 import type { PriceEvent } from '../calc/prices';
+import type { Trades } from '../calc/real';
 
 // The shape of the data file. The public site uses demo/data.json.
 // Dates are written as "24 Dec 2026", "24 Dec 26" or "24 Dec".
@@ -252,7 +254,7 @@ export interface Meta {
   priceNote: string;
 }
 
-/** Consumer price index of Egypt, local mode only */
+/** Consumer price index of Egypt or Austria */
 export interface CpiPage {
   today: string;
   /** oldest first; `year`: change in a year, %; `seal`: what the owner sees when answering */
@@ -260,6 +262,8 @@ export interface CpiPage {
   /** day of the last success, as text, and what went wrong since */
   ok?: string;
   error?: string;
+  /** Austria: the owner has checked the first figures. Before that they are not used. */
+  approved?: boolean;
 }
 
 /** ["2026-12-24", value] */
@@ -301,6 +305,11 @@ export interface Data {
   /** real headlines, local mode only */
   news?: NewsPage;
   cpi?: CpiPage;
+  /** price index of Austria, for purchases in euros. Never sent to the iPhone. */
+  cpiEuro?: CpiPage;
+  /** first purchases and pieces of gold of a new visitor. Without METALS the page has no such part, as on the iPhone. */
+  TRADES?: Trades;
+  METALS?: Piece[];
   markets: Markets;
   BRIEF: { a: Section; b: Section[]; c: Section[]; l: Source[] };
   META: Meta;

@@ -108,3 +108,5 @@
 | Low       | On a phone the wide tables of "Compare my stocks", planner and summary still scroll sideways                                              | After the first use on the iPhone                                       |
 | Medium    | It is not known yet whether the free EODHD plan includes gold, silver, pounds and Brent. Until then the page shows a dash with the reason | Friday 1 or Saturday 2 January 2027                                     |
 | Low       | A public holiday in New York or London looks like a missing price: the page then says that no newer one was there                         | With the public holidays                                                |
+| Low       | The harmonised index of Austria (HVPI) differs a little from the national one (VPI). The page says which one is used                      | Only if the owner prefers the other one                                 |
+| Low       | Sold gold or silver has to be removed or its number lowered by hand, as with shares                                                       | With the sales of shares                                                |

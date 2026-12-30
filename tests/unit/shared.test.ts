@@ -83,6 +83,7 @@ function mac() {
     {
       ...{ hold: { XAAA: [765432, 12.34] }, read: 'PRIVATE-SETTING-1', asked: ['PRIVATE-SETTING-2'] },
       trades: { XAAA: { buy: [{ n: 765432, p: 12.34, day: '2026-11-16' }], div: [{ a: 55667, day: '2026-11-17' }] } },
+      metals: [{ kind: 'coin', what: 'g24', n: 3, g: 61.25, cur: 'EUR', d: '2026-11-18', paid: 86420.5 }],
       plan: { sum: 7654321 },
       ratings: { XAAA: 'PRIVATE-RATING-4' },
       assume: { mos: 37.5 },
@@ -98,7 +99,21 @@ function mac() {
 }
 const PRIVATE = [
   ...['PRIVATE', KEY, '987654', '13.57', '97531', '24.68', '43.21', '8642', '1001', '765432', '12.34', '55667'],
-  ...['37.5', 'XBBB', 'XCCC', 'XGAA', 'Blue Quay', 'eps.png', '2026-11-', '2026-12-01', 'correct'],
+  ...[
+    '61.25',
+    '86420',
+    'metals',
+    'g24',
+    '37.5',
+    'XBBB',
+    'XCCC',
+    'XGAA',
+    'Blue Quay',
+    'eps.png',
+    '2026-11-',
+    '2026-12-01',
+    'correct',
+  ],
 ];
 /** Every name of a field that may stand in the file. A new one must be a decision, not an accident. */
 const FIELDS = [
