@@ -28,7 +28,7 @@ export function inflationPanel(amount: number, x: Inflation, now = thisMonth()) 
   const recent = Array.from({ length: 24 }, (_, i) => addMonths(now, -i - 1));
   const months = recent.includes(x.month) ? recent : [x.month, ...recent];
   return html`<div id="inflation">
-    <h3 style="margin-top:22px">Worth in today’s money</h3>
+    <h3 data-help="inflation" style="margin-top:22px">Worth in today’s money</h3>
     <p>
       To buy after one year as much as today with EGP ${f(amount, 0)}, you need
       <b>EGP ${f(needed(amount, x.rate), 0)}</b> at ${x.rate}% inflation. “In today’s money” is the end value divided by

@@ -19,7 +19,7 @@ export function noticeBox({ items, settings }: Page['notices'], mac = true) {
   const fresh = items.filter((x) => !x.read);
   const earlier = items.filter((x) => x.read);
   return html`<section class="panel" id="new" style="margin:0 0 18px">
-    <h2>New${fresh.length ? `: ${fresh.length}` : ''}</h2>
+    <h2 data-help="notices">New${fresh.length ? `: ${fresh.length}` : ''}</h2>
     ${fresh.length ? fresh.map(line) : html`<p class="dim" style="margin:0">Nothing new.</p>`}
     ${fresh.length ? html`<div class="row" style="margin-top:12px"><button data-notices="read">Mark all as read</button></div>` : ''}
     ${

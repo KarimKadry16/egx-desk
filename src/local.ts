@@ -2,6 +2,7 @@
 import '@fontsource-variable/cairo/wght.css';
 import type { NoticeSettings, Page } from '../local/types';
 import { browserSettings, compare, isSettled, saver, settle } from './own-settings';
+import { ownTopics } from './handbook/own';
 import { start } from './page';
 import type { Context, Settings } from './state';
 import { html } from './ui/html';
@@ -104,7 +105,7 @@ function prepare(phone: boolean) {
     labels();
     if (phone)
       document
-        .querySelectorAll<HTMLInputElement>('#view :is(input, select, textarea)')
+        .querySelectorAll<HTMLInputElement>('#view :is(input, select, textarea):not([data-search])')
         .forEach((x) => (x.disabled = true));
   };
   new MutationObserver(done).observe(document.getElementById('view')!, { childList: true });
@@ -173,7 +174,7 @@ async function run() {
   let note: FriendNote | undefined;
   let sharing: ShareState = { chosen: new Set(), messages: [] };
   iphoneOn(onText(iphone));
-  const show = start(page.data, {
+  const show = start(page.data, ownTopics(pack ? 'windows' : 'mac'), {
     files: { saveWatch: (tickers) => (phone ? undefined : void step('watchlist', { tickers })), saved, save },
     panel: () =>
       html`${noticeBox(page.notices, !pack)}${panel(page.status, messages, parts, waiting(), openRatings())}`,

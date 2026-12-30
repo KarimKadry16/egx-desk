@@ -18,7 +18,7 @@ const test = base.extend<{ clean: void }>({
   ],
 });
 
-const TABS = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary'];
+const TABS = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary', 'handbook'];
 const slide = (page: Page, selector: string, value: number) =>
   page
     .locator(selector)
@@ -214,4 +214,67 @@ test('text saved in the browser or typed in is never run as code', async ({ page
     await expect(page.locator('main img, nav img, [href^="javascript"]')).toHaveCount(0);
     await expect(page).not.toHaveTitle('run');
   }
+});
+
+test('Handbook: every page has a “?” that opens its topic, and the way back', async ({ page }) => {
+  await page.goto('/');
+  for (const tab of TABS.filter((x) => x !== 'handbook')) {
+    await page.goto('/#' + tab);
+    await page.locator('main h1 + .help').click();
+    await expect(page.locator('#topic')).toBeVisible();
+    await page.click('[data-back]');
+    await expect(page.locator(`#links a[href="#${tab}"]`)).toHaveAttribute('aria-current', 'page');
+  }
+  await expect(page.locator('#view [data-help="levels"] + .help')).toBeVisible();
+});
+
+test('Handbook: all topics open, fit the screen and are accessible', async ({ page }) => {
+  await page.goto('/#handbook');
+  const topics = await page.locator('.hb-start a').evaluateAll((l) => l.map((a) => a.getAttribute('href')!));
+  expect(topics.length).toBe(12);
+  for (const t of topics) {
+    await page.goto('/' + t);
+    await expect(page.locator('#topic')).toHaveAttribute('data-topic', t.slice(3));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), t).toBeLessThanOrEqual(0);
+  }
+  const word = page.locator('[data-word]');
+  await page.goto('/#h-value');
+  await word.first().click();
+  await expect(page.locator('.meaning')).toContainText('it is an estimate');
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations.filter((v) => /serious|critical/.test(v.impact ?? '')).map((v) => v.id)).toEqual([]);
+  await word.first().click();
+  await expect(page.locator('.meaning')).toHaveCount(0);
+  await page.goto('/#h-gems');
+  await expect(page.locator('.hb-start')).toBeVisible();
+});
+
+test('Handbook: search while typing', async ({ page }) => {
+  await page.goto('/#handbook');
+  const field = page.getByLabel('Search the Handbook');
+  await field.pressSequentially('p/e');
+  await expect(page.locator('#found')).toContainText('the P/E is 8');
+  await expect(field).toBeFocused();
+  await field.fill('zzzz');
+  await expect(page.locator('#found')).toContainText('Nothing found');
+  await field.fill('deposit');
+  await page.locator('#found a', { hasText: 'Portfolio planner' }).click();
+  await expect(page.locator('#topic h2')).toHaveText('Portfolio planner');
+});
+
+test('Handbook: nothing typed or opened is lost on the way there and back', async ({ page }) => {
+  await page.goto('/#analyse');
+  await page.fill('#q', 'NEW1');
+  await page.press('#q', 'Enter');
+  const form = page.locator('form.man');
+  await form.locator('[name=eps]').fill('2.5');
+  await page.locator('main h1 + .help').click();
+  await page.goBack();
+  await expect(form.locator('[name=eps]')).toHaveValue('2.5');
+  await page.goto('/#watchlist');
+  await page.evaluate(() => scrollTo(0, 900));
+  await page.locator('#a-XBNK [data-help="levels"] + .help').evaluate((a) => (a as HTMLElement).click());
+  await expect(page.locator('#topic')).toBeVisible();
+  await page.click('[data-back]');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(900);
 });

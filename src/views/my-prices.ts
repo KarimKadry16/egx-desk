@@ -29,7 +29,7 @@ export function panel(
   ];
   const splitDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
   return html`<section class="panel" id="own" style="margin:0 0 18px">
-    <h2>My prices</h2>
+    <h2 data-help="prices">My prices</h2>
     <p>
       ${s.last ? `Closing prices up to ${longDay(s.last)}.` : 'No prices stored yet.'} ${s.used} of ${s.limit} free
       requests used today.
@@ -75,7 +75,7 @@ export function panel(
       (q) =>
         html`<div class="note">
           <p>
-            <b>${q.name} (${q.t}), ${splitDate(q.date)}:</b>
+            <b data-help="splits">${q.name} (${q.t}), ${splitDate(q.date)}:</b>
             ${q.ratio ? `EODHD reports a share split of ${+q.ratio.toFixed(4)} for 1.` : 'The price moved by more than 20% in one day, and no split was reported.'}
             ${q.ratio ? 'Was it a real split? Then older prices are divided by this number.' : 'Was it a real price move?'}
             Until you decide, support and resistance are not shown.

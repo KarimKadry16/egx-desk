@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const TABS = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary'];
+const TABS = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary', 'handbook'];
 
 test('all tabs work, show the demo notice and cause no errors', async ({ page, baseURL }) => {
   const bad: string[] = [];

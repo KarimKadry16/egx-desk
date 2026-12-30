@@ -20,7 +20,7 @@
 /* On the iPhone nothing can be changed: only what helps with reading stays */
 [data-look] #view form,
 [data-look] #view details:not(:has(> :not(summary, form))),
-[data-look] #view button:not([data-read], [data-f]) {
+[data-look] #view button:not([data-read], [data-f], [data-word]) {
   display: none;
 }
 [data-look] #view :is(input, select):disabled {

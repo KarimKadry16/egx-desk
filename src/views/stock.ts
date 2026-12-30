@@ -139,14 +139,14 @@ function sigbox(c: Context, t: string, s: Stock) {
     a = data.RATE[t];
   return html`<div class="${data.META.demo ? 'two' : 'one'}" data-signal>
     <section class="panel">
-      <h3 style="margin-top:0">Signal from my limits</h3>
+      <h3 data-help="value" style="margin-top:0">Signal from my limits</h3>
       <p style="font-size:20px;font-weight:700;margin:0 0 6px;color:${g[1]}">${g[0]}</p>
       ${g[2] ? html`<p class="small dim" style="margin:0">Lower limit EGP ${f(g[2])}, upper limit EGP ${f(g[3])}. <a href="#summary">Change my limits</a></p>` : ''}${signalNotes(s, state.assume).map((x) => html`<p class="small" style="margin:8px 0 0;color:var(--mid)">${x}</p>`)}
     </section>
     ${
       data.META.demo
         ? html`<section class="panel">
-            <h3 style="margin-top:0">Published analyst rating</h3>
+            <h3 data-help="opinions" style="margin-top:0">Published analyst rating</h3>
             ${
               a
                 ? html`<p style="font-size:20px;font-weight:700;margin:0 0 6px">${a[0]}</p>

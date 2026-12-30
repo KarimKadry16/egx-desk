@@ -5,11 +5,15 @@ import { createState, type Context, type Files } from './state';
 import { priceBars, priceLine, scatter, show } from './ui/charts';
 import { html, type Html } from './ui/html';
 import { loadTradingView } from './ui/tradingview';
+import { available, topicOf } from './handbook';
+import type { Topic } from './handbook/types';
 import { listen } from './events';
+import { remember } from './leave';
 import { listenTrades } from './trades';
 import { analyse } from './views/analyse';
 import { COMPARE, compare } from './views/compare';
 import { groups } from './views/groups';
+import { handbook, meaning, results, type Back } from './views/handbook';
 import { ideas } from './views/ideas';
 import { news } from './views/news';
 import { myPortfolio } from './views/my-portfolio';
@@ -59,6 +63,24 @@ function charts({ data, state }: Context) {
   document.querySelectorAll<HTMLElement>('[data-tv]').forEach(loadTradingView);
 }
 
+/** A small “?” beside the title of the page and beside parts with `data-help`, if this copy has the topic */
+function helpLinks(topics: Topic[], page: string) {
+  const add = (at: Element | null, topic?: Topic) => {
+    if (!at || !topic) return;
+    const label = `Help: ${topic.title}`;
+    at.insertAdjacentHTML(
+      'afterend',
+      html` <a class="help" href="#h-${topic.id}" aria-label="${label}" title="${label}">?</a>`.text,
+    );
+  };
+  add(document.querySelector('#view h1'), topicOf(topics, page));
+  for (const at of document.querySelectorAll<HTMLElement>('#view [data-help]'))
+    add(
+      at,
+      topics.find((x) => x.id === at.dataset.help),
+    );
+}
+
 /** Wide tables can also be scrolled with the keyboard */
 const scrollable = () =>
   document.querySelectorAll<HTMLElement>('.scroll:not(.shot)').forEach((d) => {
@@ -71,12 +93,24 @@ export type Render = (keep?: boolean) => void;
 
 type Local = { files: Files; panel: () => Html; tabs: Tab[] };
 
-export function start(data: Data, local?: Local) {
+/** `topics`: the Handbook of this copy */
+export function start(data: Data, topics: Topic[], local?: Local) {
   const context: Context = { data, state: createState(data, local?.files), panel: local?.panel };
   // With only the owner's companies there is nothing to find
   const own = TABS.map((x) => (local && x.id === 'ideas' ? { ...x, title: COMPARE, view: compare } : x));
   const mine: Tab[] = local ? [{ id: 'portfolio', title: 'My portfolio', view: myPortfolio }] : [];
-  const tabs = [own[0]!, ...mine, ...own.slice(1), ...(local?.tabs ?? [])];
+  const pages = [own[0]!, ...mine, ...own.slice(1), ...(local?.tabs ?? [])];
+  const book = available(
+    topics,
+    pages.map((x) => x.id),
+  );
+  let topic = '';
+  let question = '';
+  let back: Back | undefined;
+  let putBack: (() => void) | undefined;
+  let shown: { hash: string; tab: Tab } | undefined;
+  const guide: Tab = { id: 'handbook', title: 'Handbook', view: () => handbook(book, topic, question, back) };
+  const tabs = [...pages, guide];
   const details = () => [...document.querySelectorAll<HTMLDetailsElement>('#view details')];
 
   const render: Render = (keep = false) => {
@@ -84,20 +118,42 @@ export function start(data: Data, local?: Local) {
     // "#s-TICKER" opens the analysis of one stock
     const hash = location.hash.slice(1);
     const jump = hash.startsWith('s-') ? hash.slice(2) : '';
-    const id = jump ? (context.state.watch.includes(jump) ? 'watchlist' : 'analyse') : hash;
+    // "#h-TOPIC" opens a topic of the Handbook
+    topic = hash.startsWith('h-') ? hash.slice(2) : '';
+    const id = jump ? (context.state.watch.includes(jump) ? 'watchlist' : 'analyse') : topic ? guide.id : hash;
     const tab = tabs.find((x) => x.id === id) ?? tabs[0]!;
     const open = details().map((d) => d.open);
+    if (tab === guide && shown && shown.tab !== guide) {
+      back = { hash: shown.hash, title: shown.tab.title };
+      putBack = remember();
+      question = '';
+    }
+    const returned = tab !== guide && shown?.tab === guide && back?.hash === hash ? putBack : undefined;
+    if (tab !== guide) back = putBack = undefined;
+    shown = { hash, tab };
     at('view').innerHTML = tab.view(context).text;
     if (keep) details().forEach((d, i) => (d.open = !!open[i]));
+    helpLinks(book, tab.id);
     menu(context, tabs, tab);
     charts(context);
     scrollable();
     if (keep) scrollTo(0, y);
+    else if (returned) returned();
     else if (jump) document.getElementById('a-' + jump)?.scrollIntoView();
     else scrollTo(0, 0);
   };
   listen(context, render);
   if (local) listenTrades(context, render);
+  document.addEventListener('input', (e) => {
+    const field = e.target as HTMLInputElement;
+    if (!field.matches('[data-search]')) return;
+    question = field.value;
+    at('hb-results').innerHTML = results(book, question).text;
+  });
+  document.addEventListener('click', (e) => {
+    const word = (e.target as Element).closest<HTMLElement>('[data-word]');
+    if (word) meaning(word);
+  });
   // Tables also become wide when a closed part is opened or the window gets smaller
   document.addEventListener('toggle', scrollable, true);
   addEventListener('resize', scrollable);
