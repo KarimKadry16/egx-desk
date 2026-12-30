@@ -779,6 +779,20 @@ button:disabled {
 #topic .note h3 {
   margin-top: 0;
 }
+.film {
+  margin: 14px 0 18px;
+  max-width: 720px;
+}
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.film figcaption {
+  margin-top: 6px;
+}
 #hb-search {
   max-width: 480px;
   display: block;

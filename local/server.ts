@@ -16,6 +16,7 @@ import { Iphone } from './iphone.ts';
 import { Markets } from './markets.ts';
 import { News } from './news.ts';
 import { goodSettings } from './notices.ts';
+import { partOf } from './parts.ts';
 import { figureId, seal, unusable } from './figures.ts';
 import { choices, fileText, makeFile, MAX, saveGrowth, takeFile, view } from './shared.ts';
 import { TICKER, type Store } from './store.ts';
@@ -23,7 +24,7 @@ import type { Pack, Page } from './types.ts';
 
 const TYPES: Record<string, string> = {
   ...{ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' },
-  ...{ '.svg': 'image/svg+xml', '.woff2': 'font/woff2' },
+  ...{ '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp', '.webm': 'video/webm' },
 };
 /** Settings the page may save, and their kind */
 const SETTINGS: Record<string, 'text' | 'list' | 'object'> = {
@@ -203,10 +204,11 @@ export function localServer({
 
   async function answer(req: IncomingMessage, res: ServerResponse) {
     const port = (server.address() as { port: number }).port;
-    const send = (code: number, body: string | Buffer, type = 'application/json') => {
+    const send = (code: number, body: string | Buffer, type = 'application/json', more = {}) => {
       res.writeHead(code, {
         ...{ 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
         'x-frame-options': 'DENY',
+        ...more,
       });
       res.end(body);
     };
@@ -301,6 +303,10 @@ export function localServer({
       }
     const file = path === '/' ? '/index.html' : path;
     const content = files.get(file);
+    if (content && file.endsWith('.webm')) {
+      const { code, body, more } = partOf(req.headers.range, content);
+      return send(code, body, TYPES['.webm'], more);
+    }
     return content ? send(200, content, TYPES[extname(file)] ?? 'application/octet-stream') : send(404, '{}');
   }
 

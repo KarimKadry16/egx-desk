@@ -3,7 +3,11 @@ import '@fontsource-variable/cairo/wght.css';
 import data from '@data';
 import type { Data } from './data/types';
 import { demoTopics } from './handbook/demo';
+import { videosOf } from './handbook/videos';
 import { start } from './page';
 import './styles.css';
 
-start(data as unknown as Data, demoTopics);
+const videos = videosOf(
+  import.meta.glob<string>(['./media/both/*', './media/demo/*'], { eager: true, query: '?url', import: 'default' }),
+);
+start(data as unknown as Data, demoTopics, videos);

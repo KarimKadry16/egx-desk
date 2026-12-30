@@ -5,12 +5,14 @@ const FILES = [
   /^favicon\.svg$/,
   /^assets\/index-[\w-]+\.(js|css)$/,
   /^assets\/cairo-[a-z-]+-wght-normal-[\w-]+\.woff2$/,
+  // Only the recordings of GitHub, see media-rules.mjs
+  /^assets\/[a-z-]+-[\w-]+\.(webm|webp)$/,
 ];
 const INVENTED = /^X[A-Z]{3}$/;
 // example.com: invented sources. The others are addresses inside the program, not data.
 const HOSTS = new Set(['example.com', 'www.w3.org', 'www.tradingview.com', 's3.tradingview.com']);
 
-/** files: Map of path to text (empty text for fonts); data: the content of demo/data.json */
+/** files: Map of path to text (empty text for fonts, videos and pictures); data: the content of demo/data.json */
 export function publishProblems(files, data) {
   const out = [];
   for (const f of files.keys()) if (!FILES.some((r) => r.test(f))) out.push(`unexpected file: ${f}`);

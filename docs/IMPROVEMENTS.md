@@ -89,6 +89,7 @@
 | 3 | Low | An automatic refresh of the page would have emptied a half-filled form | `local.spec.ts` |
 | Windows | Low | "Choose what I am told": a number was lost if a tick was saved while it was typed | `figures.spec.ts` |
 | Windows | Medium | A figure with an unknown name such as "constructor" passed the check of a figure | `shared.test.ts` |
+| Videos | High | The small servers of the private copies sent only whole files. Safari on the iPhone asks for parts of a video | `media.test.ts` |
 
 ## Open
 
@@ -110,3 +111,4 @@
 | Low       | A public holiday in New York or London looks like a missing price: the page then says that no newer one was there                         | With the public holidays                                                |
 | Low       | The harmonised index of Austria (HVPI) differs a little from the national one (VPI). The page says which one is used                      | Only if the owner prefers the other one                                 |
 | Low       | Sold gold or silver has to be removed or its number lowered by hand, as with shares                                                       | With the sales of shares                                                |
+| Low       | The videos are not yet tried on a real iPhone                                                                                             | The owner, once                                                         |

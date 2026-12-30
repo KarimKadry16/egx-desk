@@ -17,5 +17,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "local", "tests", "scripts", "*.config.ts"]
+  "include": ["src", "local", "tests", "scripts", "recording", "*.config.ts"]
 }

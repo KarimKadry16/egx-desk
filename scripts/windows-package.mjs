@@ -84,7 +84,10 @@ const texts = [
   ...(existsSync('private') ? [...readAll('private').values()].map(String) : []),
 ];
 const files = readAll(join(again, 'EGX Desk'));
-const problems = packageProblems(files, { source, node: sha256(exe), secrets: secretWords(texts) });
+const problems = packageProblems(files, {
+  ...{ source, node: sha256(exe), secrets: secretWords(texts) },
+  media: JSON.parse(git('show', ':src/media/list.json').toString()),
+});
 if (readdirSync(again).length !== 1) problems.push('more than one folder in the ZIP');
 if (problems.length) {
   rmSync(join(dir, name));
