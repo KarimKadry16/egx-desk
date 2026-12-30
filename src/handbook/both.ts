@@ -1,0 +1,134 @@
+// Topics that every copy has. `own`: a private copy with real companies, not the public demo.
+import type { Topic } from './types';
+import { WORDS } from './words';
+
+export const both = (own: boolean): Topic[] => [
+  {
+    id: 'value',
+    title: 'Model value and my signal',
+    chapter: 'Compare and judge',
+    pages: [],
+    what: 'An estimate of what a share is worth under certain assumptions, and whether the price is below, between or above your limits.',
+    steps: [
+      'Open a company on “Watchlist”.',
+      own
+        ? 'Read “Model value and what changes it”: the starting figure, the growth rate and its reason, and the values with lower and higher growth.'
+        : 'Read the sentence below its name: how far the price is above or below the model value.',
+      'Press “Full article” to see “How the model value is built” and the table “If the assumptions are wrong”.',
+      'Move the sliders there to change the required return. On “Summary table” you change your lower and upper limit.',
+    ],
+    read: [
+      'Example: the model value is EGP 100, and both limits are 25%. At EGP 75 or less the signal is “At or below my lower limit”. At EGP 125 or more it is “At or above my upper limit”. Between them it is “Between my limits”.',
+      ...(own
+        ? ['“Uncertain” means that older and newer figures lead to different signals. Then read the reason beside it.']
+        : []),
+      'Banks have their own formula, because free cash flow says little about a bank.',
+    ],
+    not: [
+      'The model value is not a price target. A small change of the growth rate can change it a lot.',
+      'The signal only compares two numbers. It knows nothing about you and is no advice.',
+    ],
+  },
+  {
+    id: 'levels',
+    title: 'Support and resistance',
+    chapter: 'Compare and judge',
+    pages: [],
+    what: 'Prices where the share has turned before, and levels for the next trading day.',
+    steps: [
+      'Open a company and go to “Support and resistance”.',
+      'Read the nearest support below the price and the nearest resistance above it.',
+      'See under “Touched on” how many days came close to the level.',
+      'Compare all companies in the table “Support and resistance” on “Summary table”.',
+    ],
+    read: [
+      'Support is a price where falls have stopped, resistance a price where rises have stopped. More touches make a level more noticeable.',
+      'A star marks the highest or lowest price of 52 weeks. It is used when there is no newer turning point.',
+      'If a share trades little, levels are less reliable.',
+    ],
+    not: [
+      'Levels say nothing about what the company is worth.',
+      'Nobody knows whether a level will hold. Levels often break after news.',
+    ],
+  },
+  {
+    id: 'summary',
+    title: 'Summary table and scores',
+    chapter: 'Compare and judge',
+    pages: ['summary'],
+    what: 'All companies in one place: scores, signals, opinions of analysts, levels, model value and dividend.',
+    steps: [
+      'Read the total in the column “Score”.',
+      'Look at its five parts: value, growth, quality, safety and capital return.',
+      'If a number surprises you, click the ticker and read the page of the company.',
+      'Move the two sliders to change your limits for the signals.',
+    ],
+    read: [
+      'Scores run from 0 to 100. The total is the average of the known parts and needs at least three of them. A star means that only three were known.',
+      'A dash means that a figure is missing. It does not mean zero.',
+    ],
+    not: ['A high score is no advice to buy. The formulas are simple and only help you to sort.'],
+  },
+  {
+    id: 'groups',
+    title: 'Growth and income',
+    chapter: 'Compare and judge',
+    pages: ['groups'],
+    what: 'The companies in groups: growth, income, both, or not divided.',
+    steps: [
+      'Set the two lines with the sliders: the growth a year and the dividend yield.',
+      'Read the chart: growth goes to the right, dividend yield goes up.',
+      'Read the lists and the warnings beside the companies.',
+    ],
+    read: [
+      '“Growth” means that a return should come mainly from rising profits, “Income” mainly from dividends.',
+      'A company below both lines is listed under the group to which it is closer: “Below the line, but leans to growth” or “Below the line, but leans to income”.',
+      ...(own
+        ? [
+            'The growth rate is the one you approved or entered. It includes inflation. “Below inflation” means that the profit grows in pounds, but buys less each year.',
+          ]
+        : []),
+    ],
+    not: [
+      'The yield uses the last dividend. The next one can be lower.',
+      'A group does not say whether a share is cheap or expensive.',
+    ],
+  },
+  {
+    id: 'planner',
+    title: 'Portfolio planner',
+    chapter: 'My money',
+    pages: ['planner'],
+    what: 'How an amount could be divided among companies, and three examples of its value after one year beside a bank deposit.',
+    steps: [
+      'Enter the amount and the mix of growth and income.',
+      'Set “1. My selection rules”.',
+      'Tick companies yourself under “2. My companies”, or press “Fill with the top matches”. Nothing is chosen before you do this.',
+      'Change the part of each company in percent if you want. “Split equally again” takes this back.',
+      'Read the warnings first, then “4. Possible value after one year”.',
+    ],
+    read: [
+      '**Weak case:** no growth, a falling price and half the dividend. **Middle case:** half of the growth. **Strong case:** the full growth, but at most 40%.',
+      'Only whole shares are counted. The rest stays in cash.',
+      ...(own ? ['If cash is left, a second value shows the result with interest on it.'] : []),
+    ],
+    not: [
+      'The three cases are examples, not limits. A loss can be larger than in the weak case.',
+      'Fees, tax and changes of the pound are not included.',
+      'The planner buys nothing.',
+    ],
+  },
+  {
+    id: 'words',
+    title: 'Glossary',
+    chapter: 'Words',
+    pages: [],
+    what: 'The most important words in one or two simple sentences. All companies and amounts are invented.',
+    steps: [
+      'In the other topics these words are underlined with dots. Click one to read its meaning there.',
+      'Here you find all of them from A to Z.',
+    ],
+    read: WORDS.map((w) => `**${w.word}:** ${w.text}`),
+    not: ['No single figure shows whether a share is a good investment.'],
+  },
+];

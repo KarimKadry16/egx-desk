@@ -55,7 +55,9 @@ export const priceLabel = (s: Stock) =>
   </p>`;
 export const chartPlace = (t: string) =>
   html`<div class="live">
-    <p style="margin:0;font-weight:700">Today, about 15 minutes delayed, only for viewing</p>
+    <p style="margin:0;font-weight:700">
+      <span data-help="live">Today, about 15 minutes delayed, only for viewing</span>
+    </p>
     ${t === 'EGX30' ? '' : html`<p class="small dim" style="margin:4px 0 0">The official Egyptian closing price is an average price. It can differ from the last trade shown in a broker app, especially for shares that trade little.</p>`}
     <div class="tv" data-tv="${t}"></div>
   </div>`;
@@ -97,7 +99,7 @@ export function remarkBox(s: Stock) {
   const basis = basisNotes(s);
   return old || pe.length || equity.length || paid || basis.length
     ? html`<div class="note" data-remarks style="margin:12px 0 0">
-        ${old ? html`<p style="margin:0 0 6px"><b>${old} Newer results are listed below.</b>${oldSource ? html` Source: ${link(...oldSource)}` : ''}</p>` : ''}
+        ${old ? html`<p style="margin:0 0 6px"><b data-help="year">${old} Newer results are listed below.</b>${oldSource ? html` Source: ${link(...oldSource)}` : ''}</p>` : ''}
         ${basis.map(([title, text]) => html`<p style="margin:0 0 6px"><b>${title}:</b> ${text}</p>`)}
         ${pe.map((x) => html`<p style="margin:0 0 6px"><b>P/E and profit:</b> ${x}</p>`)}
         ${equity.map((x) => html`<p style="margin:0 0 6px"><b>Equity:</b> ${x}</p>`)}
@@ -162,7 +164,7 @@ export function valuePanel(s: Stock, a: Assumptions, inflation: Inflation = INFL
       </td>
     </tr>`;
   return html`<section class="panel" data-values style="margin:18px 0">
-    <h3 style="margin-top:0">Model value and what changes it</h3>
+    <h3 data-help="value" style="margin-top:0">Model value and what changes it</h3>
     ${
       approved.recent
         ? html`<p style="color:var(--mid)">
@@ -226,7 +228,7 @@ export function ratingPanel(c: Context, t: string, s: Stock) {
   const all = opinions(c, t);
   const { waiting = 0, searched } = s.analysts ?? {};
   return html`<section class="panel" data-opinions style="margin:18px 0">
-    <h3 style="margin-top:0">Opinions of analysts, not facts</h3>
+    <h3 data-help="opinions" style="margin-top:0">Opinions of analysts, not facts</h3>
     <p class="small dim">They never change the model value, the scores or my signal.</p>
     ${!all.length || waiting ? html`<p class="dim">${noOpinion(s)}</p>` : ''}${all.map(
       (r) =>

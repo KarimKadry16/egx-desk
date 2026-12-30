@@ -101,6 +101,21 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
         await phone.screenshot({ path: info.outputPath(`phone-${tab}-${width}.png`), fullPage: true });
       }
     }
+  // The Handbook: search and words work, and it has only the topics of the iPhone
+  await phone.goto(`${PHONE}/#watchlist`);
+  await phone.locator('main h1 + .help').click();
+  await expect(phone.locator('#topic')).toHaveAttribute('data-topic', 'stock');
+  await phone.getByLabel('Search the Handbook').fill('dividend');
+  await expect(phone.locator('#found')).toContainText('Money that a company pays');
+  await phone.locator('#topic [data-word]').first().click();
+  await expect(phone.locator('.meaning')).toBeVisible();
+  expect(await wide(phone)).toBeLessThanOrEqual(0);
+  expect(await serious(phone)).toEqual([]);
+  await phone.screenshot({ path: info.outputPath('phone-handbook.png'), fullPage: true });
+  await phone.click('[data-back]');
+  await expect(phone.locator('main h1')).toHaveText('Watchlist');
+  await phone.goto(`${PHONE}/#handbook`);
+  await expect(phone.locator('.hb-start')).not.toContainText('iPhone at home');
   await phone.goto(`${PHONE}/#portfolio`);
   await expect(phone.locator('[data-gain=XAAA] td').nth(2)).toHaveAttribute('data-label', 'Paid');
   expect(posts).toEqual([]); // looking sends nothing

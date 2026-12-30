@@ -80,7 +80,7 @@ export function summary(c: Context) {
       ${k.flatMap((x) => [...basisNotes(x.s).map((n) => n.join(': ')), ...(x.s.remarks?.pe ?? []), ...(x.s.remarks?.equity ?? []).map((r) => `Equity: ${r}`)].map((r) => html`<p class="small dim" style="margin:8px 0 0"><b>${x.t}:</b> ${r}</p>`))}
     </section>
     <section class="sec">
-      <h2>${data.META.demo ? 'Signals and ratings' : 'Signals'}</h2>
+      <h2 data-help="value">${data.META.demo ? 'Signals and ratings' : 'Signals'}</h2>
       <div class="panel">
         <div class="sl">
           ${slide('mos', 'Lower limit, below model value', 0, 50, 'a', state.assume.mos)}${slide('up', 'Upper limit, above model value', 0, 80, 'a', state.assume.up)}
@@ -136,7 +136,7 @@ export function summary(c: Context) {
       data.META.demo
         ? ''
         : html`<section class="sec">
-            <h2>Opinions of analysts, not facts</h2>
+            <h2 data-help="opinions">Opinions of analysts, not facts</h2>
             <div class="panel" data-opinions>
               <p class="small dim">They never change the model value, the scores or my signal.</p>
               <div class="scroll">
@@ -174,7 +174,7 @@ export function summary(c: Context) {
           </section>`
     }
     <section class="sec">
-      <h2>Support and resistance</h2>
+      <h2 data-help="levels">Support and resistance</h2>
       <div class="panel scroll">
         <table>
           <thead>

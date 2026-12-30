@@ -668,3 +668,151 @@ button:disabled {
 .live {
   margin: 26px 0 0;
 }
+
+/* Handbook */
+.hero .kick {
+  display: block;
+}
+.help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: 6px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--gold);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: middle;
+}
+.help:hover {
+  border-color: var(--gold);
+}
+:is(h1, h2, h3):has(+ .help) {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: calc(100% - 40px);
+}
+.hb {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  margin-top: 20px;
+}
+.hb-list h2 {
+  margin: 16px 0 4px;
+  color: var(--gold);
+  font-size: 14px;
+}
+.hb-list div:first-child h2 {
+  margin-top: 0;
+}
+#view :is(.hb-list, .hb-start) ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#view .hb-list li {
+  margin: 0;
+}
+.hb-list a {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.hb-list a:hover {
+  background: #1e191a;
+}
+.hb-list a[aria-current] {
+  background: var(--sel);
+  font-weight: 700;
+}
+.hb-start {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+.hb-start > div {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 18px 20px;
+}
+.hb-start h2 {
+  font-size: 18px;
+}
+#view .hb-start li {
+  margin: 12px 0 0;
+}
+#view .hb-start a {
+  display: block;
+  padding: 4px 0;
+  color: var(--gold);
+  font-weight: 700;
+}
+.hb-all {
+  display: none;
+  margin: 16px 0 0;
+}
+#topic h3 {
+  margin: 22px 0 6px;
+  color: var(--gold);
+}
+#topic :is(ol, ul) {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+#topic li {
+  margin: 0 0 8px;
+  max-width: 68ch;
+}
+#topic .note h3 {
+  margin-top: 0;
+}
+#hb-search {
+  max-width: 480px;
+  display: block;
+  margin-top: 4px;
+}
+#found {
+  margin-top: 14px;
+}
+#view .word {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline dotted var(--gold);
+  text-underline-offset: 4px;
+}
+.meaning {
+  display: block;
+  margin: 8px 0 4px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--gold);
+  background: var(--panel);
+}
+@media (max-width: 900px) {
+  .hb {
+    display: block;
+  }
+  .hb-list {
+    display: none;
+  }
+  .hb-all {
+    display: block;
+  }
+}

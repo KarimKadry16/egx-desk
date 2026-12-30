@@ -69,7 +69,7 @@ const opinion = (t: string, x: Found) =>
 function ratingChecks(list: RatingCheck[]) {
   if (!list.length) return '';
   return html`<article class="art" id="ratings">
-    <h2>Opinions of analysts</h2>
+    <h2 data-help="opinions">Opinions of analysts</h2>
     <p class="dim">
       Open each link and compare house, opinion, price target and date. Only what you mark “Correct” appears, in its own
       box. It never changes the model value, the scores or your signal.

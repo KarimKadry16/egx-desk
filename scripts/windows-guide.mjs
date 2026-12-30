@@ -64,7 +64,7 @@ try {
   await page.reload();
   await page.locator('#open-file').waitFor();
   await page
-    .getByLabel('File with company figures')
+    .getByLabel('File with company figures', { exact: true })
     .setInputFiles({ name: 'EGX-Desk-figures.json', mimeType: 'application/json', buffer: Buffer.from(sentFile()) });
   await page.getByRole('button', { name: 'Use these figures' }).click();
   await page.locator('#k-XAAA').waitFor();

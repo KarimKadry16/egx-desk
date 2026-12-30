@@ -2,15 +2,17 @@
 
 ## Fixed
 
-| Package | Level  | Finding                                                                                                                 | Test                                |
-| ------- | ------ | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| 0       | High   | The privacy guard skipped numbers that directly follow a comma or a minus sign                                          | `guard.test.ts`                     |
-| 0       | High   | The first commit showed a private email address. The commit was replaced, and the guard now checks every commit address | `guard.mjs --history`               |
-| 0       | Medium | The planner page stayed empty if a saved company had left the list                                                      | `site.spec.ts`                      |
-| 0       | Medium | Wide tables could not be scrolled with the keyboard                                                                     | `site.spec.ts`, accessibility check |
-| 0       | Medium | On small screens the current tab could be out of sight in the menu                                                      | `site.spec.ts`                      |
-| 0       | Low    | The demo notice took two lines on small phones                                                                          | `site.spec.ts`                      |
-| 0       | Low    | The font was loaded from Google at every visit. It is now part of the site, and outside content is blocked              | `site.spec.ts`                      |
+| Package | Level  | Finding                                                                                                                                               | Test                                |
+| ------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 0       | High   | The privacy guard skipped numbers that directly follow a comma or a minus sign                                                                        | `guard.test.ts`                     |
+| 0       | High   | The first commit showed a private email address. The commit was replaced, and the guard now checks every commit address                               | `guard.mjs --history`               |
+| 0       | Medium | The planner page stayed empty if a saved company had left the list                                                                                    | `site.spec.ts`                      |
+| 0       | Medium | Wide tables could not be scrolled with the keyboard                                                                                                   | `site.spec.ts`, accessibility check |
+| 0       | Medium | On small screens the current tab could be out of sight in the menu                                                                                    | `site.spec.ts`                      |
+| 0       | Low    | The demo notice took two lines on small phones                                                                                                        | `site.spec.ts`                      |
+| 0       | Low    | The font was loaded from Google at every visit. It is now part of the site, and outside content is blocked                                            | `site.spec.ts`                      |
+| 5       | Medium | A form that was only half filled in would have been empty after a look into the Handbook                                                              | `site.spec.ts`, `handbook.spec.ts`  |
+| 5       | Low    | The list of topics said that the Windows copy has no opinions of analysts. They can be entered there by hand, so it has this topic with its own steps | `handbook.test.ts`                  |
 
 | 0 | High | The hook that starts the guard before each commit was not switched on after setup. Noticed by the owner's question before the first commit. The guard now stops if the hook is off | `guard-run.test.ts` |
 | 1 | Low | One demo sentence matched the mockup once the page was built. Reworded; the finished page is now compared too | `guard.mjs --dist` |

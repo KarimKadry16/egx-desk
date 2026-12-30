@@ -25,7 +25,7 @@ export function levelBox({ data, state }: Context, t: string) {
   const k = levels(daily);
   if (!daily || !k)
     return html`<section class="sec">
-      <h3 style="margin:0 0 6px">Support and resistance</h3>
+      <h3 data-help="levels" style="margin:0 0 6px">Support and resistance</h3>
       <p class="dim">
         ${daily ? '– ' + noLevels(daily) : 'Not available: no daily high and low prices for this stock yet.'}
       </p>
@@ -41,7 +41,7 @@ export function levelBox({ data, state }: Context, t: string) {
       <td>${x.y ? '52-week ' + (n[0] === 'R' ? 'high' : 'low') : x.n + (x.n === 1 ? ' day' : ' days')}</td>
     </tr>`;
   return html`<section class="sec">
-    <h3 style="margin:0 0 6px">Support and resistance</h3>
+    <h3 data-help="levels" style="margin:0 0 6px">Support and resistance</h3>
     <p>
       Nearest ${at(k.S[0], 'support')}, nearest ${at(k.R[0], 'resistance')}. Performance: ${pc(k.day)} on the last day,
       ${pc(k.five)} over 5 listed days, ${pc(k.all)} since ${longDay(daily.r[0]![0])}.

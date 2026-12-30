@@ -168,7 +168,7 @@ test('first start, key, companies, prices, and an update that keeps everything',
     await page.goto(`${HOME}#figures`);
     const buffer = Buffer.from(content);
     await page
-      .getByLabel('File with company figures')
+      .getByLabel('File with company figures', { exact: true })
       .setInputFiles({ name: 'EGX-Desk-figures.json', mimeType: 'application/json', buffer });
     await page.getByRole('button', { name: 'Use these figures' }).click();
   };
@@ -207,6 +207,22 @@ test('first start, key, companies, prices, and an update that keeps everything',
     const words = await page.locator('body').innerText();
     expect(words, tab).not.toMatch(/\bMac\b|iPhone|\.env|private\/|Hidden gems|Check figures/);
     await page.screenshot({ path: info.outputPath(`with-figures-${tab}.png`), fullPage: true });
+  }
+
+  // The Handbook of this copy: every page has its “?”, and no topic is about somebody else's copy
+  for (const href of await page.locator('#links a').evaluateAll((l) => l.map((a) => a.getAttribute('href')!))) {
+    await page.goto(HOME + href);
+    if (href !== '#handbook') await expect(page.locator('main h1 + .help'), href).toHaveCount(1);
+  }
+  await page.goto(`${HOME}#handbook`);
+  await page.screenshot({ path: info.outputPath('handbook.png'), fullPage: true });
+  const topics = await page.locator('.hb-start a').evaluateAll((l) => l.map((a) => a.getAttribute('href')!));
+  expect(topics).toEqual(expect.arrayContaining(['#h-start', '#h-file']));
+  for (const t of topics) {
+    await page.goto(HOME + t);
+    await expect(page.locator('#topic')).toHaveAttribute('data-topic', t.slice(3));
+    const words = await page.locator('body').innerText();
+    expect(words, t).not.toMatch(/\bMac\b|iPhone|\.env|private\/|Hidden gems|Check figures|Share figures/);
   }
 
   // Nothing is written into the program folder
