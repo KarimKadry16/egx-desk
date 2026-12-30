@@ -1,18 +1,222 @@
 {
  "both/planner": {
-  "look": "780b7e3840d30ccc",
-  "seconds": 36,
+  "look": "96aeed822d25eca5",
+  "seconds": 41,
   "files": {
-   "both/planner.webm": "0472e8998bccad6aec3a16fcd98f82ce791acb1bdc87d79d05978504aef40423",
+   "both/planner.webm": "40c15dad307810ced5ade0f3d88a6ef1fe04aaf8e6368ab043d35dc5b7b0e218",
    "both/planner.webp": "b865fbb5668d8168e3496ca1a3ba712c1e71bce0dc0da618b9bda478796bdcbd"
   }
  },
  "both/portfolio": {
-  "look": "fd59e7696f60bacb",
+  "look": "ab966eecc1e5d8f2",
+  "seconds": 40,
+  "files": {
+   "both/portfolio.webm": "0fbdcfeb12aa2491b809a150f6fc021c61eeb1623513c0ccb836a604d80394af",
+   "both/portfolio.webp": "ac57cce0f6ad34ed8cff6bfaadd37015712e5eeee5b177e4ee4757262d652d04"
+  }
+ },
+ "both/metals": {
+  "look": "51e58464890e7bb2",
   "seconds": 38,
   "files": {
-   "both/portfolio.webm": "d10f45c7c33a393b5151c22bc005c4efbc782eb76868e3b1200f7ef7cfc8e4b6",
-   "both/portfolio.webp": "79d5d56e434563fbd80d76a08ec29bae3fc7d612285113ac61b6216abae91905"
+   "both/metals.webm": "f092a462d338d836d121065305f527453cd0fd6527d0ac17631b19de57cb6a71",
+   "both/metals.webp": "3749198f45e14719d20465176ba1ffe8f6fda510917b640bc9949ea80358e1a4"
+  }
+ },
+ "both/markets": {
+  "look": "c752331f07c6be62",
+  "seconds": 34,
+  "files": {
+   "both/markets.webm": "03ee94de0468d401ded95b00d0f1fb60b238c4c533731d6d60c6638c936bbfa3",
+   "both/markets.webp": "324a475946340a0d1daf452362bb555abf7ba38164cce3b6e65033b4cf97f71e"
+  }
+ },
+ "both/stock": {
+  "look": "f096df41f0bb52c4",
+  "seconds": 35,
+  "files": {
+   "both/stock.webm": "a6197df1e4acd6d803667c3c0ab357c3197caa5265dc8637c6bd098b0152fe8a",
+   "both/stock.webp": "af408a5964b1ec75e14218dbe8757360405aef5c188bf9af16b59a29a5d08ab0"
+  }
+ },
+ "both/value": {
+  "look": "3335ae5ff492a702",
+  "seconds": 34,
+  "files": {
+   "both/value.webm": "e897c43ad794e585600fb78b904fc83c520f5eff6e264f587fe7d8d138e3326f",
+   "both/value.webp": "9cee27d569b1b7d710f98862235f8e2c6b7b896d3d4d007750e206319c3df460"
+  }
+ },
+ "both/groups": {
+  "look": "e176f7ce7f519cbe",
+  "seconds": 30,
+  "files": {
+   "both/groups.webm": "254634ce5246e6f9e198b1c29673226fe30c241f0595e5085a72e9857df4cd2b",
+   "both/groups.webp": "54f1ad37d523ae30f2155892e422e7a8263c94a8b9acf6224fc1f26ae7d6059b"
+  }
+ },
+ "demo/first": {
+  "look": "0020b32d9c536d4c",
+  "seconds": 32,
+  "files": {
+   "demo/first.webm": "6fd0395ef7cdcdcb1cbb673c9802a2eaf9c0e791b23ec2165785613c50f110b5",
+   "demo/first.webp": "d0016aaa832d5d66d14749d708c3997e49c25c999517af397e29cfc5c2ea4beb"
+  }
+ },
+ "demo/news": {
+  "look": "47cbe02faf27fa76",
+  "seconds": 33,
+  "files": {
+   "demo/news.webm": "13da05830bbaf830e65714d93a3a963ba4f3e06634ecf57db72f99e7aac7a459",
+   "demo/news.webp": "a193591f6c66872d9b804447baa85ebb5737b218273e51c9ae2bf7c98aa526fc"
+  }
+ },
+ "demo/find": {
+  "look": "568edfbae6e2e5bd",
+  "seconds": 28,
+  "files": {
+   "demo/find.webm": "791cb5b3ba2600bbcbcb9a4629695c3a8c0c0070459589a01c144ffdedccb6ef",
+   "demo/find.webp": "27fff2b0a13ff32fcbef3baa3a6082b75a2aede990b649dd82feb0bcd4fbdb61"
+  }
+ },
+ "own/first": {
+  "look": "9d494c2280762782",
+  "seconds": 40,
+  "files": {
+   "own/first.webm": "3f61d726e94513cb9ad5ec658693f2f191362fa67059fd9737f13a04f2accdbb",
+   "own/first.webp": "b403564817d92c6cb39cecefce9fd4b6ed246cc8570120dd8f0f95eda08de23a"
+  }
+ },
+ "own/notices": {
+  "look": "15d19774bf06feeb",
+  "seconds": 27,
+  "files": {
+   "own/notices.webm": "0b9699a79f24fa4000dcd596f0160a2a1a62d23ca2cf0a9529c91c39478a7dfb",
+   "own/notices.webp": "3f595d91e56036c5cf5f578c4b96b48d15a1b25808a4c440ce0e94ae6ed52669"
+  }
+ },
+ "own/news": {
+  "look": "bfd27caa83ff5bcf",
+  "seconds": 39,
+  "files": {
+   "own/news.webm": "e0440fe99a7d939e01fafa81cb749643dbc5d584e13b08003725ed4de31df4ad",
+   "own/news.webp": "b0d1a6250769f607fc88c1c59fa37fe6c37c742194ac0a459ba55aa871794f6b"
+  }
+ },
+ "own/check": {
+  "look": "774e16ea328b2788",
+  "seconds": 32,
+  "files": {
+   "own/check.webm": "5eab6d69183a9585a426245b909d8066e31ba89b351052d1bfbc0ff4b9c45d8b",
+   "own/check.webp": "263fb834302ebab25339b4dedc8165b17b0572a96d43e93e7ea7daad2f5653a6"
+  }
+ },
+ "own/splits": {
+  "look": "c0ae4f9a5279e4e8",
+  "seconds": 31,
+  "files": {
+   "own/splits.webm": "f67de0c3d3c2934d900ce363e2a82ab1a8cc0cfa9b8295bf5a691a83b6488d6b",
+   "own/splits.webp": "a75f1b309ca6b248cb211e7907d2fd0d37565ae2508a9e9fd8dc8e0ce15b7065"
+  }
+ },
+ "own/compare": {
+  "look": "0f6c43ad68be7d1a",
+  "seconds": 23,
+  "files": {
+   "own/compare.webm": "e801ca96b8f2912964a037890553dd8bcc35ee5a533d380e3d335aec04f775db",
+   "own/compare.webp": "606854f7bee2395788ac006f0a3a72e479a4bc21bcc57c008cf3ce2340dbdc5a"
+  }
+ },
+ "own/gems": {
+  "look": "67e0d9444847d88d",
+  "seconds": 43,
+  "files": {
+   "own/gems.webm": "78f3b0e8664c613770e47db7cc55054faeb3da13f462a0637b3f5548d3cc0d07",
+   "own/gems.webp": "6e36a2107e76ad76676a7736306c26baefb0024ed10cb3ec62a98e44fba03e83"
+  }
+ },
+ "own/prices": {
+  "look": "7dd9fc0beb7671b9",
+  "text": "The red bar “Old prices” at the top gives the day of the stored prices and the reason. Below it stands the part “My prices” with the button “Load new prices”.",
+  "files": {
+   "own/prices.webp": "51d1dade2a97df2748df3bbb74353853bc85a17545ef3c9b8ab1e2000167d952"
+  }
+ },
+ "own/live": {
+  "look": "d747171a3d839371",
+  "text": "The closing price with its date stands at the top. Below it an empty box marks the place of the TradingView chart of today, which is only for viewing.",
+  "files": {
+   "own/live.webp": "1a9b831b7280bf6dcfd99d7835d26d1072a5a150829e2e4b3b573cafddcb3ef0"
+  }
+ },
+ "own/year": {
+  "look": "ba0454379bcae0d2",
+  "text": "The warning “Old figures” says which year is used, that the company moved the end of its year, and when the next full year is over. The signal below says “Uncertain”.",
+  "files": {
+   "own/year.webp": "798643caf0d65b057061cde8944deb45e83211a64f7d135e35a067d23f2205bc"
+  }
+ },
+ "own/opinions": {
+  "look": "b45bf6f08d83300d",
+  "text": "Two invented opinions with the house, the rating, the price target against the price, the date and a link. The older one is marked “Old: more than 3 months”.",
+  "files": {
+   "own/opinions.webp": "dbeee32876d453ae753c4c946e9a7c534e69bf9de6b6cb0fbac0a191f9ff3ee7"
+  }
+ },
+ "demo/opinions": {
+  "look": "352701ebf16b30d1",
+  "text": "The box “Published analyst rating” shows an invented rating, the number of analysts, the date, and the average target against the price.",
+  "files": {
+   "demo/opinions.webp": "a0ce1fbdedf558c4cf0fa21da15e3d98da46b6f0987e61b6b1b0c5be90235b58"
+  }
+ },
+ "both/levels": {
+  "look": "4697a7601ef384c5",
+  "text": "A chart of the last weeks with two dashed lines above the price, called resistance, and two below it, called support. The numbers stand at the right.",
+  "files": {
+   "both/levels.webp": "7100a6f9a663fb9b373812f434933143dbe1266ae06146a5d745ec2a5fb6a87f"
+  }
+ },
+ "both/summary": {
+  "look": "3fca8be8c3656c63",
+  "text": "The summary table: one line for each company with the five parts and the total score. Below it are the two sliders for the limits of the signals.",
+  "files": {
+   "both/summary.webp": "613e77ac73b91c49d5dcc57ba1ca1f13e9646acbcae5c814cc7545cb47833664"
+  }
+ },
+ "own/inflation": {
+  "look": "417e62037d7339f6",
+  "text": "The three cases of the planner. Under each amount stands what it is worth in today’s money, after inflation.",
+  "files": {
+   "own/inflation.webp": "ea51d305eaccd98e2079357fe48ba79888da34e524995d5535c63f28b8afaa7e"
+  }
+ },
+ "own/privacy": {
+  "look": "0121b1dee3ada4aa",
+  "text": "The green bar at the top of a private copy says: “Private: real data, only on this computer”. The companies in this picture are invented.",
+  "files": {
+   "own/privacy.webp": "84ea03d905dd1ac56c303a65c84e4342cd466c40cc4efc20223d6adf6c20e36a"
+  }
+ },
+ "demo/privacy": {
+  "look": "66eee6cf8045e6fe",
+  "text": "The orange bar at the top of the public demo says: “Demo data: everything here is invented”.",
+  "files": {
+   "demo/privacy.webp": "d55c3eac34717e01948345bf126555389c661dee6ba1e5fdfb3ae3588a6d55a1"
+  }
+ },
+ "own/problems": {
+  "look": "90737996e0d6a11a",
+  "text": "The page “Please restart EGX Desk” gives the reason, says what to do, and that your data is safe.",
+  "files": {
+   "own/problems.webp": "627f6e9233b29acaa7d35832f99eb9ff0f65452e4b26a4f97574e9468b489f0f"
+  }
+ },
+ "own/iphone": {
+  "look": "e68d04765a78a33b",
+  "text": "The page “iPhone at home” on the Mac: switched on, with the address for Safari and the button that saves the certificate.",
+  "files": {
+   "own/iphone.webp": "f3c989f430fdcecde09bde24270520cb8365331108cf83ac9a2c388b5b151d1d"
   }
  }
 }

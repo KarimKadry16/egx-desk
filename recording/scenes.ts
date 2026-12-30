@@ -145,8 +145,11 @@ const VIDEOS: Scene[] = [
       const chart = page.locator('#m-gold');
       await s.say('4. Touch the chart to see the price of one day.', 0.8);
       await s.show(chart, 100);
-      await s.point(chart, 0.35);
-      await page.mouse.move(...(await middle(chart, 0.35)));
+      const day = chart.locator('[data-tip]').nth(130);
+      await s.point(day);
+      await day.hover({ force: true });
+      await page.locator('#tip:visible').waitFor();
+      await s.remember();
       await s.wait(3);
       await page.mouse.move(0, 0);
       await s.explain('Silver and Brent oil stand below, in the same form.', page.locator('[data-market=brent]'), 3);
@@ -569,7 +572,7 @@ const PICTURES: Scene[] = [
   },
   {
     ...{ id: 'iphone', copy: 'own', site: 'own', kind: 'iphone', hash: 'iphone' },
-    text: 'The page “iPhone at home” on the Mac: switched on, with the address for Safari and the button that saves the certificate.',
+    text: 'The page “iPhone at home” on the Mac: switched on, with the address for Safari.',
     async play(s, page) {
       await page.locator('#iphone input[type=password]').fill('invented words here');
       await page.getByRole('button', { name: 'Switch on' }).click();
@@ -579,8 +582,3 @@ const PICTURES: Scene[] = [
   },
 ];
 export const SCENES = [...VIDEOS, ...PICTURES];
-
-async function middle(part: ReturnType<Page['locator']>, side: number): Promise<[number, number]> {
-  const r = (await part.boundingBox())!;
-  return [r.x + r.width * side, r.y + r.height / 2];
-}
