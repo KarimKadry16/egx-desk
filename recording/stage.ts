@@ -90,7 +90,18 @@ export class Stage {
     await this.page.evaluate((x) => (document.getElementById('rec-say')!.textContent = x), text);
     await this.wait(seconds);
   }
+  /** Until the page has stopped changing, for example after saving */
+  private async settle() {
+    for (let before = '', same = 0, n = 0; same < 2; n++) {
+      if (n > 50) throw new Error('The page does not stop changing.');
+      const now = await this.page.evaluate(look);
+      same = now === before ? same + 1 : 0;
+      before = now;
+      await new Promise((ok) => setTimeout(ok, 80));
+    }
+  }
   async remember() {
+    await this.settle();
     this.looks.push(await this.page.evaluate(look));
     this.texts.push(await this.page.locator('main').innerText());
   }
@@ -162,10 +173,13 @@ export class Stage {
     await this.wait(0.3);
     await this.place(this.at.x, this.at.y);
   }
-  async click(part: Locator, side = 0.5) {
+  /** `result`: what must be there before the video goes on, if the page needs a moment */
+  async click(part: Locator, side = 0.5, result?: Locator) {
     await this.point(part, side);
     await this.press();
     await part.click();
+    await result?.waitFor();
+    await this.settle();
     await this.wait(0.5);
   }
   async type(part: Locator, text: string) {

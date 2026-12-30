@@ -68,13 +68,13 @@ export const SCENES: Scene[] = [
       await s.type(buy.locator('[name=n]'), '100');
       await s.type(buy.locator('[name=p]'), '10');
       await s.remember();
-      await s.click(buy.locator('button'));
+      await s.click(buy.locator('button'), 0.5, page.locator('[data-gain=XBBB]'));
       await s.say('2. Enter the dividends you received: the whole amount.', 0.8);
       await s.show(div);
       await s.choose(div.locator('[name=t]'), 'XBBB');
       await s.type(div.locator('[name=d]'), '2026-12-20');
       await s.type(div.locator('[name=a]'), '50');
-      await s.click(div.locator('button'));
+      await s.click(div.locator('button'), 0.5, page.getByText('dividends received EGP 50.'));
       await s.show(page.locator('#inflation-note'));
       const tile = (id: string) => page.locator(`[data-total="${id}"]`);
       await s.say('Paid EGP 1,000, worth EGP 1,250 today: the price gain is 25%.', 0.5);

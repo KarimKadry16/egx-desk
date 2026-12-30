@@ -96,7 +96,7 @@ async function record(browser: Browser, x: Scene): Promise<Entry> {
   mkdirSync(folder, { recursive: true });
   const video = join(folder, `${x.id}.webm`);
   const input = ['-f', 'image2pipe', '-framerate', String(RATE), '-c:v', 'mjpeg', '-i', 'pipe:0'];
-  const output = ['-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-g', '100', '-pix_fmt', 'yuv420p', video];
+  const output = ['-c:v', 'libvpx-vp9', '-crf', '40', '-b:v', '0', '-g', '999', '-pix_fmt', 'yuv420p', video];
   const f = spawn(encoder(), ['-loglevel', 'error', '-y', ...input, ...output], {
     stdio: ['pipe', 'inherit', 'inherit'],
   });
@@ -134,7 +134,7 @@ try {
     const there = Object.keys(list[name]?.files ?? {}).every((f) => existsSync(join(MEDIA, f)));
     const same = list[name]?.look === look && there;
     console.log(
-      `${x.id}: all steps work, ${seconds} seconds${same ? ', video is up to date' : ', has to be recorded'}`,
+      `${x.id}: all steps work, ${seconds} seconds, look ${look}${same ? ', video is up to date' : ', has to be recorded'}`,
     );
     if (same || !recording) continue;
     list[name] = await record(browser, x);
