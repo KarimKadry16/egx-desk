@@ -4,6 +4,7 @@
 //   node recording/record.ts               records what is missing or whose page has changed. Only at GitHub.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
@@ -39,11 +40,13 @@ const demoSite = createServer((q, r) => {
   if (!path.startsWith(join(ROOT, 'dist')) || !existsSync(path)) return void r.writeHead(404).end();
   r.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'text/plain' }).end(readFileSync(path));
 }).listen(PORTS.demo, '127.0.0.1');
-const privateSite = ownSite(PORTS.own);
 
 /** Capital letters that are no company */
 const WORDS = new Set(['EODHD']);
 async function play(browser: Browser, x: Scene, keep?: (picture: Buffer) => void) {
+  // Every pass starts with an empty copy: what an earlier one entered is gone
+  const own = x.site === 'own' ? ownSite(PORTS.own) : undefined;
+  if (own) await once(own, 'listening');
   const page = await browser.newPage({
     ...{ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1.5 },
     ...{ locale: 'en-GB', timezoneId: 'Africa/Cairo', reducedMotion: 'reduce' },
@@ -81,7 +84,12 @@ async function play(browser: Browser, x: Scene, keep?: (picture: Buffer) => void
   if (wrong.length) throw new Error(`${x.id}: ${[...new Set(wrong)].join('; ')}`);
   // A changed scene is recorded again too
   const look = sha256([...s.looks, x.play.toString()].join('\n---\n')).slice(0, 16);
-  return { look, seconds, page };
+  const end = async () => {
+    await page.close();
+    own?.closeAllConnections();
+    if (own) await new Promise((ok) => own.close(ok));
+  };
+  return { look, seconds, page, end };
 }
 
 /** The free program that Playwright brings along */
@@ -103,7 +111,7 @@ async function record(browser: Browser, x: Scene): Promise<Entry> {
   const done = new Promise<void>((ok, fail) =>
     f.on('close', (code) => (code ? fail(new Error(`ffmpeg: ${code}`)) : ok())).on('error', fail),
   );
-  const { look, seconds, page } = await play(browser, x, (picture) => f.stdin.write(picture));
+  const { look, seconds, page, end } = await play(browser, x, (picture) => f.stdin.write(picture));
   f.stdin.end();
   await done;
   // Still picture for the page: the last one, without caption and pointer
@@ -112,7 +120,7 @@ async function record(browser: Browser, x: Scene): Promise<Entry> {
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'webp', quality: 80 });
   const still = Buffer.from(data, 'base64');
   writeFileSync(join(folder, `${x.id}.webp`), still);
-  await page.close();
+  await end();
   const files = { [`${x.copy}/${x.id}.webm`]: sha256(readFileSync(video)), [`${x.copy}/${x.id}.webp`]: sha256(still) };
   console.log(
     `${x.id}: ${seconds} seconds, ${Math.round(readFileSync(video).length / 1000)} KB, picture ${Math.round(still.length / 1000)} KB`,
@@ -129,14 +137,21 @@ for (const name of Object.keys(list)) if (!names.includes(name)) delete list[nam
 try {
   for (const x of SCENES) {
     const name = `${x.copy}/${x.id}`;
-    const { look, seconds, page } = await play(browser, x);
-    await page.close();
+    const { look, seconds, end } = await play(browser, x);
+    await end();
     const there = Object.keys(list[name]?.files ?? {}).every((f) => existsSync(join(MEDIA, f)));
     const same = list[name]?.look === look && there;
     console.log(
       `${x.id}: all steps work, ${seconds} seconds, look ${look}${same ? ', video is up to date' : ', has to be recorded'}`,
     );
-    if (same || !recording) continue;
+    if (same) continue;
+    if (!recording) {
+      // The comparison is only worth something if two passes look the same
+      const again = await play(browser, x);
+      await again.end();
+      if (again.look !== look) throw new Error(`${x.id}: looks different each time.`);
+      continue;
+    }
     list[name] = await record(browser, x);
     if (list[name]!.look !== look)
       throw new Error(`${x.id}: looks different each time, so it cannot be compared later.`);
@@ -159,7 +174,5 @@ try {
 } finally {
   await browser.close();
   demoSite.close();
-  privateSite.close();
   demoSite.closeAllConnections();
-  privateSite.closeAllConnections();
 }
