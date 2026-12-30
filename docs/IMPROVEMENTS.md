@@ -90,6 +90,7 @@
 | Windows | Low | "Choose what I am told": a number was lost if a tick was saved while it was typed | `figures.spec.ts` |
 | Windows | Medium | A figure with an unknown name such as "constructor" passed the check of a figure | `shared.test.ts` |
 | Videos | High | The small servers of the private copies sent only whole files. Safari on the iPhone asks for parts of a video | `media.test.ts` |
+| Videos | Medium | The list of recordings in the demo also named those of the private pages (invented texts, never published) | `check:publish`, `media.test.ts` |
 | Videos | Medium | Safari's engine loaded a video before a click. The page now gives it the address only after the click | `site.spec.ts` |
 
 ## Open

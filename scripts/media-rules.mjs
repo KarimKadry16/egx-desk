@@ -36,3 +36,11 @@ export function builtMediaProblems(files, list, copies) {
     .filter(([, content]) => !known.includes(sha256(content)))
     .map(([path]) => `no recording for this copy: ${path}`);
 }
+
+/** Entries of the list that belong to other copies. `texts`: Map of path to the text of a finished page. */
+export function foreignEntries(texts, list, copies) {
+  const foreign = Object.keys(list).filter((name) => !copies.includes(name.split('/')[0]));
+  return foreign
+    .filter((name) => [...texts.values()].some((t) => t.includes(name)))
+    .map((x) => `entry of another copy: ${x}`);
+}

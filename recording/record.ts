@@ -100,7 +100,10 @@ async function play(browser: Browser, x: Scene, keep?: (picture: Buffer) => void
   if (!x.text && (seconds < 15 || seconds > 50)) wrong.push(`${seconds} seconds, planned are 20 to 45`);
   if (wrong.length) throw new Error(`${x.copy}/${x.id}: ${[...new Set(wrong)].join('; ')}`);
   // A changed scene, or another pointer or caption bar, is recorded again too
-  const look = sha256([...s.looks, x.play.toString(), x.text ?? '', STAGE].join('\n---\n')).slice(0, 16);
+  const look = sha256([...s.looks, x.play.toString(), x.text ?? '', STAGE, still.toString()].join('\n---\n')).slice(
+    0,
+    16,
+  );
   const end = async () => {
     await page.close();
     own?.closeAllConnections();
@@ -119,9 +122,20 @@ function encoder() {
 /** The page as it is now, without caption and pointer */
 async function still(page: Page, x: Scene) {
   await page.addStyleTag({ content: '#rec-say, #rec-point { display: none !important; }' });
-  const cdp = await page.context().newCDPSession(page);
-  const { data } = await cdp.send('Page.captureScreenshot', { format: 'webp', quality: 80 });
-  const picture = Buffer.from(data, 'base64');
+  const png = (await page.screenshot({ type: 'png' })).toString('base64');
+  // All points of the screen, so that text stays sharp. An empty page turns it into the smaller format.
+  const empty = await page.context().newPage();
+  const url = await empty.evaluate(async (png) => {
+    const i = new Image();
+    i.src = 'data:image/png;base64,' + png;
+    await i.decode();
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [i.naturalWidth, i.naturalHeight];
+    c.getContext('2d')!.drawImage(i, 0, 0);
+    return c.toDataURL('image/webp', 0.8);
+  }, png);
+  await empty.close();
+  const picture = Buffer.from(url.split(',')[1]!, 'base64');
   writeFileSync(join(MEDIA, x.copy, `${x.id}.webp`), picture);
   return { [`${x.copy}/${x.id}.webp`]: sha256(picture) };
 }

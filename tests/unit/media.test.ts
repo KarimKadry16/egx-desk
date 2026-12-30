@@ -6,7 +6,7 @@ import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { partOf } from '../../local/parts.ts';
 import { SCENES } from '../../recording/scenes.ts';
-import { builtMediaProblems, LIMIT, mediaProblems } from '../../scripts/media-rules.mjs';
+import { builtMediaProblems, foreignEntries, LIMIT, mediaProblems } from '../../scripts/media-rules.mjs';
 import { demoTopics } from '../../src/handbook/demo';
 import { ownTopics } from '../../src/handbook/own';
 import { videosOf } from '../../src/handbook/videos';
@@ -58,6 +58,11 @@ describe('only recordings of GitHub', () => {
     expect(builtMediaProblems(page, list('own'), ['both', 'own'])).toEqual([]);
     expect(builtMediaProblems(page, list('own'), ['both', 'demo'])).toHaveLength(1);
     expect(builtMediaProblems(new Map([['assets/planner-a1.webm', webp]]), {}, ['both', 'demo'])).toHaveLength(1);
+  });
+  it('keeps the list of the private pages out of the demo', () => {
+    const page = new Map([['assets/index.js', 'x={"own/planner":{"seconds":36}}']]);
+    expect(foreignEntries(page, list('own'), ['both', 'demo'])).toEqual(['entry of another copy: own/planner']);
+    expect(foreignEntries(page, list('own'), ['both', 'own'])).toEqual([]);
   });
   it('is not recorded on this computer', () => {
     const env = { ...process.env, GITHUB_ACTIONS: '' };

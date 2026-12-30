@@ -54,11 +54,24 @@ const ownPage: Plugin = {
   },
 };
 
+/** Each copy gets only the list of its own videos and pictures, without checksums */
+const ownRecordings = (copies: string[]): Plugin => ({
+  name: 'own-recordings',
+  enforce: 'pre',
+  transform(text, id) {
+    if (!id.replaceAll('\\', '/').endsWith('/src/media/list.json')) return;
+    const all = Object.entries(JSON.parse(text) as Record<string, { seconds?: number; text?: string }>);
+    const own = all.filter(([name]) => copies.includes(name.split('/')[0]!));
+    return JSON.stringify(Object.fromEntries(own.map(([name, { seconds, text }]) => [name, { seconds, text }])));
+  },
+});
+
 export default defineConfig(({ mode }) => ({
   base: './',
   // The file .env holds the owner's key. The page never needs it.
   envDir: false,
   resolve: { alias: { '@data': fileURLToPath(new URL('demo/data.json', import.meta.url)) } },
-  ...(mode === 'own' ? { plugins: [ownPage], build: { outDir: 'dist-local' } } : {}),
+  plugins: mode === 'own' ? [ownPage, ownRecordings(['both', 'own'])] : [ownRecordings(['both', 'demo'])],
+  ...(mode === 'own' ? { build: { outDir: 'dist-local' } } : {}),
   test: { projects: [project('unit'), project('data'), project('reference')] },
 }));
