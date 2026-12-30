@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { KEY } from './provider.mjs';
+import { sentFile } from './sent.ts';
 
 const WINDOWS = process.platform === 'win32';
 const PORT = '4197';
@@ -161,6 +162,53 @@ test('first start, key, companies, prices, and an update that keeps everything',
   expect(out.text).not.toContain(KEY);
   expect(out.text).toContain(`EGX Desk ${version}`);
 
+  // A file with company figures: a changed one is refused, the right one counts at once
+  const text = sentFile();
+  const send = async (content: string) => {
+    await page.goto(`${HOME}#figures`);
+    const buffer = Buffer.from(content);
+    await page
+      .getByLabel('File with company figures')
+      .setInputFiles({ name: 'EGX-Desk-figures.json', mimeType: 'application/json', buffer });
+    await page.getByRole('button', { name: 'Use these figures' }).click();
+  };
+  const said = page.locator('[data-answer-at=file]');
+  await send(text.replace('"5,000"', '"9,000"'));
+  await expect(said).toContainText('This file is damaged or was changed.');
+  await expect(said).toContainText('Nothing was changed.');
+  await expect(page.locator('#k-XAAA')).toHaveCount(0);
+  await send(text);
+  await expect(said).toContainText('Figures added: XAAA.');
+  const card = page.locator('#k-XAAA');
+  await expect(card).toContainText('Checked by the sender, not by you.');
+  await page.goto(`${HOME}#s-XAAA`);
+  await expect(page.locator('#a-XAAA [data-sender]')).toContainText('checked by the sender, not by you');
+  await expect(page.locator('#a-XAAA')).toContainText('You have not entered a growth rate for this company yet.');
+  // An own growth rate gives a model value
+  await page.goto(`${HOME}#figures`);
+  await card.getByLabel('Growth, % a year').fill('6');
+  await card.getByLabel('Why this rate?').fill('My invented reason');
+  await card.getByRole('button', { name: 'Save my growth rate' }).click();
+  await expect(card).toContainText('Your growth rate is saved.');
+  await card.getByText(/^All 9 figures/).click();
+  for (const width of [360, 768, 1300]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations.filter((v) => /serious|critical/.test(v.impact ?? '')).map((v) => v.id)).toEqual([]);
+    await page.screenshot({ path: info.outputPath(`company-figures-${width}.png`), fullPage: true });
+  }
+  await page.goto(`${HOME}#s-XAAA`);
+  await expect(page.locator('#a-XAAA [data-values]')).toContainText('Growth rate entered by you');
+  await expect(page.locator('#a-XAAA [data-values]')).toContainText('My invented reason');
+  for (const tab of ['s-XAAA', 'figures', 'summary', 'groups', 'news', 'planner', 'ideas']) {
+    await page.goto(`${HOME}#${tab}`);
+    await expect(page.locator('main h1, main h2').first()).toBeVisible();
+    const words = await page.locator('body').innerText();
+    expect(words, tab).not.toMatch(/\bMac\b|iPhone|\.env|private\/|Hidden gems|Check figures/);
+    await page.screenshot({ path: info.outputPath(`with-figures-${tab}.png`), fullPage: true });
+  }
+
   // Nothing is written into the program folder
   const names = (d: string) => readdirSync(d, { recursive: true }).map(String).sort();
   expect(names(folder)).toEqual(names(from));
@@ -174,6 +222,7 @@ test('first start, key, companies, prices, and an update that keeps everything',
   await expect(page.locator('#pack')).toContainText('Version 98.7.6');
   await page.goto(`${HOME}#watchlist`);
   await expect(page.locator('#a-XAAA')).toBeVisible();
+  await expect(page.locator('#a-XAAA')).toContainText('My invented reason');
   await page.goto(`${HOME}#welcome`);
   await expect(page.locator('#pack-key')).toContainText('A key is stored.');
 

@@ -8,6 +8,7 @@ import { ASSUMPTIONS, type Assumptions } from '../src/settings.ts';
 import { addDays, cairo, fullLabel } from './calendar.ts';
 import type { Store } from './store.ts';
 import { yearEnd } from './figures.ts';
+import { usedFigures } from './shared.ts';
 import type { CompanyFigures, Notice, NoticeSettings } from './types.ts';
 
 const KEPT = 60;
@@ -64,7 +65,7 @@ export function reportsDue(file: CompanyFigures, today: string): Due[] {
 export function look(store: Store, stocks: Record<string, Stock>, now: Date): Notice[] {
   const file = store.notices();
   const a: Assumptions = { ...ASSUMPTIONS, ...store.settings()?.assume };
-  const figures = store.figures();
+  const figures = usedFigures(store);
   const companies = store.companies();
   const today = cairo(now).day;
   const found: Omit<Notice, 'at'>[] = [];

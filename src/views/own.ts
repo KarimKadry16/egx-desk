@@ -150,7 +150,7 @@ export function valuePanel(s: Stock, a: Assumptions, inflation: Inflation = INFL
     s.bank
       ? `Return on equity ${d ? (d > 0 ? '2.5 points higher' : '2.5 points lower') : `as in the last full year, ${f(s.roe, 1)}%`}`
       : html`Growth ${rate(s.g + d)},
-        ${d ? (d > 0 ? 'higher' : 'lower') : 'approved'}${belowMark((s.g + d) * 100, inflation)}`;
+        ${d ? (d > 0 ? 'higher' : 'lower') : s.sender ? 'as entered' : 'approved'}${belowMark((s.g + d) * 100, inflation)}`;
   const row = (name: string | Html, x: Line, main = false) =>
     html`<tr>
       <td class="name" style="white-space:normal">${name}</td>
@@ -191,7 +191,7 @@ export function valuePanel(s: Stock, a: Assumptions, inflation: Inflation = INFL
     <p class="small">${s.basis}</p>
     ${s.bank ? html`<p class="small"><b>The growth rate of ${rate(s.g)} is not used in the formula for banks.</b> Lower and higher values come from the return on equity.</p>` : ''}
     <p class="small dim">
-      Growth rate approved by you on ${dayText(approved.day)}:
+      Growth rate ${s.sender ? 'entered' : 'approved'} by you on ${dayText(approved.day)}:
       ${rate(s.g)}${belowInflation(s.g * 100, inflation.rate) ? ', below inflation' : ''}. ${approved.reason}
     </p>
     ${growthNote(inflation)}
@@ -200,10 +200,12 @@ export function valuePanel(s: Stock, a: Assumptions, inflation: Inflation = INFL
   </section>`;
 }
 
-export const reportPanel = ({ rows, newer }: NonNullable<Stock['report']>) =>
+export const reportPanel = ({ rows, newer }: NonNullable<Stock['report']>, sender = false) =>
   html`<section class="panel" style="margin:18px 0">
     <h3 style="margin-top:0">Figures from the company’s reports</h3>
-    <p class="small dim">The calculations use the last full year. <a href="#figures">Check figures</a></p>
+    <p class="small dim">
+      The calculations use the last full year. <a href="#figures">${sender ? 'Company figures' : 'Check figures'}</a>
+    </p>
     ${table(rows)}${
       newer.length
         ? html`<details>

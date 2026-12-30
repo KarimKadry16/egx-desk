@@ -159,6 +159,12 @@
 - The copy on the Mac is started as before and does not have the new page. Both share `local/run.ts`.
 - **Guide:** `windows/guide.html` becomes a PDF in the ZIP. Its pictures are taken from invented companies on each build.
 - **Publishing** is a separate workflow that only the owner can start by hand, on `main`. It builds and tests again, and shows the checksum on the download page. An existing version is never replaced.
+- **File with company figures**, second part:
+  - On the Mac, the page "Share figures": choose companies, read the whole file, save it in `private/share/`. Only companies whose figures are all marked "Correct" can be chosen, and only what was shown is saved.
+  - `local/shared.ts` holds the fixed list of fields. Number of shares owned, purchases, dividends received, gains, key, prices, settings, growth rates, opinions of analysts and Hidden gems have no field, so they cannot get in. A test stores something of each kind and searches the file for it.
+  - In the other copy, the page "Company figures": open a file, see every figure with its source, enter own growth rates. It says "Checked by the sender, not by you".
+  - A file is taken completely or not at all: checksum, known fields only, right kind of each value, parts that fit together. Its figures are stored in a file of their own (`shared.json`), so own entries cannot be overwritten. The checksum finds damage and simple changes. It cannot prove who made the file.
+  - The guard, `.gitignore` and the check of the ZIP stop such a file.
 - Tested on Windows at GitHub from the unpacked ZIP: first start, wrong and right key, prices, all pages, folder names with Arabic letters, an update. Not tested: a real Windows computer with its warnings.
 
 ## Decisions of the owner, 27 December 2026
@@ -357,7 +363,15 @@ The Handbook is not built yet. This list collects its content. Every new feature
 - **Safety:** the key is only for its owner. Prices must not be passed on, also not as a picture. The protection of Windows is never switched off. If a warning comes again after "Unblock": stop and ask.
 - **What it does not say:** nothing of the person who gives EGX Desk away is in the copy, and nobody else can see what is entered.
 
-### 24. Glossary
+### 24. A file with company figures (local)
+
+- **What it shows:** the owner can give checked figures from company reports to another person.
+- **Step by step, on the Mac:** 1. Open "Share figures". 2. Tick the companies. 3. Press "Show the contents" and read them. 4. Press "Save the file". 5. Take the file from "private", "share" and give it to the other person yourself.
+- **Step by step, for the other person:** 1. Open "Company figures". 2. Choose the file and press "Use these figures". 3. Press "Check for splits" on the overview. 4. Enter an own growth rate for each company.
+- **How to read it:** "Checked by the sender, not by you" means that another person compared the figures with the reports. Each figure links to its report.
+- **What it does not contain:** anything about the owner's shares, purchases, gains, key, prices, settings, growth rates, opinions of analysts or Hidden gems.
+
+### 25. Glossary
 
 - **What it shows:** the most important words in one or two simple sentences.
 - **Step by step:** 1. Look up the word. 2. Read the example. All companies and amounts are invented.

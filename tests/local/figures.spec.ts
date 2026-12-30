@@ -71,13 +71,22 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(fresh).toContainText('Nothing new.');
   await expect(fresh).toContainText('Earlier notices: 1');
   await fresh.getByText('Choose what I am told').click();
-  // The page draws itself again after the tick is saved
-  const drawn = page.waitForResponse('**/api/page');
+  // A slow program: the number is typed while the tick before it is still being saved, and must not get lost
+  let release = () => {};
+  const wait = new Promise<void>((r) => (release = r));
+  await page.route('**/api/notices', async (r) => (await wait, r.continue()), { times: 1 });
   await fresh.getByLabel('Mac notification after automatic loading').uncheck();
-  await (await drawn).finished();
-  await page.evaluate(() => new Promise((r) => setTimeout(r, 200)));
-  await fresh.getByLabel(/Price move in a day/).fill('7.5');
-  await fresh.getByLabel(/Price move in a day/).press('Tab');
+  const number = fresh.getByLabel(/Price move in a day/);
+  await number.click();
+  await number.press('ControlOrMeta+a');
+  await page.keyboard.type('7');
+  const saved = page.waitForResponse('**/api/notices');
+  release();
+  await (await saved).finished();
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 500)));
+  // Typed without looking for the field again, as a person does
+  await page.keyboard.type('.5');
+  await page.keyboard.press('Tab');
   const told = () => page.evaluate(async () => (await (await fetch('/api/page')).json()).notices.settings);
   await expect.poll(told).toEqual({ limit: 7.5, move: true, signal: true, report: true, mac: false });
 

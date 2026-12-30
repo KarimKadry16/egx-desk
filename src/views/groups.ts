@@ -68,7 +68,7 @@ export function groups(c: Context) {
     html`<section class="panel">
       <h2><span class="sw" style="background:${GROUP_COLOURS[k]}"></span>${k}: ${a.length}</h2>
       <p class="small dim">${t}</p>
-      ${tb(a, own && k === 'Growth' ? 'No company reaches this line. The growth rates you approved are cautious.' : undefined)}${
+      ${tb(a, own && k === 'Growth' ? (data.META.sender ? 'No company reaches this line.' : 'No company reaches this line. The growth rates you approved are cautious.') : undefined)}${
         pick(k, true).length
           ? html`<h3 style="margin-top:22px">Below the line, but leans to ${k.toLowerCase()}</h3>
               ${tb(pick(k, true))}`
@@ -95,7 +95,7 @@ export function groups(c: Context) {
     </div>
     <section class="panel">
       <div class="sl">
-        ${slide('g', own ? 'Growth: rate approved by you, a year, at least' : 'Growth: forecast profit growth a year, at least', 5, 40, 'th', state.type.g)}${slide('y', 'Income: dividend yield, at least', 1, 15, 'th', state.type.y)}
+        ${slide('g', own ? `Growth: rate ${data.META.sender ? 'entered' : 'approved'} by you, a year, at least` : 'Growth: forecast profit growth a year, at least', 5, 40, 'th', state.type.g)}${slide('y', 'Income: dividend yield, at least', 1, 15, 'th', state.type.y)}
       </div>
       <svg
         class="chart"
