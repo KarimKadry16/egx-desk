@@ -213,6 +213,8 @@ export class Auto {
   }
   status = () => autoStatus(this.store, this.api.left(), this.now(), this.fault);
 
+  isOnline = () => this.online();
+
   /** Notes what is new. `tell`: also as one Mac notification, only after an automatic load. */
   look(tell = false) {
     const now = this.now();

@@ -262,6 +262,26 @@ export interface CpiPage {
   error?: string;
 }
 
+/** ["2026-12-24", value] */
+export type DayValue = [day: string, value: number];
+/** One world price or exchange rate */
+export interface MarketPrices {
+  /** oldest first */
+  rows: DayValue[];
+  source: Source;
+  /** why there is no price */
+  missing?: string;
+  /** why the newest price is not from the last day */
+  old?: string;
+  /** what kind of price it is */
+  note?: string;
+}
+/** World prices: gold, silver and Brent in dollars, pounds for one dollar, dollars for one euro */
+export interface Markets extends Record<'gold' | 'silver' | 'brent' | 'pound' | 'euro', MarketPrices> {
+  /** private copies only: requests that are needed now, and why they wait */
+  load?: { count: number; why: string };
+}
+
 /** ticker: [number of shares, average cost] */
 export type Holdings = Record<string, number[]>;
 
@@ -281,6 +301,7 @@ export interface Data {
   /** real headlines, local mode only */
   news?: NewsPage;
   cpi?: CpiPage;
+  markets: Markets;
   BRIEF: { a: Section; b: Section[]; c: Section[]; l: Source[] };
   META: Meta;
 }

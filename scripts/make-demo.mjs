@@ -468,6 +468,27 @@ const BRIEF = {
   l: [src('Demo Market Daily'), src('Demo Central Bank')],
 };
 
+// World prices, Monday to Friday, for a little more than a year. All of them are far away from real ones.
+function worldPrice(seed, start, end, wave, n = 1) {
+  const next = random(seed);
+  const days = [];
+  for (let d = Date.parse('2025-12-15T00:00Z'); d <= Date.parse('2026-12-24T00:00Z'); d += 864e5)
+    if (![0, 6].includes(new Date(d).getUTCDay())) days.push(new Date(d).toISOString().slice(0, 10));
+  return days.map((d, i) => {
+    const part = i / (days.length - 1);
+    const swing = Math.sin(part * 9) * wave * (1 - part) + (next() - 0.5) * wave * 0.25;
+    return [d, round(start + (end - start) * part + (i === days.length - 1 ? 0 : swing), n)];
+  });
+}
+const market = (rows) => ({ rows, source: src('Demo World Prices') });
+const markets = {
+  gold: market(worldPrice(11, 1300, 1555.2, 90)),
+  silver: market(worldPrice(12, 14, 15.5, 1.2)),
+  brent: market(worldPrice(13, 48, 42.5, 4)),
+  pound: market(worldPrice(14, 21, 20, 0.5).slice(-10)),
+  euro: market(worldPrice(15, 1.4, 1.5, 0.02, 2).slice(-10)),
+};
+
 const META = {
   demo: true,
   tradingView: false, // invented tickers have no TradingView chart
@@ -511,6 +532,7 @@ const data = {
   ],
   NEWS,
   BRIEF,
+  markets,
   META,
 };
 writeFileSync(new URL('../demo/data.json', import.meta.url), JSON.stringify(data, null, 1) + '\n');

@@ -141,6 +141,7 @@ test('first start, key, companies, prices, and an update that keeps everything',
     'ideas',
     'planner',
     'summary',
+    'markets',
     'figures',
   ]) {
     await page.goto(`${HOME}#${tab}`);

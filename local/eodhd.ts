@@ -7,8 +7,11 @@ export class LoadError extends Error {
   stop: boolean;
   /** true: the provider does not know the key */
   refused: boolean;
-  constructor(message: string, stop = false, refused = false) {
+  /** number of the answer */
+  status: number;
+  constructor(message: string, stop = false, refused = false, status = 0) {
     super(message);
+    this.status = status;
     this.stop = stop;
     this.refused = refused;
   }
@@ -59,10 +62,11 @@ export class Eodhd {
         'EODHD did not accept the key, or the free plan does not include this.',
         true,
         answer.status === 401,
+        answer.status,
       );
     if (answer.status === 402 || answer.status === 429)
       throw new LoadError('EODHD says that the limit is reached. Please continue tomorrow.', true);
-    if (answer.status === 404) throw new LoadError('EODHD does not know this ticker.');
+    if (answer.status === 404) throw new LoadError('EODHD does not know this ticker.', false, false, 404);
     if (!answer.ok) throw new LoadError(`EODHD answered with error ${answer.status}.`);
     try {
       return await answer.json();
@@ -75,6 +79,12 @@ export class Eodhd {
     const list = await this.get(`prices ${t}`, `eod/${t}.${t === INDEX ? 'INDX' : 'EGX'}`, { from });
     if (!Array.isArray(list)) throw new LoadError('EODHD sent no list of prices.');
     return list.map((x) => [String(x?.date), x?.open, x?.high, x?.low, x?.close, x?.volume ?? 0]);
+  }
+  /** Closing values of gold, silver, oil or a currency. One request, like any other price. */
+  async market(symbol: string, from: string): Promise<[string, number][]> {
+    const list = await this.get(`prices ${symbol}`, `eod/${symbol}.FOREX`, { from });
+    if (!Array.isArray(list)) throw new LoadError('EODHD sent no list of prices.');
+    return list.flatMap((x): [string, number][] => (x?.date ? [[String(x.date), x.close]] : []));
   }
   /** Splits as [date, ratio]; 2 means one old share became two */
   async splits(t: string, from: string): Promise<[string, number][]> {

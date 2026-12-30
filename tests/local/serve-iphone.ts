@@ -4,7 +4,8 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Iphone } from '../../local/iphone.ts';
 import { localServer } from '../../local/server.ts';
-import { bars, gem, invented, world } from './world.ts';
+import { readEuro } from '../../local/markets.ts';
+import { bars, euroFile, gem, invented, world, worldPrices } from './world.ts';
 
 const port = +process.argv[2]!;
 const w = world(['XAAA', 'XBBB']);
@@ -31,6 +32,14 @@ w.store.changeSettings(
   },
   '2026-12-27',
 );
+for (const [id, base] of [
+  ['gold', 1500] as const,
+  ['silver', 15] as const,
+  ['brent', 45] as const,
+  ['pound', 40] as const,
+])
+  w.store.changeMarket(id, (f) => (f.rows = worldPrices('2026-12-25', base).map((x) => [x.date, x.close])));
+w.store.changeMarket('euro', (f) => (f.rows = readEuro(euroFile('2026-12-24'))));
 const now = () => w.clock.now;
 const iphone = new Iphone(w.store, {
   ...{ now, port: port + 2, possible: true },

@@ -366,6 +366,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
       'figures',
       'watchlist',
       'summary',
+      'markets',
       'groups',
       'ideas',
       'planner',

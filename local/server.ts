@@ -13,6 +13,7 @@ import { Cpi } from './cpi.ts';
 import { saveKey } from './key.ts';
 import { actGems, gemId, gemSeal, noteGems, partProblem } from './gems.ts';
 import { Iphone } from './iphone.ts';
+import { Markets } from './markets.ts';
 import { News } from './news.ts';
 import { goodSettings } from './notices.ts';
 import { figureId, seal, unusable } from './figures.ts';
@@ -39,6 +40,7 @@ type Options = {
   auto?: Auto;
   news?: News;
   cpi?: Cpi;
+  markets?: Markets;
   iphone?: Iphone;
   /** the copy for another person on Windows */
   pack?: () => Omit<Pack, 'folder' | 'names'>;
@@ -63,6 +65,7 @@ export function localServer({
   auto = new Auto(store, api, now),
   news = new News(store, now),
   cpi = new Cpi(store, now),
+  markets = new Markets(store, api, auto, now),
   iphone = new Iphone(store, { now }),
   pack,
 }: Options) {
@@ -108,6 +111,7 @@ export function localServer({
       return messages;
     }
     if (path === '/api/gems') return [await actGems(store, api, now(), body)];
+    if (path === '/api/markets') return markets.load();
     if (path === '/api/splits') return checkSplits(store, api, now());
     if (path === '/api/decide')
       return [decide(store, String(body.t), String(body.date), body.split === true) ? 'Saved.' : 'Nothing to decide.'];
@@ -224,6 +228,7 @@ export function localServer({
         '/api/cpi',
         '/api/iphone',
         '/api/gems',
+        '/api/markets',
         ...(pack ? ['/api/key', '/api/shared', '/api/growth'] : ['/api/share']),
       ].includes(path)
     ) {
