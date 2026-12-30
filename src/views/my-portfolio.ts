@@ -1,12 +1,14 @@
-// "My portfolio": purchases, received dividends, and what is left after inflation. Local mode only.
-import { addMonths } from '../calc/inflation';
-import { entries, gains, newest, purchases, type Index, type Row, type Why } from '../calc/real';
+// "My portfolio": purchases, received dividends, own gold and silver, and what is left after inflation
+import { inCurrency } from '../calc/metals';
+import { entries, gains, newest, purchases, type Index, type Row } from '../calc/real';
 import type { CpiPage } from '../data/types';
 import type { Context } from '../state';
 import { dayText, f, pc } from '../ui/format';
-import { html, joinHtml, link } from '../ui/html';
+import { html, joinHtml } from '../ui/html';
 import { priceDays } from './company-notes';
+import { colour, inflationNote, reasons, WHY } from './gain-parts';
 import { monthText } from './inflation';
+import { hasMetals, metalItems, metalsPart, totalPanel } from './my-metals';
 
 /** Months the owner marked as wrong are not used */
 export const usable = (c: CpiPage | undefined): Index =>
@@ -16,26 +18,19 @@ export const companies = ({ state }: Context) => [
   ...new Set([...state.watch, ...Object.keys(state.hold), ...Object.keys(state.trades)]),
 ];
 
-const WHY: Record<Why, string> = {
-  date: 'date missing',
-  price: 'price missing',
-  new: 'bought in or after the newest month of the price index',
-  index: 'no price index for a month that is needed',
-};
-const colour = (x: number) => (x >= 0 ? 'var(--good)' : 'var(--low)');
 const money = (x: number) => `${x > 0.5 ? '+' : ''}${f(Math.abs(x) < 0.5 ? 0 : x, 0)}`;
-type Gain = { egp: number; pct: number | null } | null;
+type Gain = { amount: number; pct: number | null } | null;
 const cell = (g: Gain, part = false) =>
   g
-    ? html`<td style="color:${colour(g.egp)}">
-        ${g.pct == null ? '–' : pc(g.pct)}<br /><span class="small">${money(g.egp)}</span
+    ? html`<td style="color:${colour(g.amount)}">
+        ${g.pct == null ? '–' : pc(g.pct)}<br /><span class="small">${money(g.amount)}</span
         >${part ? html`<br /><span class="small" style="color:var(--mid)">not all purchases</span>` : ''}
       </td>`
     : html`<td>–</td>`;
 const tile = (name: string, g: Gain, id: string) =>
   html`<div data-total="${id}">
-    <span>${name}</span><b style="${g ? `color:${colour(g.egp)}` : ''}">${g?.pct == null ? '–' : pc(g.pct)}</b
-    ><span>${g ? `EGP ${money(g.egp)}` : 'not available'}</span>
+    <span>${name}</span><b style="${g ? `color:${colour(g.amount)}` : ''}">${g?.pct == null ? '–' : pc(g.pct)}</b
+    ><span>${g ? `EGP ${money(g.amount)}` : 'not available'}</span>
   </div>`;
 
 /** Everything that is known about the own purchases */
@@ -59,30 +54,6 @@ export function book(c: Context) {
   return { list, counted, rows, index, last: newest(index), all: gains(rows) };
 }
 type Book = ReturnType<typeof book>;
-
-/** Up to which month inflation is included. Missing months are named and never estimated. */
-export function inflationNote(last: string, today: string) {
-  if (!last)
-    return html`<div class="note" id="inflation-note">
-      <b>No price index is loaded yet,</b> so no real gain is shown. The program loads it by itself after your first
-      entry, or with the button further down.
-    </div>`;
-  const missing: string[] = [];
-  for (let m = addMonths(last, 1); m < today.slice(0, 7); m = addMonths(m, 1)) missing.push(monthText(m));
-  const many = missing.length > 1;
-  return html`<div class="note" id="inflation-note">
-    <b>Inflation is included up to ${monthText(last)}.</b>
-    ${missing.length ? `${missing.join(', ')} ${many ? 'are' : 'is'} still missing in the price index. ` : ''}Newer
-    months are not estimated. While they are missing, the real gain looks a little too high, because prices have
-    normally risen further since then.
-  </div>`;
-}
-
-const reasons = (rows: Row[]) =>
-  (Object.keys(WHY) as Why[]).flatMap((w) => {
-    const n = rows.filter((r) => r.why === w).length;
-    return n ? [`${n} × ${WHY[w]}`] : [];
-  });
 
 function totals({ all, rows, list, counted, last }: Book) {
   const left = list.filter((x) => x.problem);
@@ -232,63 +203,34 @@ function forms(c: Context, today: string) {
   </div>`;
 }
 
-function indexCheck(cpi: CpiPage, { rows, last }: Book) {
-  const used = [...new Set([...rows.flatMap((r) => r.months), last])].filter(Boolean);
-  const wrong = cpi.months.filter((x) => x.answer === 'wrong').map((x) => x.m);
-  const main = cpi.months.filter((x) => used.includes(x.m) || wrong.includes(x.m)).reverse();
-  const rest = cpi.months
-    .filter((x) => !main.includes(x))
-    .slice(-24)
-    .reverse();
-  const open = main.filter((x) => !x.answer).length;
-  const line = (x: CpiPage['months'][number]) =>
-    html`<div class="row" style="margin-top:10px" role="group" aria-label="${monthText(x.m)}" data-month="${x.m}">
-      <span style="flex:1 1 230px"
-        ><b>${monthText(x.m)}</b>: ${x.year == null ? 'no change in a year' : `${pc(x.year)} in a year`}
-        <span class="small dim">(index ${f(x.v, 1)})</span></span
-      >
-      ${(['correct', 'wrong'] as const).map((k) => html`<button data-cpi="${x.m}" data-seal="${x.seal}" data-answer="${k}" aria-pressed="${x.answer === k}">${k === 'correct' ? 'Correct' : 'Wrong'}</button>`)}
-    </div>`;
-  return html`<section class="panel" id="index-check" style="margin-top:18px">
-    <h2>Price index to check</h2>
-    <p>
-      Compare the change in a year with the urban inflation that CAPMAS or the Central Bank published for that month. A
-      difference of 0.1 comes from rounding. A month marked “Wrong” is no longer used.
-    </p>
-    ${open ? html`<p role="status" style="color:var(--mid)"><b>Months in use that you have not checked yet: ${open} of ${main.length}.</b></p>` : ''}
-    ${main.map(line)}
-    ${
-      rest.length
-        ? html`<details style="margin-top:14px">
-            <summary>Other months</summary>
-            ${rest.map(line)}
-          </details>`
-        : ''
-    }
-    <div class="row" style="margin-top:16px">
-      <button data-cpi-load>Look for a newer month</button><span role="status" id="cpi-message"></span>
-    </div>
-    ${cpi.error ? html`<p style="color:var(--mid);margin-top:10px">The last look did not work: ${cpi.error} ${cpi.months.length ? 'The older figures are still used.' : ''}</p>` : ''}
-    <p class="small dim" style="margin:14px 0 0">
-      Source: International Monetary Fund,
-      ${link('Consumer Price Index (CPI)', 'https://data.imf.org/en/datasets/IMF.STA:CPI')}, Egypt, all
-      items${cpi.ok ? `, read on ${cpi.ok}` : ''}. The IMF usually has a new month some weeks after CAPMAS.
-      ${link('Central Bank of Egypt', 'https://www.cbe.org.eg/en/')} and ${link('CAPMAS', 'https://www.capmas.gov.eg/')}
-      for comparing.
-    </p>
-  </section>`;
-}
-
 export function myPortfolio(c: Context) {
   const cpi = c.data.cpi ?? { today: '', months: [] };
   const b = book(c);
+  const { demo, sender } = c.data.META;
+  const euro = c.data.cpiEuro ?? { today: '', months: [] };
+  const waits = !euro.approved;
+  // `seen`: also before the first check, to know which months will be needed
+  const seen = usable(euro);
+  const list = metalItems(c, { EUR: waits ? {} : seen, EGP: b.index });
+  const inEuro = inCurrency(metalItems(c, { EUR: seen, EGP: {} }), 'EUR');
+  // Every share with a price counts, also without the price paid
+  const shares = b.rows.reduce((a, r) => a + r.value, 0);
+  const metals = hasMetals(c);
+  const pounds = { ...b, rows: [...b.rows, ...inCurrency(list, 'EGP').rows] };
   return html`<div class="top">
       <h1>My portfolio</h1>
       <p class="dim">
-        What your purchases gained: by price, with dividends, and after inflation. Your entries stay on this computer.
-        ${priceDays(c, (t) => b.counted.some((x) => x.t === t))}
+        What your purchases gained: by price, with dividends, and after inflation. Your entries stay
+        ${demo ? 'in this browser' : 'on this computer'}. ${priceDays(c, (t) => b.counted.some((x) => x.t === t))}
       </p>
     </div>
+    ${totalPanel(
+      c,
+      shares,
+      list,
+      b.list.filter((x) => x.problem).map((x) => x.t),
+    )}
+    ${list.length ? html`<h2 style="margin:30px 0 8px">My shares</h2>` : ''}
     ${
       b.list.length
         ? html`${b.rows.length ? html`${inflationNote(b.last, cpi.today)}${totals(b)}` : ''}
@@ -296,7 +238,12 @@ export function myPortfolio(c: Context) {
             ${b.list.map((x) => company(x, cpi.today))}`
         : html`<p>You have not entered a purchase yet.</p>`
     }
-    ${forms(c, cpi.today)}${indexCheck(cpi, b)}
+    ${forms(c, cpi.today)}${metals ? metalsPart(c, list, { EUR: waits ? {} : seen, EGP: b.index }, waits) : ''}
+    ${
+      !c.indexCheck
+        ? html`<p class="small dim" style="margin-top:18px">The price indexes in this demo are invented too.</p>`
+        : html`${c.indexCheck(cpi, pounds)}${metals && (!sender || inEuro.list.length) ? c.indexCheck(euro, { rows: inEuro.rows, last: newest(seen) }, true) : ''}`
+    }
     <section class="panel" style="margin-top:18px">
       <h2>How it is calculated</h2>
       <p><b>Price gain:</b> worth today compared with the price paid.</p>
@@ -306,6 +253,14 @@ export function myPortfolio(c: Context) {
         ${b.last ? `Example: EGP 1,000 are multiplied by the index of ${monthText(b.last)} and divided by the index of the month of purchase.` : ''}
         Above zero means that you can buy more than before; below zero, less.
       </p>
+      ${
+        metals
+          ? html`<p>
+              <b>Gold and silver:</b> grams × purity × world price, in the currency of the purchase. Purchases in euros
+              use the price index of Austria, purchases in pounds that of Egypt. They are never mixed.
+            </p>`
+          : ''
+      }
       <p style="margin:0">
         A dividend is divided equally among all shares you held on that day.
         ${joinHtml([html`This is information`, html`not investment advice.`], ', ')}

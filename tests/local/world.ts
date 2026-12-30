@@ -138,6 +138,21 @@ export function gem(more: Partial<GemCompany> = {}, change: Record<string, Parti
     ...more,
   };
 }
+/** An invented answer of Eurostat: December 2024 to November 2026, half a point more each month */
+export function eurostat() {
+  const months = Array.from(
+    { length: 24 },
+    (_, i) => `${2024 + Math.floor((i + 11) / 12)}-${String(((i + 11) % 12) + 1).padStart(2, '0')}`,
+  );
+  const values = months.map((_, i) => 90 + i / 2);
+  const years = values.map((v, i) => [24 + i, +((v / (values[i - 12] ?? v) - 1) * 100).toFixed(1)] as const);
+  const of = (...keys: string[]) => ({ category: { index: Object.fromEntries(keys.map((k, i) => [k, i])) } });
+  return JSON.stringify({
+    ...{ id: ['freq', 'unit', 'coicop18', 'geo', 'time'], size: [1, 2, 1, 1, 24] },
+    value: { ...values, ...Object.fromEntries(years.slice(12)) },
+    dimension: { freq: of('M'), unit: of('I25', 'RCH_A'), coicop18: of('TOTAL'), geo: of('AT'), time: of(...months) },
+  });
+}
 /** A price index that rises by 1% each month */
 export const index = (from = 2020, to = 2025) =>
   Object.fromEntries(

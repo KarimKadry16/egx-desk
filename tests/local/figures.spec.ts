@@ -307,7 +307,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   // Purchases, dividends and the real gain
   await page.goto('/#portfolio');
   await expect(page.locator('main')).toContainText('No price index is loaded yet');
-  await page.getByRole('button', { name: 'Look for a newer month' }).click();
+  await page.locator('#index-check').getByRole('button', { name: 'Load the price index' }).click();
   await expect(page.locator('#cpi-message')).toHaveText('The newest price index is loaded.');
   await expect(page.locator('#inflation-note')).toContainText('Inflation is included up to October 2026.');
   await expect(page.locator('[data-covered]')).toContainText('1 × date missing');

@@ -53,6 +53,16 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
   await phone.getByRole('button', { name: 'Sign in' }).click();
   await expect(phone.locator('.demo')).toHaveText('Private: from my Mac, only for looking');
 
+  // Own gold and silver are only on the Mac: neither the entries nor the part of the page reach the iPhone
+  const sent = await phone.evaluate(async () => (await fetch('/api/page')).text());
+  expect(sent).toContain('12500');
+  expect(sent).not.toMatch(/metals|cpiEuro|3456\.78|"g24"/i);
+  await page.goto('/#portfolio');
+  await expect(page.locator('#piece-0')).toContainText('77.75 g');
+  await phone.goto(PHONE + '/#handbook');
+  await expect(phone.locator('main h1')).toBeVisible();
+  expect(await phone.locator('main').innerText()).not.toContain('My gold and silver');
+
   const posts: string[] = [];
   phone.on('request', (r) => r.method() !== 'GET' && posts.push(r.url()));
   await expect(phone.locator('#links a', { hasText: 'iPhone at home' })).toHaveCount(0);
@@ -97,6 +107,7 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
         expect(await serious(phone)).toEqual([]);
         await phone.screenshot({ path: info.outputPath(`phone-markets-${width}.png`), fullPage: true });
       }
+      if (tab === 'portfolio') expect(await phone.locator('main').innerText()).not.toMatch(/gold|silver|Austria|€/i);
       if (['watchlist', 'portfolio'].includes(tab)) {
         // The tables of these two pages need no scrolling sideways
         const over = await phone.evaluate(

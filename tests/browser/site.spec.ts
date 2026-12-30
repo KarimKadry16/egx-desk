@@ -20,6 +20,7 @@ const test = base.extend<{ clean: void }>({
 
 const TABS = [
   'overview',
+  'portfolio',
   'news',
   'analyse',
   'watchlist',
@@ -165,6 +166,28 @@ test('holdings change the portfolio circle', async ({ page }) => {
   await expect.poll(() => ring.innerHTML()).not.toBe(before);
 });
 
+test('my portfolio: invented purchases, gold in euros, and changes that stay', async ({ page }) => {
+  await page.goto('/#portfolio');
+  await expect(page.locator('[data-total="real"] b')).toHaveText(/%$/);
+  await expect(page.locator('[data-metal-total="real"] b')).toHaveText(/%$/);
+  await expect(page.locator('#all-total [data-part]')).toHaveCount(3);
+  await expect(page.locator('main')).toContainText('The price indexes in this demo are invented too.');
+  await page.locator('#piece-0 summary').click();
+  await page.fill('#piece-0-g', '25');
+  await page.press('#piece-0-g', 'Tab');
+  await page.reload();
+  await expect(page.locator('#piece-0 summary')).toContainText('2 × 25 g');
+  // The simple table on the first page shows the same shares, and replaces them
+  await page.goto('/');
+  await page.click('#hd summary');
+  await expect(page.locator('[data-h="XBNK"][data-i="0"]')).toHaveValue('100');
+  await expect(page.locator('[data-h="XBNK"][data-i="1"]')).toHaveValue('65');
+  await page.fill('[data-h="XBNK"][data-i="0"]', '900');
+  await page.press('[data-h="XBNK"][data-i="0"]', 'Tab');
+  await page.goto('/#portfolio');
+  await expect(page.locator('[data-gain="XBNK"] td').nth(1)).toHaveText('900');
+});
+
 test('limits, group lines and filters react', async ({ page }) => {
   await page.goto('/#summary');
   await slide(page, '[data-a="mos"]', 0);
@@ -256,7 +279,7 @@ test('Handbook: every page has a “?” that opens its topic, and the way back'
 test('Handbook: all topics open, fit the screen and are accessible', async ({ page }) => {
   await page.goto('/#handbook');
   const topics = await page.locator('.hb-start a').evaluateAll((l) => l.map((a) => a.getAttribute('href')!));
-  expect(topics.length).toBe(13);
+  expect(topics.length).toBe(15);
   for (const t of topics) {
     await page.goto('/' + t);
     await expect(page.locator('#topic')).toHaveAttribute('data-topic', t.slice(3));

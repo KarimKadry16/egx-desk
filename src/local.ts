@@ -8,6 +8,7 @@ import type { Context, Settings } from './state';
 import { html } from './ui/html';
 import { figures } from './views/figures';
 import { gems } from './views/gems';
+import { indexCheck } from './views/index-check';
 import { iphonePage, onText } from './views/iphone';
 import { panel } from './views/my-prices';
 import { noticeBox } from './views/notices';
@@ -174,10 +175,12 @@ async function run() {
   let note: FriendNote | undefined;
   let sharing: ShareState = { chosen: new Set(), messages: [] };
   iphoneOn(onText(iphone));
-  const show = start(page.data, ownTopics(pack ? 'windows' : 'mac'), {
+  const topics = ownTopics(pack ? 'windows' : 'mac').filter((x) => page.data.METALS || x.id !== 'metals');
+  const show = start(page.data, topics, {
     files: { saveWatch: (tickers) => (phone ? undefined : void step('watchlist', { tickers })), saved, save },
     panel: () =>
       html`${noticeBox(page.notices, !pack)}${panel(page.status, messages, parts, waiting(), openRatings())}`,
+    indexCheck,
     tabs: [
       ...(pack ? [{ id: 'welcome', title: 'Start and key', view: () => welcome(page, page.pack!, messages) }] : []),
       pack
@@ -444,16 +447,19 @@ async function run() {
       b.disabled = false; // after a failure the old button is still there
     } else if ('cpiLoad' in d) {
       b.disabled = true;
-      const message = await cpi({ load: true });
-      const again = document.querySelector<HTMLButtonElement>('[data-cpi-load]');
+      const at = `[data-cpi-load="${d.cpiLoad}"]`;
+      const message = await cpi({ load: true, land: d.cpiLoad });
+      const again = document.querySelector<HTMLButtonElement>(at);
       if (!again) return;
       again.disabled = false;
-      document.getElementById('cpi-message')!.textContent = message;
+      again.nextElementSibling!.textContent = message;
       again.focus({ preventScroll: true });
     } else if (d.cpi) {
       const { top } = b.getBoundingClientRect();
-      await cpi({ month: d.cpi, seal: d.seal, answer: d.answer });
-      stay(top, `[data-cpi="${d.cpi}"][data-answer="${d.answer}"]`);
+      await cpi({ month: d.cpi, seal: d.seal, answer: d.answer, land: d.land });
+      stay(top, `[data-cpi="${d.cpi}"][data-land="${d.land}"][data-answer="${d.answer}"]`);
+    } else if (d.cpiApprove) {
+      await cpi({ approve: d.cpiApprove, land: 'AT' });
     } else if ('newsLoad' in d) {
       b.disabled = true;
       b.textContent = 'Looking, this takes about half a minute…';

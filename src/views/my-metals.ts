@@ -1,0 +1,261 @@
+// "My gold and silver" and the total with the shares, both on "My portfolio". Never on the iPhone.
+import {
+  CURRENCIES,
+  inCurrency,
+  items,
+  KINDS,
+  PURITY,
+  purity,
+  total,
+  type Currency,
+  type Item,
+  type Metal,
+} from '../calc/metals';
+import { gains, newest, type Index } from '../calc/real';
+import type { Context } from '../state';
+import { dayText, f, pc } from '../ui/format';
+import { html, link, type Html } from '../ui/html';
+import { colour, inflationNote, reasons, WHY } from './gain-parts';
+import { monthText } from './inflation';
+
+const LAND = { EUR: 'Austria', EGP: 'Egypt' } as const;
+const IN = { EUR: 'in euros', EGP: 'in Egyptian pounds' } as const;
+/** Euros with cents, pounds without piastres */
+const sum = (x: number, cur: Currency) => (cur === 'EUR' ? '€' + f(x) : 'EGP ' + f(x, 0));
+const signed = (x: number, cur: Currency) => (x > 0 ? '+' : x < 0 ? '-' : '') + sum(Math.abs(x), cur);
+
+/** The iPhone does not get this part of the data */
+export const hasMetals = ({ data }: Context) => !!data.METALS;
+export const metalItems = (c: Context, index: Record<Currency, Index>) =>
+  hasMetals(c) ? items(c.state.metals, c.data.markets, index) : [];
+
+const NAMES: Record<Metal, string> = { gold: 'Gold', silver: 'Silver' };
+/** Shares and metals together, in both currencies, with the exchange rate */
+export function totalPanel({ data }: Context, shares: number, list: Item[], left: string[]) {
+  if (!list.length) return '';
+  const m = data.markets;
+  const x = total(shares, list, m);
+  const missing = (['gold', 'silver'] as const).flatMap((id) =>
+    x[id].count > x[id].known ? [`${NAMES[id]} (${m[id].rows.length ? 'no exchange rate' : 'no price'})`] : [],
+  );
+  const out = [...(left.length ? [`shares of ${left.join(', ')}`] : []), ...missing];
+  const line = (name: string, eur: number, id: string) =>
+    html`<tr data-part="${id}">
+      <td class="name">${name}</td>
+      <td>${x.eur ? f((eur / x.eur) * 100, 1) + '%' : '–'}</td>
+      <td>${f(eur, 0)}</td>
+      <td>${f(eur * x.rate!.value, 0)}</td>
+    </tr>`;
+  const body = x.rate
+    ? html`<p style="font-size:26px;font-weight:700;margin:8px 0" data-sum>
+          €${f(x.eur, 0)} <span class="dim" style="font-size:18px">or EGP ${f(x.egp, 0)}</span>
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th class="name">Part</th>
+              <th>Of all</th>
+              <th>Euros</th>
+              <th>Pounds</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${line('Shares', shares / x.rate.value, 'shares')}
+            ${(['gold', 'silver'] as const).map((id) => (x[id].known ? line(NAMES[id], x[id].eur, id) : ''))}
+          </tbody>
+        </table>
+        <p style="margin:12px 0 0" data-rate>
+          Exchange rate of ${dayText(x.rate.day)}: one euro was EGP ${f(x.rate.value)} (${f(x.rate.euro[1], 4)} dollars
+          × ${f(x.rate.pound[1])} pounds). ${link(...m.euro.source)}, ${link(...m.pound.source)}.
+          ${(m.pound.old ?? m.euro.old) ? html`<span style="color:var(--mid)">Not the newest rate: ${m.pound.old ?? m.euro.old}</span>` : ''}
+        </p>
+        <p style="margin:8px 0 0">
+          <b>This total also changes when the exchange rate changes,</b> even if no share and no gold price has moved.
+        </p>`
+    : html`<p data-sum>
+        No total, because an exchange rate is missing.
+        ${m.pound.missing ?? m.euro.missing ?? 'The two rates are from different days.'} Your shares are worth EGP
+        ${f(shares, 0)}. Gold and silver are shown further down.
+      </p>`;
+  return html`<section class="panel" id="all-total">
+    <h2>Shares, gold and silver together</h2>
+    ${body}
+    ${out.length ? html`<p style="color:var(--mid);margin:8px 0 0" data-left>Left out of the total: ${out.join('; ')}.</p>` : ''}
+  </section>`;
+}
+
+const tile = (name: string, big: Html | string, small: string, id: string) =>
+  html`<div data-metal-total="${id}"><span>${name}</span><b>${big}</b><span>${small}</span></div>`;
+type Gain = { amount: number; pct: number | null } | null;
+const gainTile = (name: string, g: Gain, cur: Currency, id: string) =>
+  tile(
+    name,
+    g ? html`<span style="color:${colour(g.amount)};font-size:inherit">${pc(g.pct ?? 0)}</span>` : '–',
+    g ? signed(g.amount, cur) : 'not available',
+    id,
+  );
+
+/** All purchases in one currency. Euros and pounds are never added here. */
+function group(c: Context, list: Item[], cur: Currency, index: Index, waits: boolean) {
+  const x = inCurrency(list, cur);
+  if (!x.list.length) return '';
+  const last = newest(index);
+  const { all } = x;
+  return html`<div data-group="${cur}">
+    <h3 style="margin:18px 0 6px">Bought ${IN[cur]}</h3>
+    <div class="facts">
+      ${tile('Value at world price', x.list.length > x.unknown ? sum(x.value, cur) : '–', `${x.list.length} ${x.list.length === 1 ? 'entry' : 'entries'}`, 'value')}
+      ${gainTile('Gain', all.price, cur, 'price')}
+      ${gainTile(last ? `Real gain, in money of ${monthText(last)}` : 'Real gain after inflation', all.real, cur, 'real')}
+    </div>
+    ${all.price ? html`<p>Paid ${sum(all.cost, cur)}, worth ${sum(all.value, cur)} today. ${x.noGain ? 'Only entries with date and total paid.' : ''}</p>` : ''}
+    ${x.unknown ? html`<p style="color:var(--mid)">Without a value today: ${x.unknown}. The reason is shown at the entry.</p>` : ''}
+    ${x.noGain ? html`<p style="color:var(--mid)" data-no-gain>${x.noGain} without a gain, because date or total paid is missing. The value is counted.</p>` : ''}
+    ${all.real && all.without ? html`<p style="color:var(--mid)">The real gain covers only purchases for ${sum(all.covered, cur)}. Left out: ${reasons(x.rows).join(', ')}.</p>` : ''}
+    ${
+      waits
+        ? html`<div class="note" data-waits>
+            <b>The price index of Austria waits for your check,</b> so no real gain in euros is shown yet. See “Price
+            index of Austria to check” further down.
+          </div>`
+        : x.rows.length
+          ? inflationNote(last, c.data.cpi?.today ?? '', LAND[cur], html`data-note="${cur}"`)
+          : ''
+    }
+  </div>`;
+}
+
+const field = (label: string, input: Html) => html`<label>${label}${input}</label>`;
+type At = { i: number } | undefined;
+/** The same fields for a new entry and for changing one */
+function fields(p: Partial<Item['p']>, today: string, at: At) {
+  const mark = (k: string) =>
+    at ? html`data-piece="${at.i}" data-k="${k}" id="piece-${at.i}-${k}"` : html`name="${k}"`;
+  const options = (list: readonly (readonly [string, string])[], chosen: string) =>
+    list.map(([id, name]) => html`<option value="${id}" ${id === chosen ? 'selected' : ''}>${name}</option>`);
+  const number = (k: 'n' | 'g' | 'paid' | 'making' | 'tax', must = false) =>
+    html`<input
+      type="number"
+      min="${k === 'n' ? 1 : 0}"
+      step="${k === 'n' ? 1 : 'any'}"
+      inputmode="decimal"
+      value="${p[k] ?? ''}"
+      ${mark(k)}
+      ${must ? 'required' : ''}
+    />`;
+  return html`<div class="sl">
+    ${field(
+      'Kind',
+      html`<select ${mark('kind')}>
+        ${options(Object.entries(KINDS), p.kind ?? 'coin')}
+      </select>`,
+    )}
+    ${field(
+      'Metal and purity',
+      html`<select ${mark('what')}>
+        ${options(
+          PURITY.map((x) => [x.id, x.name]),
+          p.what ?? 'g24',
+        )}
+      </select>`,
+    )}
+    ${field('Number of equal pieces', number('n', true))} ${field('Grams of one piece', number('g', true))}
+    ${field(
+      'Currency of the purchase',
+      html`<select ${mark('cur')}>
+        ${options(Object.entries(CURRENCIES), p.cur!)}
+      </select>`,
+    )}
+    ${field('Date of purchase', html`<input type="date" min="1950-01-01" max="${today}" value="${p.d ?? ''}" ${mark('d')} />`)}
+    ${field('Total paid, all pieces', number('paid'))} ${field('Of this, making charges', number('making'))}
+    ${field('Of this, tax', number('tax'))}
+  </div>`;
+}
+
+function entry(c: Context, { p, i, now, value, row }: Item, waits: boolean) {
+  const m = c.data.markets;
+  const { cur } = p;
+  const { name, part } = purity(p);
+  const at = now[cur];
+  const g = row && gains([row]);
+  const extra = [p.making && `making charges ${sum(p.making, cur)}`, p.tax && `tax ${sum(p.tax, cur)}`].filter(Boolean);
+  const why = !now.price
+    ? m[now.metal].missing
+    : `No exchange rate for ${dayText(now.price[0])}. ${(cur === 'EUR' ? m.euro : m.pound).missing ?? ''}`;
+  const real =
+    g?.real && row?.real
+      ? html`<b>${pc(g.real.pct!)}</b>. Prices in ${LAND[cur]} rose by ${f(row.real.rise, 1)}% since the purchase.`
+      : html`<b>–</b> (${waits ? 'the price index waits for your check' : WHY[row?.why ?? 'index']}).`;
+  return html`<details id="piece-${i}">
+    <summary>
+      ${KINDS[p.kind]}, ${name}, ${p.n > 1 ? `${p.n} × ` : ''}${f(p.g, p.g % 1 ? 2 : 0)} g:
+      ${value === undefined ? '–' : sum(value, cur)}${g?.price ? ` (${pc(g.price.pct!)})` : ''}
+    </summary>
+    <div class="panel" style="margin-top:12px">
+      ${fields(p, c.data.cpi?.today ?? '', { i })}
+      <p style="margin:12px 0 0" data-result>
+        ${
+          at && value !== undefined
+            ? html`<b>Value at world price: ${sum(value, cur)}.</b> ${f(p.n * p.g)}
+                g${part === 1 ? '' : ` × ${f(part * 100, 1)}% = ${f(now.pure)} g of pure ${now.metal}`} ×
+                ${f(at.one, at.one < 10 ? 4 : 2)} ${cur === 'EUR' ? 'euros' : 'pounds'} per gram, price of
+                ${dayText(now.price![0])}.`
+            : html`<b>No value today.</b> ${why}`
+        }
+      </p>
+      ${
+        g?.price && row
+          ? html`<p style="margin:12px 0 0" data-gain-text>
+              Paid
+              ${sum(row.cost, cur)}${extra.length ? `, of this ${extra.join(' and ')}: these are not part of the value` : ''}.
+              Gain <b>${pc(g.price.pct!)}</b> (${signed(g.price.amount, cur)}), real gain ${real}
+            </p>`
+          : value === undefined
+            ? ''
+            : html`<p style="color:var(--mid);margin:12px 0 0">
+                ${[!p.d && 'Date missing.', !p.paid && 'Total paid missing.'].filter(Boolean).join(' ')} Only the value
+                is shown, no gain.
+              </p>`
+      }
+      <div class="row" style="margin-top:12px">
+        <button data-remove-piece="${i}" aria-label="Remove entry ${i + 1}: ${name}">Remove</button>
+      </div>
+    </div>
+  </details>`;
+}
+
+export function metalsPart(c: Context, list: Item[], index: Record<Currency, Index>, waits: boolean) {
+  const m = c.data.markets;
+  const used = [...new Set(list.map((x) => x.now.metal))];
+  const today = c.data.cpi?.today ?? '';
+  const rate = list.find((x) => x.p.cur === 'EUR' && x.now.EUR)?.now.EUR?.rate;
+  const cur: Currency = c.data.META.sender ? 'EGP' : 'EUR';
+  return html`<section id="metals" style="margin-top:30px">
+    <h2 data-help="metals" style="display:inline-block;margin:0 0 8px">My gold and silver</h2>
+    <p class="dim">
+      “Value at world price” is what the pure metal costs on the world market. A dealer usually pays less, and making
+      charges are not paid back.
+    </p>
+    ${used.map((id) =>
+      m[id].rows.length
+        ? html`<p class="small dim" data-price="${id}">
+            ${NAMES[id]}: $${f(m[id].rows.at(-1)![1])} per ounce, closing price of ${dayText(m[id].rows.at(-1)![0])}.
+            ${link(...m[id].source)}.
+            ${m[id].old ? html`<span style="color:var(--mid)">Not the newest price: ${m[id].old}</span>` : ''}
+          </p>`
+        : html`<p style="color:var(--mid)" data-price="${id}">${NAMES[id]}: –. ${m[id].missing}</p>`,
+    )}
+    ${rate ? html`<p class="small dim" data-euro>One euro was $${f(rate[1], 4)} on ${dayText(rate[0])}. ${link(...m.euro.source)}.</p>` : ''}
+    ${group(c, list, 'EUR', index.EUR, waits)} ${group(c, list, 'EGP', index.EGP, false)}
+    ${list.length ? html`<h3 style="margin:18px 0 6px">Entries</h3>` : ''}${list.map((x) => entry(c, x, waits && x.p.cur === 'EUR'))}
+    <form class="panel" data-new="metal" style="margin-top:18px">
+      <h2>Add gold or silver</h2>
+      <p class="small dim">
+        Equal pieces bought together are one entry. For jewellery enter the grams without stones. The total paid
+        includes making charges and tax. Without date or total you see only the value today.
+      </p>
+      ${fields({ n: 1, cur }, today, undefined)}
+      <div class="row" style="margin-top:14px"><button class="go">Add this</button><span role="status"></span></div>
+    </form>
+  </section>`;
+}

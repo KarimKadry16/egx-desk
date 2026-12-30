@@ -18,7 +18,7 @@ export function publishProblems(files, data) {
   if (data.META?.demo !== true) out.push('the data is not marked as demo');
   if (data.META?.tradingView !== false) out.push('TradingView must stay off in the demo');
   const tickers = [
-    ...['STOCKS', 'DAILY', 'YIELD2', 'RATE', 'HOLD'].flatMap((k) => Object.keys(data[k] ?? {})),
+    ...['STOCKS', 'DAILY', 'YIELD2', 'RATE', 'HOLD', 'TRADES'].flatMap((k) => Object.keys(data[k] ?? {})),
     ...(data.ALL ?? []).map((c) => c.t),
     ...(data.DEFAULT ?? []),
     ...(data.ASKED ?? []),

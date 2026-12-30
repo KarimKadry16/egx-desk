@@ -33,9 +33,10 @@ export function run({ store, pages, port = PORT, pack }: Options) {
   const auto = new Auto(store, api);
   const news = new News(store);
   const cpi = new Cpi(store);
+  const cpiEuro = new Cpi(store, undefined, undefined, 'AT');
   const markets = new Markets(store, api, auto);
   const iphone = new Iphone(store);
-  const server = localServer({ store, api, auto, news, cpi, markets, iphone, pages, pack });
+  const server = localServer({ store, api, auto, news, cpi, cpiEuro, markets, iphone, pages, pack });
   server.on('error', (e: NodeJS.ErrnoException) => {
     if (e.code !== 'EADDRINUSE') throw e;
     console.log(`EGX Desk is already running: ${address}`);
@@ -50,6 +51,7 @@ export function run({ store, pages, port = PORT, pack }: Options) {
     auto.start();
     news.start();
     cpi.start();
+    cpiEuro.start();
     markets.start();
     iphone.start();
   });

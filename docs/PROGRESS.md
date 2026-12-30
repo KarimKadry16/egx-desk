@@ -200,6 +200,18 @@ These replace earlier plans, such as a private website with a login.
 - **Charts:** free TradingView widget. Data is never read out of it, and its name and link stay visible.
 - **Links from outside data** may only open https addresses.
 
+## Gold and silver in "My portfolio"
+
+- A part of the page "My portfolio" for coins, bars and jewellery: kind, metal and purity, number of equal pieces, grams, date, total paid, and of this making charges and tax. Every purchase has its currency, euros or Egyptian pounds. Stored in `private/local/settings.json` under `metals`.
+- "Value at world price" is grams × purity × world price. A dealer's price is not asked for. The page says that a dealer usually pays less.
+- Gains are in the currency of the purchase. A test shows that the gain in euros stays exactly the same when only the Egyptian pound moves.
+- Real gain: purchases in euros use the harmonised consumer price index of Austria (Eurostat, dataset PRC_HICP_MINR, free reuse with the source named, no key), purchases in pounds that of Egypt. They are never mixed, and missing months are never estimated. The file is `private/local/cpi-austria.json`. The official change in a year from the same answer must fit to the index, otherwise nothing is taken over.
+- The first Austrian figures are used only after the button "These figures are correct: use them".
+- "Shares, gold and silver together" shows the total in euros and pounds, the share of each part, and one exchange rate with its date. What has no price is left out and named.
+- The iPhone gets neither the entries nor the part of the page nor the Austrian index. A test compares what it receives with and without entries, letter by letter. Other tests cover the file for another person and the guard.
+- The copy for another person starts empty and with Egyptian pounds, and asks Eurostat only after a purchase in euros.
+- The public demo now has "My portfolio" too, with invented shares, invented gold in euros and invented price indexes. The simple table "Enter my holdings" stays; a number changed there replaces the single purchases of that company.
+
 ## Topics for the Handbook
 
 The texts are now in the program: `src/handbook/`. They are kept only there, so that there are never two versions.
@@ -209,11 +221,8 @@ The texts are now in the program: `src/handbook/`. They are kept only there, so 
 - A page without a topic, a topic without its page, or the name of a button that does not exist fails a test.
 - A part of a page gets its own "?" with `data-help="topic"` at its heading.
 
-Planned, in the pull request that builds it: "Gold and silver in My portfolio".
-
 ## Later
 
 Each of these gets its own plan first.
 
-- **Videos and pictures for the Handbook**, after the pages about gold, silver and oil. 18 silent videos of 20 to 40 seconds with captions, one picture for most other topics, at most 10 MB in all. Recorded by a script at GitHub from the public code, with invented companies and without internet. A video is made again only if its page has changed.
-- **Gold and silver in "My portfolio"**, before the videos.
+- **Videos and pictures for the Handbook**, next. 18 silent videos of 20 to 40 seconds with captions, one picture for most other topics, at most 10 MB in all. Recorded by a script at GitHub from the public code, with invented companies and without internet. A video is made again only if its page has changed.

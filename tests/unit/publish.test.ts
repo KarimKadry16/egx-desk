@@ -19,6 +19,7 @@ describe('only the demo may be published', () => {
     ['another company in the list', change((d) => (d.ALL[0].t = 'QQQQ'))],
     ['another company in the analysis', change((d) => (d.STOCKS.QQQQ = d.STOCKS.XBNK))],
     ['another company in the holdings', change((d) => (d.HOLD.QQQQ = [1, 2]))],
+    ['another company in the purchases', change((d) => (d.TRADES.QQQQ = d.TRADES.XBNK))],
     ['another company in the news', change((d) => d.NEWS[0].t.push('QQQQ'))],
     ['no companies', { META: demo.META }],
   ])('stops %s', (_, data) => expect(publishProblems(site(), data)).not.toEqual([]));

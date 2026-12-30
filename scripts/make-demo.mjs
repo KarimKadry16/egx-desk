@@ -489,6 +489,35 @@ const markets = {
   euro: market(worldPrice(15, 1.4, 1.5, 0.02, 2).slice(-10)),
 };
 
+// Purchases: for each company they add up to the simple table on the first page
+const TRADES = {
+  XBNK: {
+    buy: [
+      { d: '2025-03-10', n: 60, p: 63 },
+      { d: '2026-02-16', n: 40, p: 68 },
+    ],
+    div: [{ d: '2026-04-20', a: 350 }],
+  },
+  XCBL: { buy: [{ d: '2025-06-02', n: 100, p: 50 }], div: [{ d: '2026-05-11', a: 200 }] },
+  XTEL: { buy: [{ d: '2025-09-15', n: 200, p: 30 }], div: [] },
+  XSNK: { buy: [{ d: '2026-01-12', n: 250, p: 32 }], div: [] },
+  XFRT: { buy: [{ d: '2025-11-17', n: 50, p: 60 }], div: [{ d: '2026-06-08', a: 180 }] },
+};
+const METALS = [
+  { kind: 'coin', what: 'g24', n: 2, g: 10, cur: 'EUR', d: '2025-05-12', paid: 590, making: 24 },
+  { kind: 'jewellery', what: 'g18', n: 1, g: 14, cur: 'EUR', d: '2026-03-09', paid: 440, making: 95, tax: 70 },
+  { kind: 'bar', what: 's999', n: 1, g: 250, cur: 'EUR' },
+];
+// Price indexes that rise by the same percentage each month, January 2025 to November 2026
+const priceIndex = (percent) => ({
+  today: '2026-12-24',
+  months: Array.from({ length: 23 }, (_, i) => ({
+    m: `${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`,
+    v: round(1000 * (1 + percent / 100) ** i, 0), // whole numbers cannot match a real index
+    seal: '',
+  })),
+});
+
 const META = {
   demo: true,
   tradingView: false, // invented tickers have no TradingView chart
@@ -533,6 +562,10 @@ const data = {
   NEWS,
   BRIEF,
   markets,
+  cpi: priceIndex(0.8),
+  cpiEuro: { ...priceIndex(0.2), approved: true },
+  TRADES,
+  METALS,
   META,
 };
 writeFileSync(new URL('../demo/data.json', import.meta.url), JSON.stringify(data, null, 1) + '\n');

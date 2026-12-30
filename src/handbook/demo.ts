@@ -92,6 +92,25 @@ export const demoTopics: Topic[] = [
     not: ['Meeting more filters does not make a share a good investment.'],
   },
   {
+    id: 'portfolio',
+    title: 'My portfolio',
+    chapter: 'My money',
+    pages: ['portfolio'],
+    what: 'Invented purchases: price gain, gain with dividends, and real gain after inflation.',
+    steps: [
+      'Read the three gains at the top, then the table with one line for each company.',
+      'Open a company under “Purchases and dividends” and change a number. All gains change at once.',
+      'Under “Add a purchase” and “Add a dividend” enter your own examples.',
+    ],
+    read: [
+      'Example: 100 shares of Blue Quay for EGP 1,000 are worth EGP 1,250 today. The price gain is 25%.',
+      'You received a dividend of EGP 50 just now, so the gain with dividends is 30%.',
+      'Prices rose by 20% since the purchase, so the EGP 1,000 you paid are EGP 1,200 in today’s money. (1,250 + 50) / 1,200 is 1.083, so the real gain is only about 8%.',
+      'If you change “Enter my holdings” on “Overview”, that number replaces the single purchases of this company.',
+    ],
+    not: ['The price indexes in this demo are invented too.', 'Gains are not per year, and tax is not included.'],
+  },
+  {
     id: 'privacy',
     title: 'What the public demo is',
     chapter: 'My copy',

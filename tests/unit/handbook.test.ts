@@ -7,11 +7,22 @@ import type { Topic } from '../../src/handbook/types';
 import { WORDS } from '../../src/handbook/words';
 import { handbook, results } from '../../src/views/handbook';
 
-const COMMON = ['overview', 'news', 'analyse', 'watchlist', 'groups', 'ideas', 'planner', 'summary', 'markets'];
+const COMMON = [
+  'overview',
+  'news',
+  'analyse',
+  'watchlist',
+  'groups',
+  'ideas',
+  'planner',
+  'summary',
+  'markets',
+  'portfolio',
+];
 // The browser tests check that every page of the menu really has its “?”
 const PAGES = {
-  mac: [...COMMON, 'portfolio', 'figures', 'share', 'gems', 'iphone'],
-  windows: [...COMMON, 'portfolio', 'figures', 'welcome'],
+  mac: [...COMMON, 'figures', 'share', 'gems', 'iphone'],
+  windows: [...COMMON, 'figures', 'welcome'],
   demo: COMMON,
 };
 const COPIES = {
@@ -43,7 +54,7 @@ describe('each copy has the topics of its own pages', () => {
     expect(demo).not.toMatch(/\bMac\b|iPhone|Windows|EODHD|TradingView|Hidden gems|Check figures|My prices|private/i);
   });
   it('a page that is missing takes its topic away', () => {
-    const phone = available(ownTopics('mac'), [...COMMON, 'portfolio', 'figures']);
+    const phone = available(ownTopics('mac'), [...COMMON, 'figures']);
     expect(ids(phone)).not.toContain('iphone');
     expect(ids(phone)).not.toContain('gems');
     expect(ids(phone)).not.toContain('share');
@@ -99,6 +110,7 @@ describe('texts', () => {
     expect(Math.round(1080 / 1.1)).toBe(982);
     expect((1250 + 50) / 1200).toBeCloseTo(1.083, 3);
     expect(121 / 1.1).toBeCloseTo(110, 9);
+    expect([20 * (21 / 24) * 50, (875 / 1000 - 1) * 100]).toEqual([875, -12.5]);
     expect([40 / 5, (2 / 40) * 100, (5 / 25) * 100, (8 / 40) * 100, 10 / 25]).toEqual([8, 5, 20, 20, 0.4]);
   });
 });

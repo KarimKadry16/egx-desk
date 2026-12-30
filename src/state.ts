@@ -1,6 +1,7 @@
-import { owned, type Trades } from './calc/real';
+import { isPiece, type Piece } from './calc/metals';
+import { owned, type Row, type Trades } from './calc/real';
 import type { OwnRating } from './calc/ratings';
-import type { Data, Holdings, Stock } from './data/types';
+import type { CpiPage, Data, Holdings, Stock } from './data/types';
 import type { Html } from './ui/html';
 import {
   ASSUMPTIONS,
@@ -24,8 +25,10 @@ export interface Settings {
   /** companies entered by hand */
   mine: Record<string, Stock>;
   hold: Holdings;
-  /** purchases with dates and received dividends, local mode only */
+  /** purchases with dates and received dividends */
   trades: Trades;
+  /** own gold and silver. Never sent to the iPhone. */
+  metals: Piece[];
   assume: Assumptions;
   type: GroupLines;
   plan: PlanSettings;
@@ -67,7 +70,8 @@ export function createState(data: Data, files?: Files) {
     asked: load<string[]>('asked', data.ASKED),
     mine: load<Record<string, Stock>>('mine', {}),
     hold: load<Holdings>('hold', data.HOLD),
-    trades: files ? load<Trades>('trades', {}) : {},
+    trades: load<Trades>('trades', data.TRADES ?? {}),
+    metals: load<Piece[]>('metals', data.METALS ?? []).filter(isPiece),
     assume: { ...ASSUMPTIONS, ...load('assume', {}) },
     type: { ...GROUP_LINES, ...load('type', {}) },
     plan: { ...structuredClone(PLAN), ...load('plan', {}) },
@@ -91,7 +95,7 @@ export function createState(data: Data, files?: Files) {
   };
   const get = (t: string): Stock | undefined => data.STOCKS[t] || state.mine[t];
   /** Shares held today and their average cost */
-  const holdings = (): Holdings => (files ? owned(state.trades, state.hold, (t) => get(t)?.splits) : state.hold);
+  const holdings = (): Holdings => owned(state.trades, state.hold, (t) => get(t)?.splits);
   return Object.assign(state, { save, get, holdings });
 }
 export type State = ReturnType<typeof createState>;
@@ -101,4 +105,6 @@ export type Context = {
   state: State;
   /** local mode: loading prices, warnings and questions */
   panel?: () => Html;
+  /** private copies: comparing the price indexes with the official figures */
+  indexCheck?: (cpi: CpiPage, used: { rows: Row[]; last: string }, austria?: boolean) => Html;
 };

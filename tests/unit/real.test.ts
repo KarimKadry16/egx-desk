@@ -7,7 +7,8 @@ import type { Settings } from '../../src/state.ts';
 import { createState, type Context } from '../../src/state.ts';
 import { add, change, setField } from '../../src/trades.ts';
 import { groups } from '../../src/views/groups.ts';
-import { book, inflationNote, myPortfolio } from '../../src/views/my-portfolio.ts';
+import { inflationNote } from '../../src/views/gain-parts.ts';
+import { book, myPortfolio } from '../../src/views/my-portfolio.ts';
 import { overview } from '../../src/views/overview.ts';
 import { bars, world } from '../local/world.ts';
 
@@ -29,11 +30,11 @@ describe('gains of purchases', () => {
     const buy = [{ d: '2026-01-15', n: 100, p: 10 }];
     const { rows } = purchases({ buy, div: [{ d: '2026-06-10', a: 110 }] }, 15, [], INDEX);
     const g = gains(rows);
-    expect(g.price).toEqual({ egp: 500, pct: 50 });
-    expect(g.total!.egp).toBe(610);
+    expect(g.price).toEqual({ amount: 500, pct: 50 });
+    expect(g.total!.amount).toBe(610);
     expect(g.total!.pct).toBeCloseTo(61);
     // In money of October: cost 1,000 × 1.2 = 1,200; dividend 110 × 120 / 110 = 120; gain 1,500 + 120 - 1,200 = 420
-    expect(g.real!.egp).toBeCloseTo(420);
+    expect(g.real!.amount).toBeCloseTo(420);
     expect(g.real!.pct).toBeCloseTo(35);
     expect(rows[0]!.real!.rise).toBeCloseTo(20);
     expect(rows[0]!.months).toEqual(['2026-01', '2026-10', '2026-06']);
@@ -42,7 +43,7 @@ describe('gains of purchases', () => {
     const { rows } = purchases({ buy: [{ d: '2026-01-15', n: 10, p: 10 }], div: [] }, 11, [], INDEX);
     const g = gains(rows);
     expect(g.price!.pct).toBeCloseTo(10);
-    expect(g.real!.egp).toBeCloseTo(-10);
+    expect(g.real!.amount).toBeCloseTo(-10);
     expect(g.real!.pct).toBeCloseTo(-100 / 12);
   });
   it('confirmed splits change only purchases before that day; the price paid stays', () => {
@@ -95,16 +96,16 @@ describe('gains of purchases', () => {
     expect(rows.map((r) => r.why)).toEqual(['date', 'price', 'new', 'new', 'index', undefined]);
     const g = gains(rows);
     // The purchase without a price is in no gain; the real gain covers only the last one
-    expect(g.price).toEqual({ egp: 500, pct: 100 });
+    expect(g.price).toEqual({ amount: 500, pct: 100 });
     expect([g.covered, g.without]).toEqual([100, 5]);
-    expect(g.real!.egp).toBeCloseTo(80);
+    expect(g.real!.amount).toBeCloseTo(80);
     // A dividend from a month without index: no real gain, but a gain with dividends
     const one = purchases({ buy: [buy[5]!], div: [{ d: '2026-04-01', a: 5 }] }, 20, [], INDEX).rows;
     expect(one[0]!.why).toBe('index');
-    expect(gains(one)).toMatchObject({ real: null, total: { egp: 105 } });
+    expect(gains(one)).toMatchObject({ real: null, total: { amount: 105 } });
     // After the newest month: counted as received
     const late = purchases({ buy: [buy[5]!], div: [{ d: '2026-12-01', a: 5 }] }, 20, [], INDEX).rows;
-    expect(gains(late).real!.egp).toBeCloseTo(85);
+    expect(gains(late).real!.amount).toBeCloseTo(85);
     expect(purchases({ buy: [buy[5]!], div: [] }, 20).rows[0]!.why).toBe('index');
     expect(gains([])).toMatchObject({ price: null, total: null, real: null });
     expect(newest({})).toBe('');
@@ -271,7 +272,7 @@ describe('the page My portfolio', () => {
     expect(all.cost).toBe(1600);
     expect(all.value).toBeCloseTo(150 * price);
     // Only the second purchase, with 100 of 150 shares and 20 of the dividend
-    expect(all.real!.egp).toBeCloseTo(100 * price + (20 * 120) / 110 - 1200);
+    expect(all.real!.amount).toBeCloseTo(100 * price + (20 * 120) / 110 - 1200);
     expect(plain(myPortfolio(c))).toContain('not all purchases');
     // The first page and the groups use the same number of shares
     expect(c.state.holdings()).toEqual({ XAAA: [150, 1600 / 150] });

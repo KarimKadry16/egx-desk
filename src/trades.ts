@@ -1,4 +1,4 @@
-// Entering purchases and dividends on "My portfolio". Local mode only.
+// Entering purchases and dividends on "My portfolio"
 import { entries, isDay, type Buy } from './calc/real';
 import type { Context } from './state';
 
@@ -74,7 +74,7 @@ export function listenTrades(c: Context, render: (keep?: boolean) => void) {
   document.addEventListener('submit', (e) => {
     const form = e.target as HTMLFormElement;
     const kind = form.dataset?.new;
-    if (!kind) return;
+    if (kind !== 'buy' && kind !== 'div') return;
     e.preventDefault();
     const read = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | null)?.value ?? '';
     const t = read('t');

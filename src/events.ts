@@ -225,8 +225,13 @@ export function listen({ data, state }: Context, render: Render) {
       render(true);
       focus(`[data-fl="${d.fl}"]`);
     } else if (d.h) {
-      (state.hold[d.h] ??= [0, 0])[+d.i!] = Math.max(0, +el.value || 0);
+      // The simple table of the demo replaces the single purchases of this company
+      const now = [...(state.holdings()[d.h] ?? state.hold[d.h] ?? [0, 0])];
+      now[+d.i!] = Math.max(0, +el.value || 0);
+      state.hold[d.h] = now;
+      delete state.trades[d.h];
       state.save('hold');
+      state.save('trades');
       render(true);
       focus(`[data-h="${d.h}"][data-i="${d.i}"]`);
     }

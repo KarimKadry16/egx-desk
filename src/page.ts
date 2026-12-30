@@ -9,6 +9,7 @@ import { available, topicOf } from './handbook';
 import type { Topic } from './handbook/types';
 import { listen } from './events';
 import { remember } from './leave';
+import { listenMetals } from './metals';
 import { listenTrades } from './trades';
 import { analyse } from './views/analyse';
 import { COMPARE, compare } from './views/compare';
@@ -29,6 +30,7 @@ type Tab = { id: string; title: string; view: (c: Context) => Html; reading?: bo
 /** `reading`: the tab has the three reading lengths */
 const TABS: Tab[] = [
   { id: 'overview', title: 'Overview', view: overview, reading: true },
+  { id: 'portfolio', title: 'My portfolio', view: myPortfolio },
   { id: 'news', title: 'News', view: news, reading: true },
   { id: 'analyse', title: 'Analyse stocks', view: analyse, reading: true },
   { id: 'watchlist', title: 'Watchlist', view: watchlist, reading: true },
@@ -98,15 +100,19 @@ const scrollable = () =>
 /** `keep`: the visitor changed something on this page, so the position and open parts stay */
 export type Render = (keep?: boolean) => void;
 
-type Local = { files: Files; panel: () => Html; tabs: Tab[] };
+type Local = { files: Files; panel: () => Html; indexCheck: Context['indexCheck']; tabs: Tab[] };
 
 /** `topics`: the Handbook of this copy */
 export function start(data: Data, topics: Topic[], local?: Local) {
-  const context: Context = { data, state: createState(data, local?.files), panel: local?.panel };
+  const context: Context = {
+    data,
+    state: createState(data, local?.files),
+    panel: local?.panel,
+    indexCheck: local?.indexCheck,
+  };
   // With only the owner's companies there is nothing to find
   const own = TABS.map((x) => (local && x.id === 'ideas' ? { ...x, title: COMPARE, view: compare } : x));
-  const mine: Tab[] = local ? [{ id: 'portfolio', title: 'My portfolio', view: myPortfolio }] : [];
-  const pages = [own[0]!, ...mine, ...own.slice(1), ...(local?.tabs ?? [])];
+  const pages = [...own, ...(local?.tabs ?? [])];
   const book = available(
     topics,
     pages.map((x) => x.id),
@@ -154,7 +160,8 @@ export function start(data: Data, topics: Topic[], local?: Local) {
   };
   listen(context, render);
   listenToday(render);
-  if (local) listenTrades(context, render);
+  listenTrades(context, render);
+  listenMetals(context, render);
   document.addEventListener('input', (e) => {
     const field = e.target as HTMLInputElement;
     if (!field.matches('[data-search]')) return;

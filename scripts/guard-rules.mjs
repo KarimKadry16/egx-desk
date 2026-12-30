@@ -73,7 +73,13 @@ export function localEntries(settings, figuresFile) {
   const bought = Object.values(settings?.trades ?? {}).flatMap((x) => (x?.buy ?? []).map((b) => [b.n, b.p]));
   const pairs = [...Object.values(settings?.hold ?? {}), ...bought].filter((x) => x?.[0] > 0 && x?.[1] > 0);
   const printed = Object.values(figuresFile ?? {}).flatMap((c) => c.figures.map((f) => f.printed));
-  return { holdings: pairs.map((x) => x.slice(0, 2).join(',')), figures: figures(printed.join(' ; ')) };
+  const metals = (Array.isArray(settings?.metals) ? settings.metals : []).filter(Boolean);
+  const amounts = metals.flatMap((x) => [x.g, x.paid, x.making, x.tax]).filter((x) => x > 0);
+  return {
+    holdings: pairs.map((x) => x.slice(0, 2).join(',')),
+    figures: figures([...printed, ...amounts].join(' ; ')),
+    metals: metals.flatMap((x) => (x.g > 0 && x.paid > 0 ? [[x.g, x.paid]] : [])),
+  };
 }
 
 /** Links to published opinions, budgets, sectors and reservations of auditors: they would show which companies the owner follows */
@@ -116,6 +122,13 @@ export function findProblems(file, text, terms, email) {
   if (terms.local && [...figures(text)].filter((x) => terms.local.has(x)).length >= 3)
     out.push(`${file}: several prices from private/local`);
   const compact = text.replace(/\s+/g, '');
+  // Weight and amount of one purchase of gold or silver, however they are written
+  const numbers = terms.metals?.length
+    ? new Set((text.match(/\d+(?:,\d{3})*(?:\.\d+)?/g) ?? []).map((x) => String(+x.replace(/,/g, ''))))
+    : new Set();
+  const about = /\b(gold|silver|metals?|karat|EUR)\b|€/i.test(text);
+  for (const pair of terms.metals ?? [])
+    if (about && pair.every((x) => numbers.has(String(x)))) out.push(`${file}: a purchase from the private files`);
   for (const h of terms.holdings) if (compact.includes(`[${h}]`)) out.push(`${file}: holdings from the mockup`);
   for (const x of figures(text))
     if (terms.figures.has(x)) out.push(`${file}: figure from the private files (${x.slice(0, 2)}…)`);

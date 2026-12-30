@@ -42,6 +42,8 @@ import type {
 export const TICKER = /^[A-Z0-9]{2,8}$/;
 export const INDEX = 'EGX30';
 export const LIMIT = 20;
+export type Land = 'EG' | 'AT';
+const CPI: Record<Land, string> = { EG: 'cpi.json', AT: 'cpi-austria.json' };
 const WATCHLIST_START =
   '# My watchlist (private)\n\nNever share this file. EGX Desk reads the tickers from the list below.\n';
 
@@ -242,12 +244,12 @@ export class Store {
   shortNames = () => this.read<ShortNames>('short-names.json', {});
   saveShortNames = (names: ShortNames) => this.write('short-names.json', names);
 
-  /** official consumer price index */
-  cpi = (): CpiFile => ({ months: {}, checks: {}, ...this.read('cpi.json', {}) });
-  changeCpi(change: (f: CpiFile) => void) {
-    const f = this.cpi();
+  /** official consumer price indexes of Egypt and Austria */
+  cpi = (land: Land = 'EG'): CpiFile => ({ months: {}, checks: {}, ...this.read(CPI[land], {}) });
+  changeCpi(change: (f: CpiFile) => void, land: Land = 'EG') {
+    const f = this.cpi(land);
     change(f);
-    this.write('cpi.json', f);
+    this.write(CPI[land], f);
   }
 
   /** world prices of gold, silver and oil, and two exchange rates */

@@ -102,6 +102,8 @@ export interface CpiFile {
   tried?: string;
   ok?: string;
   error?: string;
+  /** Austria: day on which the owner accepted the first figures. Before that they are not used. */
+  approved?: string;
   checks: Record<string, { answer: 'correct' | 'wrong'; seal: string; at: string }>;
 }
 /** private/local/markets.json: world prices and exchange rates */
