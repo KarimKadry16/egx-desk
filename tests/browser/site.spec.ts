@@ -297,6 +297,30 @@ test('Handbook: all topics open, fit the screen and are accessible', async ({ pa
   await expect(page.locator('.hb-start')).toBeVisible();
 });
 
+test('Handbook: a video loads only after a click, plays, and has a picture', async ({ page }) => {
+  const loaded: string[] = [];
+  page.on('request', (r) => r.url().includes('.webm') && loaded.push(r.url()));
+  for (const id of ['planner', 'portfolio']) {
+    await page.goto('/#h-' + id);
+    const video = page.locator('#topic video');
+    await expect(video).toHaveAttribute('aria-label', /^Video: /);
+    const still = await video.evaluate((v: HTMLVideoElement) => {
+      const i = new Image();
+      i.src = v.poster;
+      return i.decode().then(() => i.naturalWidth);
+    });
+    expect(still).toBeGreaterThanOrEqual(720);
+    expect(loaded).toEqual([]);
+    await video.evaluate((v: HTMLVideoElement) => v.play());
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.3);
+    expect(loaded.length).toBeGreaterThan(0);
+    const seconds = await video.evaluate((v: HTMLVideoElement) => v.duration);
+    await expect(page.locator('.film figcaption')).toContainText(`Video, ${Math.round(seconds)} seconds`);
+    await video.evaluate((v: HTMLVideoElement) => v.pause());
+    loaded.length = 0;
+  }
+});
+
 test('Handbook: search while typing', async ({ page }) => {
   await page.goto('/#handbook');
   const field = page.getByLabel('Search the Handbook');

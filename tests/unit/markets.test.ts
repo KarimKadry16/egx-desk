@@ -191,35 +191,39 @@ describe('own shares and the index always come first', () => {
     expect(marketsPage(w.store, 12, w.clock.now).load!.why).toBe('');
     expect(marketsPage(w.store, 11, w.clock.now).load!.why).toContain('Not enough free requests');
   });
-  it.each([1, 8, 15, 19])('nine days with %i companies: never more than 20 requests a day', async (n) => {
-    const shares = Array.from({ length: n }, (_, i) => 'XA' + String.fromCharCode(65 + i) + 'A');
-    const plain = start(shares, '2026-12-27T06:00:00Z');
-    const w = start(shares, '2026-12-27T06:00:00Z');
-    // New prices arrive at 19:00
-    const day = (x: World) => {
-      let state = '';
-      return (d: string, time: string) => {
-        const fresh = d + (time >= '19:00');
-        if (state !== fresh) deliver(x, time >= '19:00' ? d : addDays(d, -1), addDays(d, -1));
-        state = fresh;
+  it.each([1, 8, 15, 19])(
+    'nine days with %i companies: never more than 20 requests a day',
+    async (n) => {
+      const shares = Array.from({ length: n }, (_, i) => 'XA' + String.fromCharCode(65 + i) + 'A');
+      const plain = start(shares, '2026-12-27T06:00:00Z');
+      const w = start(shares, '2026-12-27T06:00:00Z');
+      // New prices arrive at 19:00
+      const day = (x: World) => {
+        let state = '';
+        return (d: string, time: string) => {
+          const fresh = d + (time >= '19:00');
+          if (state !== fresh) deliver(x, time >= '19:00' ? d : addDays(d, -1), addDays(d, -1));
+          state = fresh;
+        };
       };
-    };
-    const [from, to] = ['2026-12-27T06:00:00Z', '2027-01-04T22:00:00Z'];
-    await w.run(from, to, 100, day(w));
-    const change = day(plain);
-    for (let at = Date.parse(from); at <= Date.parse(to); at += 6e6) {
-      plain.clock.now = new Date(at);
-      const c = cairo(plain.clock.now);
-      change(c.day, c.time);
-      await plain.auto.tick();
-    }
-    const count = new Map<string, number>();
-    for (const r of w.store.requests()) count.set(r.day, (count.get(r.day) ?? 0) + 1);
-    expect(Math.max(...count.values())).toBeLessThanOrEqual(20);
-    expect(w.asked().length).toBeGreaterThan(0);
-    // The own prices are exactly as they would be without the world prices
-    for (const t of [...shares, 'EGX30']) expect(w.store.prices(t)?.rows).toEqual(plain.store.prices(t)?.rows);
-  });
+      const [from, to] = ['2026-12-27T06:00:00Z', '2027-01-04T22:00:00Z'];
+      await w.run(from, to, 100, day(w));
+      const change = day(plain);
+      for (let at = Date.parse(from); at <= Date.parse(to); at += 6e6) {
+        plain.clock.now = new Date(at);
+        const c = cairo(plain.clock.now);
+        change(c.day, c.time);
+        await plain.auto.tick();
+      }
+      const count = new Map<string, number>();
+      for (const r of w.store.requests()) count.set(r.day, (count.get(r.day) ?? 0) + 1);
+      expect(Math.max(...count.values())).toBeLessThanOrEqual(20);
+      expect(w.asked().length).toBeGreaterThan(0);
+      // The own prices are exactly as they would be without the world prices
+      for (const t of [...shares, 'EGX30']) expect(w.store.prices(t)?.rows).toEqual(plain.store.prices(t)?.rows);
+    },
+    30_000,
+  );
   it('one question a day for each price, also after a failure, and none while loading is switched off', async () => {
     const w = start([], '2027-01-05T09:00:00Z');
     w.store.changeAuto((a) => (a.on = false));

@@ -1,1 +1,18 @@
-{}
+{
+ "both/planner": {
+  "look": "780b7e3840d30ccc",
+  "seconds": 36,
+  "files": {
+   "both/planner.webm": "0472e8998bccad6aec3a16fcd98f82ce791acb1bdc87d79d05978504aef40423",
+   "both/planner.webp": "b865fbb5668d8168e3496ca1a3ba712c1e71bce0dc0da618b9bda478796bdcbd"
+  }
+ },
+ "both/portfolio": {
+  "look": "fd59e7696f60bacb",
+  "seconds": 38,
+  "files": {
+   "both/portfolio.webm": "d10f45c7c33a393b5151c22bc005c4efbc782eb76868e3b1200f7ef7cfc8e4b6",
+   "both/portfolio.webp": "79d5d56e434563fbd80d76a08ec29bae3fc7d612285113ac61b6216abae91905"
+  }
+ }
+}
