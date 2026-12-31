@@ -1,7 +1,7 @@
 // The Handbook: one topic for each part of EGX Desk
 /** The owner's Mac, the copy for another person on Windows, or the public demo */
 export type Copy = 'mac' | 'windows' | 'demo';
-export type Chapter = 'Start' | 'My companies' | 'Compare and judge' | 'My money' | 'My copy' | 'Words';
+export type Chapter = 'Start' | 'My companies' | 'Compare and judge' | 'My money' | 'Privacy and help' | 'Words';
 
 /**
  * Texts: **bold** and “name of a button or part of the page”. A test checks that everything in “ ” really exists.

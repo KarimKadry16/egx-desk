@@ -113,7 +113,7 @@ export const demoTopics: Topic[] = [
   {
     id: 'privacy',
     title: 'What the public demo is',
-    chapter: 'My copy',
+    chapter: 'Privacy and help',
     pages: [],
     what: 'The orange bar at the top says “Demo data”. All companies, prices, news and ratings are invented.',
     steps: [

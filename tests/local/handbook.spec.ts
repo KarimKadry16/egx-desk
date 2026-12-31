@@ -25,14 +25,18 @@ for (const port of [4196, 4199])
     for (const t of ['prices', 'notices']) await expect(page.locator(`[data-help=${t}] + .help`)).toBeVisible();
 
     await page.goto(home + '#handbook');
+    await expect(page.locator('#topic h2')).toHaveText('Start and first page');
+    await expect(page.locator('#topic video')).toBeVisible();
+    await expect(page.locator('.hb-list')).toContainText('Privacy and help');
+    await page.goto(home + '#h-all');
     const topics = await page.locator('.hb-start a').evaluateAll((l) => l.map((a) => a.getAttribute('href')!));
     expect(topics.includes('#h-gems')).toBe(menu.includes('#gems'));
     expect(topics.includes('#h-share')).toBe(menu.includes('#share'));
     for (const width of [360, 1300]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const t of ['#handbook', ...topics]) {
+      for (const t of ['#handbook', '#h-all', ...topics]) {
         await page.goto(home + t);
-        await expect(page.locator(t === '#handbook' ? '.hb-start' : '#topic')).toBeVisible();
+        await expect(page.locator(t === '#h-all' ? '.hb-start' : '#topic')).toBeVisible();
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         expect(wide, `${t} at ${width}`).toBeLessThanOrEqual(0);
         expect(await page.locator('body').innerText(), t).not.toMatch(/Windows|\bZIP\b|undefined/);

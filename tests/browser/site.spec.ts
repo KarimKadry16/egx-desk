@@ -284,7 +284,7 @@ test('Handbook: every page has a “?” that opens its topic, and the way back'
 });
 
 test('Handbook: all topics open, fit the screen and are accessible', async ({ page }) => {
-  await page.goto('/#handbook');
+  await page.goto('/#h-all');
   const topics = await page.locator('.hb-start a').evaluateAll((l) => l.map((a) => a.getAttribute('href')!));
   expect(topics.length).toBe(15);
   for (const t of topics) {
@@ -300,8 +300,43 @@ test('Handbook: all topics open, fit the screen and are accessible', async ({ pa
   expect(axe.violations.filter((v) => /serious|critical/.test(v.impact ?? '')).map((v) => v.id)).toEqual([]);
   await word.first().click();
   await expect(page.locator('.meaning')).toHaveCount(0);
+  // A topic that this copy does not have
   await page.goto('/#h-gems');
-  await expect(page.locator('.hb-start')).toBeVisible();
+  await expect(page.locator('#topic')).toHaveAttribute('data-topic', 'first');
+});
+
+test('Handbook: the menu opens the first topic, with all topics beside it or behind “All topics”', async ({ page }) => {
+  await page.goto('/#planner');
+  await page.locator('#links a[href="#handbook"]').click();
+  const topic = page.locator('#topic');
+  await expect(topic).toHaveAttribute('data-topic', 'first');
+  await expect(topic.locator('video')).toBeVisible();
+  await expect(page.locator('.hb-start')).toHaveCount(0);
+  const list = page.locator('.hb-list');
+  const all = page.getByRole('link', { name: 'All topics' });
+  if (page.viewportSize()!.width > 900) {
+    await expect(all).toBeHidden();
+    await expect(list.locator('a')).toHaveCount(15);
+    await expect(list.locator('[aria-current]')).toHaveText('The first page');
+    await list.getByRole('link', { name: 'News in three lengths' }).click();
+  } else {
+    await expect(list).toBeHidden();
+    await all.click();
+    await expect(page.locator('.hb-start a')).toHaveCount(15);
+    await expect(topic).toHaveCount(0);
+    await page.locator('.hb-start').getByRole('link', { name: 'News in three lengths' }).click();
+  }
+  await expect(topic).toHaveAttribute('data-topic', 'news');
+  // Search and “Back” also from the first topic
+  await page.locator('#links a[href="#handbook"]').click();
+  await expect(topic).toHaveAttribute('data-topic', 'first');
+  await page.getByLabel('Search the Handbook').fill('deposit');
+  await page.locator('#found a', { hasText: 'Portfolio planner' }).click();
+  await expect(topic).toHaveAttribute('data-topic', 'planner');
+  await page.goBack();
+  await expect(topic).toHaveAttribute('data-topic', 'first');
+  await page.click('[data-back]');
+  await expect(page.locator('#links a[href="#planner"]')).toHaveAttribute('aria-current', 'page');
 });
 
 test('Handbook: a video loads only after a click, plays, and has a picture', async ({ page }) => {
