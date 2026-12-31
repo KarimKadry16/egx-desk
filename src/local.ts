@@ -260,7 +260,7 @@ async function run() {
     // Not while the owner is typing
     const typed = [
       ...document.querySelectorAll<HTMLInputElement>(
-        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form]) input',
+        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form], [data-cycle-form]) input',
       ),
     ].some((x) => x.value !== x.defaultValue);
     if (seen(fresh) === shown || typed || document.activeElement?.matches('input, select, textarea')) return;
@@ -357,6 +357,31 @@ async function run() {
       return '';
     }
   };
+  /** Economic cycle: a figure entered, removed or confirmed */
+  const cycle = async (body: unknown) => {
+    try {
+      const done = await post('cycle', body);
+      const message: string = (await done.json()).messages?.[0] ?? '';
+      if (!done.ok || message === 'Not saved.') throw new Error();
+      if (['Saved.', 'Removed.'].includes(message)) take(await (await fetch('/api/page')).json());
+      unsaved(false);
+      return message;
+    } catch {
+      unsaved(true);
+      return '';
+    }
+  };
+  document.addEventListener('submit', async (e) => {
+    const form = (e.target as Element).closest<HTMLFormElement>('[data-cycle-form]');
+    if (!form) return;
+    e.preventDefault();
+    const x = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const { v, by, ...text } = x;
+    const body = { kind: form.dataset.cycleForm, ...text, v: +v!, ...(by ? { by: +by } : {}) };
+    const message = await cycle(body);
+    const place = document.querySelector(`#${form.id} [role="status"]`);
+    if (place) place.textContent = message;
+  });
   /** iPhone at home: switch, password, certificate. Only on the Mac. */
   const phoneStep = async (body: unknown) => {
     try {
@@ -508,6 +533,12 @@ async function run() {
       stay(top, `[data-cpi="${d.cpi}"][data-land="${d.land}"][data-answer="${d.answer}"]`);
     } else if (d.cpiApprove) {
       await cpi({ approve: d.cpiApprove, land: 'AT' });
+    } else if (d.cycleConfirm) {
+      await cycle({ confirm: d.cycleConfirm });
+      document.getElementById('cycle-today')?.scrollIntoView({ block: 'center' });
+    } else if (d.cycleRemove) {
+      await cycle({ remove: { kind: d.cycleRemove, id: d.id } });
+      document.querySelector<HTMLElement>('#cycle-enter summary')?.focus({ preventScroll: true });
     } else if ('newsLoad' in d) {
       b.disabled = true;
       b.textContent = 'Looking, this takes about half a minute…';

@@ -21,6 +21,10 @@ export const WORDS: Word[] = [
     text: 'The dividend of one year as a part of the price. A dividend of EGP 2 at a price of EGP 40 is a yield of 5%.',
   },
   {
+    word: 'Downturn',
+    text: 'A phase of the economy: growth is lower than usual and still falling. The economy can still grow a little. If it shrinks, it is a recession.',
+  },
+  {
     word: 'Earnings per share',
     text: 'The profit of one year divided by the number of shares. A profit of EGP 5 million and 1 million shares give EGP 5 a share.',
   },
@@ -69,6 +73,10 @@ export const WORDS: Word[] = [
   {
     word: 'Real gain',
     text: 'The gain after inflation. If EGP 100 become EGP 121 while prices rise by 10%, the real gain is 10%, because 121 / 1.10 is 110.',
+  },
+  {
+    word: 'Recession',
+    text: 'Here: the economy is smaller than one year before, two quarters in a row. News often compare with the quarter before instead and can use the word earlier.',
   },
   {
     word: 'Resistance',

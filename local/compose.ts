@@ -5,6 +5,7 @@ import { addDays, cairo, dueDay, fullLabel, label } from './calendar.ts';
 import { autoStatus } from './auto.ts';
 import type { Eodhd } from './eodhd.ts';
 import { cpiPage } from './cpi.ts';
+import { cyclePage } from './cycle.ts';
 import { companyAnalysts } from './analysts.ts';
 import { companyFigures } from './figures.ts';
 import { gemsPage } from './gems.ts';
@@ -204,6 +205,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
         cpi: cpiPage(store, now),
         cpiEuro: cpiPage(store, now, 'AT'),
         METALS: [],
+        cycle: cyclePage(store, now),
         markets: marketsPage(store, api.left(), now),
       },
       INDEX: shown.map((r) => [short(r[0]), r[4]]),

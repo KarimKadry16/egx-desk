@@ -1,6 +1,7 @@
 // Writes demo/data.json. Every company, price and news item here is invented.
 // The random numbers are seeded, so each run gives exactly the same file.
 import { writeFileSync } from 'node:fs';
+import { EGYPT } from '../src/calc/cycle.ts';
 
 const round = (x, n = 2) => +x.toFixed(n);
 const LINK = 'https://example.com/';
@@ -549,6 +550,36 @@ const META = {
   priceNote: 'All prices are invented.',
 };
 
+// An invented country with its own invented figures. The rules are the real ones.
+const output = [1.9, 2.6, 3.4, 3.9, 4.1, 3.7, 3.2, 2.7, 1.8, 0.9, -0.4, -0.7, 0.6, 1.5, 2.2, 3.1, 3.6, 4.2];
+const quarter = (i) => `${2022 + Math.floor((i + 1) / 4)}-Q${((i + 1) % 4) + 1}`;
+const cycle = {
+  place: 'Demoland (invented country)',
+  rules: EGYPT,
+  input: {
+    growth: Object.fromEntries(output.map((v, i) => [quarter(i), v])),
+    index: Object.fromEntries(
+      Array.from({ length: 30 }, (_, i) => [
+        `${2024 + Math.floor((i + 5) / 12)}-${String(((i + 5) % 12) + 1).padStart(2, '0')}`,
+        +(100 * 1.0055 ** i).toFixed(3),
+      ]),
+    ),
+    rates: [
+      { d: '2025-09-11', v: 6.5, by: 0.5 },
+      { d: '2026-12-10', v: 7, by: 0.5 },
+    ],
+    jobs: { '2025-Q3': 8.1, '2026-Q3': 7.4 },
+    today: '2026-12-24',
+  },
+  loaded: { source: ['All figures of this page are invented.'] },
+  joined: { compared: 0, fits: true },
+  typed: { growth: {}, jobs: {}, rates: [] },
+  saved: [
+    { at: '2026-05-20', version: 1, q: quarter(15), phase: 'Upswing', certainty: 'medium', pressure: 'normal' },
+    { at: '2026-08-19', version: 1, q: quarter(16), phase: 'Upswing', certainty: 'high', pressure: 'normal' },
+  ],
+};
+
 const data = {
   STOCKS,
   DAILY,
@@ -574,6 +605,7 @@ const data = {
   cpiEuro: { ...priceIndex(0.2), approved: true },
   TRADES,
   METALS,
+  cycle,
   META,
 };
 writeFileSync(new URL('../demo/data.json', import.meta.url), JSON.stringify(data, null, 1) + '\n');

@@ -12,6 +12,7 @@ const TABS = [
   'planner',
   'summary',
   'markets',
+  'cycle',
 ];
 
 // One story from the first start on, because every step changes the stored files

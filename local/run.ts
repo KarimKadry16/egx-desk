@@ -2,6 +2,7 @@
 import { spawn } from 'node:child_process';
 import { Auto } from './auto.ts';
 import { Cpi } from './cpi.ts';
+import { Cycle } from './cycle.ts';
 import { Eodhd } from './eodhd.ts';
 import { Iphone } from './iphone.ts';
 import { loginHere } from './login.ts';
@@ -35,6 +36,7 @@ export function run({ store, pages, port = PORT, pack }: Options) {
   const news = new News(store);
   const cpi = new Cpi(store);
   const cpiEuro = new Cpi(store, undefined, undefined, 'AT');
+  const cycle = new Cycle(store);
   const markets = new Markets(store, api, auto);
   const iphone = new Iphone(store);
   const server = localServer({
@@ -44,6 +46,7 @@ export function run({ store, pages, port = PORT, pack }: Options) {
     news,
     cpi,
     cpiEuro,
+    cycle,
     markets,
     iphone,
     login: loginHere(),
@@ -65,6 +68,7 @@ export function run({ store, pages, port = PORT, pack }: Options) {
     news.start();
     cpi.start();
     cpiEuro.start();
+    cycle.start();
     markets.start();
     iphone.start();
   });

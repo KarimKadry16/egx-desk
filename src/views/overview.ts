@@ -4,6 +4,7 @@ import { showsTradingView } from '../ui/tradingview';
 import { priceDays } from './company-notes';
 import { chartPlace } from './own';
 import { short } from './briefing';
+import { cycleBox } from './cycle';
 import { marketLine } from './markets';
 import { ring } from './ring';
 import { todayPanel } from './today';
@@ -101,7 +102,7 @@ export function overview(c: Context) {
         <h1>${data.BRIEF.a[0]}</h1>
       </div>
     </div>
-    ${c.panel?.()}${data.news ? '' : readChoice(state)}
+    ${c.panel?.()}${cycleBox(c)}${data.news ? '' : readChoice(state)}
     <p>${data.BRIEF.a[1]}</p>
     ${marketLine(c)}
     ${

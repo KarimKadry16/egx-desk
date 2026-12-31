@@ -25,7 +25,7 @@ function compare() {
   const app: any = program(
     structuredClone({
       ...{ STOCKS, DAILY, ALL, YIELD2, RATE, DEFAULT, INDEX, NEWS, BRIEF },
-      ...{ ASKED: old.asked, HOLD: old.hold, META: {} as any, markets: {} as any },
+      ...{ ASKED: old.asked, HOLD: old.hold, META: {} as any, markets: {} as any, cycle: {} as any },
     }),
   );
   const tickers = Object.keys(STOCKS);

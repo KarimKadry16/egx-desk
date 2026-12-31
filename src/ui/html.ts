@@ -1,5 +1,8 @@
 // Text safety. html`...` escapes every inserted value, so text from outside is always shown as text
 // and never run as code. Only other html`...` pieces are inserted as they are.
+import { safeUrl } from '../calc/url';
+
+export { safeUrl };
 
 export class Html {
   constructor(readonly text: string) {}
@@ -21,15 +24,6 @@ export const html = (text: TemplateStringsArray, ...parts: Part[]) =>
 
 export const joinHtml = (parts: Html[], between: string) => new Html(parts.map((p) => p.text).join(esc(between)));
 
-/** Only complete https addresses may become links */
-export function safeUrl(url: string): string | null {
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' && !u.username && !u.password ? url : null;
-  } catch {
-    return null;
-  }
-}
 /** A link that opens in a new tab, or only its text if the address is not allowed */
 export const link = (name: string, url: string) =>
   safeUrl(url) ? html`<a href="${url}" target="_blank" rel="noopener">${name}</a>` : html`${name}`;

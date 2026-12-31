@@ -84,6 +84,8 @@ export function createState(data: Data, files?: Files) {
     watch: files ? [...data.DEFAULT] : load<string[]>('watch', data.DEFAULT),
     /** chosen ticker on the news page, not saved */
     news: 'All',
+    /** the phase chosen on “Economic cycle”; empty: the one of today */
+    phase: '',
   };
   const save = (key: Exclude<keyof typeof state, 'news'>) => {
     if (files) return key === 'watch' ? files.saveWatch(state.watch) : files.save({ [key]: state[key] });

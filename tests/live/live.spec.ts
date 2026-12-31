@@ -11,6 +11,7 @@ const TABS = [
   'planner',
   'summary',
   'markets',
+  'cycle',
   'handbook',
 ];
 

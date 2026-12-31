@@ -56,11 +56,11 @@
   }
  },
  "demo/first": {
-  "look": "d949e345e64fc675",
-  "seconds": 32,
+  "look": "b9e6e216dc1a720d",
+  "seconds": 33,
   "files": {
-   "demo/first.webm": "8570ca189cccc1a5400ccc3192a95f0dd10920669a5fa002742d166c54c77876",
-   "demo/first.webp": "4312526d643d3bfa91c16c57c0faeb618b5623d58f37f6d2d93d348ec3cf7988"
+   "demo/first.webm": "710d37fe23f7459d2a05018a11f1101a5da965dd5092752953b1ece3cd2924f4",
+   "demo/first.webp": "acb31745cadf5941902e5c93695ff0254fb71b7ff15b84890657d1f0171a367b"
   }
  },
  "demo/news": {
@@ -80,11 +80,11 @@
   }
  },
  "own/first": {
-  "look": "8128fd40c0e49ea3",
+  "look": "2bcce93c90131d81",
   "seconds": 40,
   "files": {
-   "own/first.webm": "19b4a3305385db08c59ff82ce712004b2dd028f38f2ba0e003ca87bc1adcf028",
-   "own/first.webp": "a734c1b31c04beb333c03d9d6bb6c6876fd5ef6b96632dfb0c128d577a6fb68b"
+   "own/first.webm": "ed4e713ee48185befbb38c195f21199ec53d2cb55a83c8ea64be4ae98b71b188",
+   "own/first.webp": "e9ed078f285165b9545bdce1476c2c37baf4232162bf6607e856c14e907e19f2"
   }
  },
  "own/notices": {
@@ -112,10 +112,10 @@
   }
  },
  "own/splits": {
-  "look": "29353bc700db8c4a",
-  "seconds": 32,
+  "look": "f338ade9fd62f870",
+  "seconds": 31,
   "files": {
-   "own/splits.webm": "1c3ae503fdaac5e5e71b8166cdf86e0ebbdc8314822db107841acc6300e76184",
+   "own/splits.webm": "8677e921d29d6a66a3ae304abb0c9e36412b12f37c5d031f868bc659621b4e77",
    "own/splits.webp": "8da1e1a822d560944f2777a35f4ac40b553ec3ab3964ea05de57079bcb3d5cf9"
   }
  },
@@ -136,10 +136,10 @@
   }
  },
  "own/prices": {
-  "look": "99f8833d5bca3361",
+  "look": "023807d2e64a6304",
   "text": "The red bar “Old prices” at the top gives the day of the stored prices and the reason. Below it stands the part “My prices” with the button “Load new prices”.",
   "files": {
-   "own/prices.webp": "cecbd31ddf98107e767023566cb44a44c4358e5844ee782cee3a0c310124d146"
+   "own/prices.webp": "9a17b87c23aea4f2ebb5c7ff471e0a975a5417486fd0e0ae139abb33d52b0f17"
   }
  },
  "own/live": {
@@ -199,10 +199,10 @@
   }
  },
  "demo/privacy": {
-  "look": "8edc46f4201d72c6",
+  "look": "32c62eea6f53222d",
   "text": "The orange bar at the top of the public demo says: “Demo data: everything here is invented”.",
   "files": {
-   "demo/privacy.webp": "8b04a023c16b36f3d79aba05724d0b792251dd8b442f8ac15204c7c7930f60fb"
+   "demo/privacy.webp": "b331aca60c7c94dba79af26175da96e319a6fbc764e9bae5718fbce0e9f047b6"
   }
  },
  "own/problems": {
@@ -225,6 +225,14 @@
   "files": {
    "both/sales.webm": "4717a4928cd818e49e9497104bd51c00fd2860a036ba09b647484396117023ba",
    "both/sales.webp": "67af0ec7116c4b3873331fa48a8bc3c12e754f16f4f989d0803d4d4bee0332f9"
+  }
+ },
+ "both/cycle": {
+  "look": "ecd0a4f9555b8fc3",
+  "seconds": 42,
+  "files": {
+   "both/cycle.webm": "0ac290c84b940b6ef3a5129a41b3d6faca242dd3653ca1f7dcb247d4114f0dbd",
+   "both/cycle.webp": "ff6eccff2bdd4f037de9bdeb364b807df4ba588280de8c033cbcde35f31bc0b0"
   }
  }
 }

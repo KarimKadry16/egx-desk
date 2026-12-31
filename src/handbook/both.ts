@@ -149,6 +149,43 @@ export const both = (own: boolean): Topic[] => [
     ],
   },
   {
+    id: 'cycle',
+    title: 'Economic cycle',
+    chapter: 'Compare and judge',
+    pages: ['cycle'],
+    what: `In which phase the economy of ${own ? 'Egypt' : 'an invented country'} is: recovery, upswing, slowdown or downturn. A fixed rule decides it from the growth of the last quarters.`,
+    steps: [
+      'Read the box “Economic cycle” on “Overview”: the phase, the latest growth, price pressure and certainty.',
+      'Press “See how this is calculated”. Under “What each phase means” you can choose every phase.',
+      'Read “Why it says” with the numbers, and “Certainty” with everything that speaks against it.',
+      'Go through the questions under “What to check”. They change with the phase you choose.',
+      ...(own
+        ? [
+            'Open “Enter figures” after each decision of the central bank and when a new quarter is published. Enter the figure and its source.',
+          ]
+        : []),
+    ],
+    read: [
+      'Example with invented numbers: growth was 3% and 3.4% in the last two quarters, on average 3.2%. In the two before it was 3.8%, and usual is 2.5%. So growth is higher than usual but falling: a slowdown.',
+      '“Usual level” is the middle one of up to 20 earlier quarters. One extreme quarter hardly changes it.',
+      '**Downturn or recession?** In a downturn, growth is lower than usual and falling, but the economy can still grow a little. In a recession it is smaller than one year before, two quarters in a row. Then the box also says “recession”.',
+      '“Price pressure” is a separate line, made from inflation and its change in a year. If it is high, or if growth is close to a limit, certainty is always low.',
+      '“Unclear” means that figures are missing, too old or too close to both limits. The program does not guess.',
+      ...(own
+        ? [
+            'Growth figures appear about three months after the end of a quarter. If one is still missing after 100 days, or the interest rate is older than 60 days, a line reminds you.',
+            'If growth rates you entered differ too much from the loaded ones, they are not used, and the page says so.',
+          ]
+        : []),
+      '“Was the rule right?” compares every saved result with the figures known later.',
+    ],
+    not: [
+      'It is no forecast. It says where the economy was in the last quarters, not what comes next.',
+      'Share prices often move before the economy does. A phase is no reason to buy or sell.',
+      'The past looks better than it was: the page uses figures that were corrected later.',
+    ],
+  },
+  {
     id: 'sales',
     title: 'Sold shares',
     chapter: 'My money',

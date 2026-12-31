@@ -17,6 +17,7 @@ const COMMON = [
   'planner',
   'summary',
   'markets',
+  'cycle',
   'portfolio',
 ];
 // The browser tests check that every page of the menu really has its “?”

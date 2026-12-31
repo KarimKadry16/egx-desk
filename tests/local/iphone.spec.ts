@@ -77,6 +77,7 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
     'planner',
     'summary',
     'markets',
+    'cycle',
     'figures',
     'gems',
   ])
@@ -90,7 +91,9 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
       expect(await wide(phone), tab).toBeLessThanOrEqual(0);
       const left = await phone.evaluate(() => ({
         buttons: [...document.querySelectorAll<HTMLElement>('#view button')]
-          .filter((b) => b.offsetParent && !b.dataset.read && !b.dataset.f && !('today' in b.dataset))
+          .filter(
+            (b) => b.offsetParent && !b.dataset.read && !b.dataset.f && !('today' in b.dataset) && !b.dataset.phase,
+          )
           .map((b) => b.textContent),
         fields: [...document.querySelectorAll<HTMLInputElement>('#view :is(input, select)')].filter((x) => !x.disabled)
           .length,
@@ -106,6 +109,12 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
         await expect(phone.locator('[data-gram]').first()).toContainText('Euros per gram');
         expect(await serious(phone)).toEqual([]);
         await phone.screenshot({ path: info.outputPath(`phone-markets-${width}.png`), fullPage: true });
+      }
+      if (tab === 'cycle') {
+        await phone.getByRole('button', { name: 'Upswing' }).click();
+        await expect(phone.locator('#cycle-check h2')).toHaveText('What to check: upswing');
+        await expect(phone.locator('#view')).not.toContainText('please confirm', { useInnerText: true });
+        await expect(phone.locator('#cycle-enter')).toBeHidden();
       }
       if (tab === 'portfolio') expect(await phone.locator('main').innerText()).not.toMatch(/gold|silver|Austria|€/i);
       if (['watchlist', 'portfolio'].includes(tab)) {

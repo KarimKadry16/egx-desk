@@ -182,6 +182,33 @@ const VIDEOS: Scene[] = [
     },
   },
   {
+    ...{ id: 'cycle', copy: 'both', site: 'demo', hash: 'overview', hide: '#cycle-sectors' },
+    async play(s, page) {
+      const box = page.locator('#cycle-box');
+      await s.explain('1. The box shows the phase of the economy by a fixed rule.', box, 4.5, { top: 90 });
+      await s.click(box.getByText('See how this is calculated'));
+      await page.locator('#cycle-phases').waitFor();
+      await s.say('2. Choose a phase to see what it means.', 1.5);
+      await s.show(page.locator('#cycle-phases'), 90);
+      await s.click(page.getByRole('button', { name: 'Downturn' }));
+      await s.wait(3);
+      await s.click(page.getByRole('button', { name: 'Upswing' }));
+      await s.wait(1.5);
+      await s.explain(
+        '3. The last two quarters are compared with the two before and with the usual level.',
+        page.locator('#cycle-growth .panel'),
+        5.5,
+        { frame: true, top: 100 },
+      );
+      await s.explain('4. Here is the reason, and what speaks against it.', page.locator('#cycle-why'), 4.5, {
+        frame: true,
+        top: 90,
+      });
+      await s.explain('5. Questions to think about in this phase.', page.locator('#cycle-check'), 4.5, { top: 90 });
+      await s.say('The past months, not a forecast. No advice to buy or sell.', 3.5);
+    },
+  },
+  {
     ...{ id: 'stock', copy: 'both', site: 'demo', hash: 'watchlist' },
     async play(s, page) {
       await s.say('The watchlist has one part for each of your companies.', 3);
