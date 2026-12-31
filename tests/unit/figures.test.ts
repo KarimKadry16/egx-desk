@@ -16,7 +16,7 @@ import { browserSettings, compare, saver } from '../../src/own-settings.ts';
 import { ASSUMPTIONS } from '../../src/settings.ts';
 import { figure, invented, world } from '../local/world.ts';
 
-const SPLIT: PriceEvent = { date: '2026-07-08', ratio: 2, status: 'adjust' };
+const SPLIT: PriceEvent = { date: '2026-07-20', ratio: 2, status: 'adjust' };
 const all = (file: CompanyFigures, answer: 'correct' | 'wrong' | 'unsure' = 'correct') =>
   Object.fromEntries(file.figures.map((f) => [figureId(f), { answer, seal: seal(file, f), at: '2026-12-27' }]));
 const calc = (file: CompanyFigures, more: Partial<Parameters<typeof companyFigures>[0]> = {}) =>
@@ -36,7 +36,7 @@ describe('figures from the reports', () => {
   it('fits the figures to the price after a confirmed split, and does not stop the valuation', () => {
     const counts = [
       { date: '2025-12-31', shares: 1000 },
-      { date: '2026-07-08', shares: 2000 },
+      { date: '2026-07-20', shares: 2000 },
     ];
     const r = calc(invented(), { events: [SPLIT], counts });
     expect(r.missing).toBe('');
@@ -50,7 +50,7 @@ describe('figures from the reports', () => {
     expect(calc(file, { events: [SPLIT] }).stock.eps).toBe(2.5);
   });
   it('does not adjust a dividend from after the split', () => {
-    const file = invented({ dps: { day: '2026-07-08' } });
+    const file = invented({ dps: { day: '2026-07-20' } });
     expect(calc(file, { events: [SPLIT] }).stock).toMatchObject({ eps: 2.5, dps: 2 });
   });
   it('stops for any other change above 5%, also after a split', () => {
@@ -409,7 +409,7 @@ describe('figures from the reports', () => {
       expect(page).toContain('href="https://example.com/x"');
     });
     it('gives no value to a company whose number of shares changed', () => {
-      const counts = [{ date: '2026-11-25', shares: 1900 }];
+      const counts = [{ date: '2026-11-21', shares: 1600 }];
       const s = calc(mill(), { growth, counts });
       expect(s.missing).toContain('Not reliable yet');
       expect(s.stock.approved).toBeUndefined();
@@ -462,14 +462,14 @@ describe('figures from the reports', () => {
       expect(calc(x).stock.last12).toBeUndefined();
     });
     it('also after a change of the financial year', () => {
-      // Year to June, then six months to December, then calendar years
-      const x = invented({ profit: { from: '2024-07-01', day: '2025-06-30' } });
+      // Year to March, then nine months to December, then calendar years
+      const x = invented({ profit: { from: '2024-04-01', day: '2025-03-31' } });
       const n = { newer: true, currency: 'EGP' };
       x.figures.push(
         figure({ ...n, key: 'profit', printed: '4,000', from: '2026-01-01', day: '2026-09-30' }),
         figure({ ...n, key: 'profitBefore', printed: '3,500', from: '2025-01-01', day: '2025-09-30' }),
-        figure({ ...n, part: 'half', key: 'profit', printed: '2,600', from: '2025-07-01', day: '2025-12-31' }),
-        figure({ ...n, part: 'half', key: 'profitBefore', printed: '2,400', from: '2024-07-01', day: '2024-12-31' }),
+        figure({ ...n, part: 'half', key: 'profit', printed: '2,600', from: '2025-04-01', day: '2025-12-31' }),
+        figure({ ...n, part: 'half', key: 'profitBefore', printed: '2,400', from: '2024-04-01', day: '2024-12-31' }),
       );
       x.last12 = {
         plus: ['new-profit', 'new-half-profit', 'profit'],

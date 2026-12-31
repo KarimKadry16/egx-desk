@@ -22,7 +22,7 @@ const plain = (x: { text: string }) =>
 
 // Index 100 in January, 110 in June, 120 in October: easy to check by hand
 const INDEX = { '2026-01': 100, '2026-06': 110, '2026-10': 120 };
-const SPLIT = [{ date: '2026-07-08', ratio: 2, status: 'adjust' as const }];
+const SPLIT = [{ date: '2026-07-20', ratio: 2, status: 'adjust' as const }];
 
 describe('gains of purchases', () => {
   it('one purchase: by price, with dividends and after inflation', () => {
@@ -48,8 +48,8 @@ describe('gains of purchases', () => {
   });
   it('confirmed splits change only purchases before that day; the price paid stays', () => {
     const buy = [
-      { d: '2026-07-07', n: 100, p: 40 },
-      { d: '2026-07-08', n: 100, p: 20 },
+      { d: '2026-07-19', n: 100, p: 40 },
+      { d: '2026-07-20', n: 100, p: 20 },
       { n: 100, p: 20 },
     ];
     const { rows } = purchases({ buy, div: [] }, 25, SPLIT, INDEX);
@@ -121,7 +121,7 @@ describe('gains of purchases', () => {
     const trades = {
       XAAA: {
         buy: [
-          { d: '2026-01-05', n: 10, p: 40 },
+          { d: '2026-01-07', n: 10, p: 40 },
           { d: '2026-08-05', n: 20, p: 25 },
         ],
         div: [],
@@ -174,7 +174,7 @@ describe('the price index', () => {
     );
     return { w, asked, source, cpi };
   }
-  const trades = { XAAA: { buy: [{ d: '2026-01-05', n: 70, p: 12.5 }], div: [] } };
+  const trades = { XAAA: { buy: [{ d: '2026-01-07', n: 70, p: 12.5 }], div: [] } };
   it('is loaded once a day, only when it is needed, and tells the source nothing', async () => {
     const none = setup();
     await none.cpi.tick();
@@ -253,7 +253,7 @@ describe('the page My portfolio', () => {
     let c = make();
     expect(plain(myPortfolio(c))).toContain('Date missing.');
     expect(plain(myPortfolio(c))).toContain('Left out: 1 × date missing');
-    const values: Record<string, string> = { t: 'XAAA', d: '2026-01-05', n: '100', p: '10' };
+    const values: Record<string, string> = { t: 'XAAA', d: '2026-01-07', n: '100', p: '10' };
     expect(add(c, 'buy', (k) => values[k] ?? '')).toBe('');
     expect(add(c, 'div', (k) => ({ t: 'XAAA', d: '2026-06-01', a: '30' })[k] ?? '')).toBe('');
     c = make();
@@ -262,7 +262,7 @@ describe('the page My portfolio', () => {
       XAAA: {
         buy: [
           { n: 50, p: 12 },
-          { d: '2026-01-05', n: 100, p: 10 },
+          { d: '2026-01-07', n: 100, p: 10 },
         ],
         div: [{ d: '2026-06-01', a: 30 }],
       },
@@ -302,7 +302,7 @@ describe('the page My portfolio', () => {
       expect(setField(c, 'XAAA', 0, k, v)).toBe(false);
     expect(setField(c, 'XAAA', 5, 'n', '1')).toBe(false);
     expect(saved.trades).toBeUndefined();
-    expect(setField(c, 'XAAA', 0, 'd', '2026-01-05')).toBe(true);
+    expect(setField(c, 'XAAA', 0, 'd', '2026-01-07')).toBe(true);
     change(c, 'XAAA', (e) => e.buy.splice(0, 1));
     // Removed means removed: the old entry does not come back
     expect(book(make()).list).toEqual([]);
@@ -317,7 +317,7 @@ describe('the page My portfolio', () => {
     expect(plain(inflationNote('', '2026-12-26'))).toContain('No price index is loaded yet');
   });
   it('a month marked as wrong is not used, and the newest correct one counts', () => {
-    const trades = { XAAA: { buy: [{ d: '2026-01-05', n: 100, p: 10 }], div: [] } };
+    const trades = { XAAA: { buy: [{ d: '2026-01-07', n: 100, p: 10 }], div: [] } };
     const { w, make } = setup({ trades });
     const mark = (m: string) =>
       w.store.changeCpi((f) => (f.checks[m] = { answer: 'wrong', seal: cpiSeal(f.months, m), at: '2026-12-26' }));
@@ -328,7 +328,7 @@ describe('the page My portfolio', () => {
     expect(book(make()).all.real).toBeNull();
   });
   it('shows no gain while a split is not decided, or without a price', () => {
-    const buy = [{ d: '2026-01-05', n: 100, p: 10 }];
+    const buy = [{ d: '2026-01-07', n: 100, p: 10 }];
     const { w, make } = setup({ trades: { XAAA: { buy, div: [] }, XZZZ: { buy, div: [] }, XBBB: { buy, div: [] } } });
     w.store.changeCompany('XAAA', (c) => (c.events = [{ date: '2026-11-08', ratio: 2, status: 'ask' }]));
     const text = plain(myPortfolio(make()));
@@ -338,7 +338,7 @@ describe('the page My portfolio', () => {
     expect(text).not.toMatch(/NaN|undefined|Infinity/);
   });
   it('works empty and without a price index', () => {
-    const trades = { XAAA: { buy: [{ d: '2026-01-05', n: 100, p: 10 }], div: [] } };
+    const trades = { XAAA: { buy: [{ d: '2026-01-07', n: 100, p: 10 }], div: [] } };
     for (const c of [setup({}).make(), setup({ trades }, false).make()])
       expect(plain(myPortfolio(c))).not.toMatch(/NaN|undefined|Infinity/);
     expect(plain(myPortfolio(setup({ trades }, false).make()))).toContain('no real gain is shown');

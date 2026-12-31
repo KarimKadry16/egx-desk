@@ -59,7 +59,7 @@ describe('privacy guard', { timeout: 30_000 }, () => {
     const trades = {
       XAAA: {
         buy: [
-          { d: '2026-01-05', n: 70, p: 12.5 },
+          { d: '2026-01-07', n: 70, p: 12.5 },
           { n: 5, p: 0 },
         ],
         div: [],

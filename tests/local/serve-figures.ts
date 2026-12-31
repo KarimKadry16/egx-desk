@@ -9,7 +9,7 @@ import type { Row } from '../../src/calc/prices.ts';
 import { bars, figure, invented, world } from './world.ts';
 
 const w = world(['XAAA', 'XBBB']);
-const SPLIT = '2026-07-08';
+const SPLIT = '2026-07-20';
 for (const [t, split] of [
   ['XAAA', SPLIT],
   ['XBBB', ''],

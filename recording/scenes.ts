@@ -402,7 +402,7 @@ const VIDEOS: Scene[] = [
     async play(s, page) {
       const ask = page.locator('#own .note').first();
       await s.explain('Sometimes “My prices” asks about a split.', ask, 3.5, { frame: true, top: 150 });
-      await s.explain('A split of 2 for 1: twice as many shares, each at half the price.', ask, 4, {
+      await s.explain('A split of 5 for 1: five times as many shares, each at a fifth of the price.', ask, 4, {
         frame: true,
         top: 150,
       });
@@ -412,7 +412,7 @@ const VIDEOS: Scene[] = [
       });
       await s.say('2. If it was a real split, press this button.', 0.8);
       await s.click(page.locator('[data-step=decide][data-split]'), 0.5, page.getByText('Saved.'));
-      await s.explain('Saved. Older prices are now divided by 2.', page.locator('#own'), 3);
+      await s.explain('Saved. Older prices are now divided by 5.', page.locator('#own'), 3);
       await page.goto(page.url().replace(/#.*/, '#s-XBBB'));
       await s.explain(
         'All prices fit together again, and support and resistance are shown.',

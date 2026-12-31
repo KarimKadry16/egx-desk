@@ -244,7 +244,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
     await stock.getByRole('button', { name: 'Save rating' }).click();
   };
   const today = new Date();
-  await rate('Hold', '', '2026-01-05', 'Invented <b>Broker</b>');
+  await rate('Hold', '', '2026-01-07', 'Invented <b>Broker</b>');
   await rate('Buy', '30', today.toLocaleDateString('sv'), 'Invented Bank');
   await expect(stock.locator('.rated')).toHaveCount(2);
   await expect(stock.locator('.rated').first()).toContainText('Buy');
@@ -319,7 +319,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await buy.getByRole('button', { name: 'Add purchase' }).click();
   await expect(buy.getByRole('status')).toHaveText('Purchase of XAAA added.');
   const bought = page.locator('[data-buy="XAAA-1"]');
-  // Bought before the invented split of 8 July
+  // Bought before the invented split of 20 July
   await expect(bought).toContainText('these are 20 shares today');
   // Index 121 in February and 129 in October
   await expect(bought.locator('[data-result]')).toContainText(`Prices rose by ${((129 / 121 - 1) * 100).toFixed(1)}%`);

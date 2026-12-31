@@ -95,7 +95,7 @@ export function invented(change: Partial<Record<FigureKey, Partial<Figure>>> = {
     ['eps', '5'],
     ['equity', '20,000'],
     ['shares', '1,000', { currency: undefined }],
-    ['dps', '2', { day: '2026-04-19', report: 'meeting' }],
+    ['dps', '2', { day: '2026-05-17', report: 'meeting' }],
   ];
   const doc = { kind: 'statement' as const, url: 'https://example.com/report.pdf', published: '2026-03-01' };
   return {
@@ -191,6 +191,6 @@ export function world(watch: string[], now = '2026-12-27T14:00:00Z') {
   const setProfiles = (x: Record<string, ProfileFile>) =>
     writeFileSync(join(dir, 'local', 'profiles.json'), JSON.stringify(x));
   const setGems = (companies: Record<string, GemCompany>, left: { name: string; why: string }[] = []) =>
-    writeFileSync(join(dir, 'local', 'gems.json'), JSON.stringify({ read: '2026-12-29', companies, left }));
+    writeFileSync(join(dir, 'local', 'gems.json'), JSON.stringify({ read: '2026-12-30', companies, left }));
   return { dir, env, store, api, calls, answers, clock, setFigures, setGrowth, setAnalysts, setProfiles, setGems };
 }

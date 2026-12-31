@@ -60,8 +60,14 @@ function prices(last: number, end = LAST, jump = 0, count = 260): Row[] {
 }
 
 const REPORT = { kind: 'statement' as const, url: 'https://example.com/report.pdf', published: '2026-03-01' };
-function report(t: string, day = '2025-12-31', year = 'Year 2025'): CompanyFigures {
-  const x = COMPANIES[t]!;
+/** `parts`: what a later split makes out of one share of this report */
+function report(t: string, day = '2025-12-31', year = 'Year 2025', parts = 1): CompanyFigures {
+  const now = COMPANIES[t]!;
+  const x = {
+    ...{ ...now, shares: now.shares / parts, eps: now.eps * parts, before: now.before * parts },
+    ...{ equity: now.equity * parts, dps: now.dps * parts, cash: now.cash * parts },
+    ...{ invest: now.invest * parts, debt: now.debt * parts },
+  };
   const list: [FigureKey, number][] = [
     ['profit', x.eps],
     ['equity', x.equity],
@@ -101,7 +107,7 @@ function report(t: string, day = '2025-12-31', year = 'Year 2025'): CompanyFigur
         page: 14,
         picture: 'shares.png',
       }),
-      figure({ ...base, unit: 1, key: 'dps', printed: String(x.dps), day: '2026-04-19', report: 'meeting', page: 1 }),
+      figure({ ...base, unit: 1, key: 'dps', printed: String(x.dps), day: '2026-05-17', report: 'meeting', page: 1 }),
     ],
   };
 }
@@ -138,12 +144,12 @@ export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>)
     const rows = prices(COMPANIES[t]!.price, end, t === 'XBBB' && kind !== 'portfolio' ? 6.1 : 0);
     if (kind === 'split' && t === 'XBBB')
       rows.forEach(
-        (r, i) => r[0] < '2026-11-10' && (rows[i] = [r[0], r[1] * 2, r[2] * 2, r[3] * 2, r[4] * 2, r[5] / 2]),
+        (r, i) => r[0] < '2026-10-13' && (rows[i] = [r[0], r[1] * 5, r[2] * 5, r[3] * 5, r[4] * 5, r[5] / 5]),
       );
     w.store.savePrices(t, { loaded: now, rows });
     w.store.changeCompany(t, (c) => {
       c.checked = '2026-12-20';
-      if (kind === 'split' && t === 'XBBB') c.events = [{ date: '2026-11-10', ratio: 2, status: 'ask' }];
+      if (kind === 'split' && t === 'XBBB') c.events = [{ date: '2026-10-13', ratio: 5, status: 'ask' }];
     });
   }
   w.store.savePrices('EGX30', { loaded: now, rows: prices(1000, end) });
@@ -151,6 +157,7 @@ export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>)
   if (!few) {
     const files = Object.fromEntries(tickers.map((t) => [t, report(t)]));
     if (kind === 'year') files.XAAA = changedYear();
+    if (kind === 'split') files.XBBB = report('XBBB', undefined, undefined, 5);
     w.setFigures(files);
     for (const [t, file] of Object.entries(files)) {
       if (kind === 'check' && t === 'XAAA') continue;
@@ -175,7 +182,7 @@ export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>)
   if (kind !== 'portfolio' && kind !== 'gems') news(w);
   markets(w);
   const trades = {
-    XAAA: { buy: [{ d: '2025-06-15', n: 50, p: 30 }], div: [{ d: '2026-04-19', a: 120 }] },
+    XAAA: { buy: [{ d: '2025-06-15', n: 50, p: 30 }], div: [{ d: '2026-05-17', a: 120 }] },
     XBBB: { buy: [{ d: '2025-06-15', n: 100, p: 10 }], div: [] },
   };
   if (kind !== 'portfolio') w.store.changeSettings({ trades }, '2026-12-24');
@@ -204,22 +211,22 @@ function save(path: string, content: Buffer) {
   writeFileSync(path, content);
 }
 
-/** Amber Mills moved the end of its year from June to December: the example of the Handbook */
+/** Amber Mills moved the end of its year from March to September: the example of the Handbook */
 function changedYear() {
-  const x = report('XAAA', '2025-06-30', 'Year to 30 June 2025');
+  const x = report('XAAA', '2025-03-31', 'Year to 31 March 2025');
   for (const f of x.figures) {
-    if (f.key === 'profitBefore') f.day = '2024-06-30';
+    if (f.key === 'profitBefore') f.day = '2024-03-31';
     if (f.unit === 1000 && f.key !== 'shares' && f.key !== 'equity' && f.key !== 'debt')
-      f.from = f.key === 'profitBefore' ? '2023-07-01' : '2024-07-01';
+      f.from = f.key === 'profitBefore' ? '2023-04-01' : '2024-04-01';
   }
   x.yearEnd = {
-    last: '2025-06-30',
-    short: { from: '2025-07-01', to: '2025-12-31' },
-    next: { from: '2026-01-01', to: '2026-12-31' },
+    last: '2025-03-31',
+    short: { from: '2025-04-01', to: '2025-09-30' },
+    next: { from: '2025-10-01', to: '2026-09-30' },
     source: ['Invented decision', 'https://example.com/decision'],
-    published: '2025-06-20',
+    published: '2025-03-11',
   };
-  const part = { unit: 1000, newer: true, day: '2025-12-31', from: '2025-07-01', period: 'Six months to 31 Dec 2025' };
+  const part = { unit: 1000, newer: true, day: '2025-09-30', from: '2025-04-01', period: 'Six months to 30 Sep 2025' };
   x.figures.push(figure({ ...part, key: 'profit', printed: '430,000' }));
   return x;
 }
@@ -268,7 +275,7 @@ function news(w: World) {
       item('n2', '2026-12-26T08:00:00Z', 'Amber Mills buys a new mill', ['XAAA'], 'alborsa'),
       item('n3', '2026-12-25T12:00:00Z', 'The exchange ends the week higher', [], 'hapi'),
       item('n4', '2026-12-23T09:00:00Z', 'Delta Orchard reports a larger harvest', ['XDDD'], 'enterprise'),
-      item('n5', '2026-12-22T09:00:00Z', 'Copper Lane Bank opens ten branches', ['XCCC'], 'amwal'),
+      item('n5', '2026-12-21T09:00:00Z', 'Copper Lane Bank opens ten branches', ['XCCC'], 'amwal'),
     ];
   });
 }

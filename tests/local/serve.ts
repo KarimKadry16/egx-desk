@@ -5,8 +5,8 @@ import { bars, world } from './world.ts';
 
 const w = world(['XAAA', 'XBBB', 'XCCC']);
 w.answers.set('eod/XAAA.EGX', { body: bars('2026-12-27', 240, 50) });
-w.answers.set('eod/XBBB.EGX', { body: bars('2026-12-27', 240, 80, 1e6, '2026-11-10') });
-w.answers.set('splits/XBBB.EGX', { body: [{ date: '2026-11-10', split: '2.000000/1.000000' }] });
+w.answers.set('eod/XBBB.EGX', { body: bars('2026-12-27', 240, 80, 1e6, '2026-10-13') });
+w.answers.set('splits/XBBB.EGX', { body: [{ date: '2026-10-13', split: '2.000000/1.000000' }] });
 w.answers.set('eod/XCCC.EGX', { body: bars('2026-12-27', 240, 20, 9000) });
 w.answers.set('eod/XDDD.EGX', { body: bars('2026-12-27', 4, 20) });
 w.answers.set('eod/EGX30.INDX', { body: bars('2026-12-27', 240, 9000) });

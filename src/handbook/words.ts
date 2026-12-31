@@ -81,7 +81,7 @@ export const WORDS: Word[] = [
   {
     word: 'Split',
     also: ['splits'],
-    text: 'One share becomes several, and the price falls in step. 100 shares at EGP 40 become 200 shares at EGP 20. You own as much as before.',
+    text: 'One share becomes several, and the price falls in step. 100 shares at EGP 40 become 500 shares at EGP 8. You own as much as before.',
   },
   {
     word: 'Support',

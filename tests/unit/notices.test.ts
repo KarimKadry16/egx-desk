@@ -95,14 +95,14 @@ describe('notices', () => {
 describe('reports that are due', () => {
   const file = () => {
     const f = invented();
-    f.reports.new = { ...f.reports.year!, title: 'Q3', published: '2026-11-10' };
+    f.reports.new = { ...f.reports.year!, title: 'Q3', published: '2026-11-08' };
     f.figures.push(figure({ key: 'profit', newer: true, report: 'new', day: '2026-09-30' }));
     return f;
   };
   it('are expected a year after the last ones', () => {
     expect(reportsDue(file(), '2027-02-28')).toEqual([]);
     expect(reportsDue(file(), '2027-03-01')).toEqual([{ full: true, end: '2026-12-31', last: '2026-03-01' }]);
-    expect(reportsDue(file(), '2027-11-10').map((x) => x.end)).toEqual(['2026-12-31', '2027-09-30']);
+    expect(reportsDue(file(), '2027-11-08').map((x) => x.end)).toEqual(['2026-12-31', '2027-09-30']);
   });
   it('a later quarter does not replace a missing full year', () => {
     const f = file();
@@ -127,7 +127,7 @@ describe('a company that moved the end of its year', () => {
     f.yearEnd = {
       ...{ last: '2025-12-31', short: { from: '2026-01-01', to: '2026-06-30' } },
       next: { from: '2026-07-01', to: '2027-06-30' },
-      ...{ source: ['Invented decision', 'https://example.com/year'], published: '2026-03-26', ...change },
+      ...{ source: ['Invented decision', 'https://example.com/year'], published: '2026-04-14', ...change },
     };
     f.figures[0]!.from = '2025-01-01';
     const short = { ...f.reports.year!, title: 'Short period', published: '2026-08-15' };
@@ -185,17 +185,17 @@ describe('a company that moved the end of its year', () => {
     const { w, see } = start(20);
     see();
     const f = moved({
-      ...{ last: '2025-06-30', short: { from: '2025-07-01', to: '2025-12-31' } },
+      ...{ last: '2025-03-31', short: { from: '2025-04-01', to: '2025-12-31' } },
       next: { from: '2026-01-01', to: '2026-12-31' },
     });
-    for (const x of f.figures) if (x.day === '2025-12-31') x.day = '2025-06-30';
-    f.figures[0]!.from = '2024-07-01';
+    for (const x of f.figures) if (x.day === '2025-12-31') x.day = '2025-03-31';
+    f.figures[0]!.from = '2024-04-01';
     Object.assign(f.figures.at(-1)!, { day: '2025-12-31' });
-    f.reports.half!.published = '2026-02-17';
+    f.reports.half!.published = '2026-02-19';
     w.setFigures({ XAAA: f });
     const due = (day: string) => see(new Date(day + 'T10:00:00Z')).filter((x) => x.id.startsWith('report-'));
-    expect(due('2027-02-16')).toEqual([]);
-    expect(due('2027-02-17')[0]!.text).toContain(
+    expect(due('2027-02-18')).toEqual([]);
+    expect(due('2027-02-19')[0]!.text).toContain(
       '1 Jan 2026 to 31 Dec 2026 is expected in early 2027, exact date not known',
     );
   });

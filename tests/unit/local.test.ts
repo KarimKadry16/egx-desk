@@ -79,11 +79,11 @@ describe('splits and number of shares', () => {
   it('stops the valuation after a change of more than 5%, until the figures are newer', () => {
     const counts = [
       { date: '2026-01-01', shares: 100 },
-      { date: '2026-06-01', shares: 188, reason: 'merger' },
+      { date: '2026-06-01', shares: 150, reason: 'merger' },
     ];
-    expect(sharesChanged(counts)).toMatchObject({ date: '2026-06-01', reason: 'merger', change: expect.closeTo(88) });
+    expect(sharesChanged(counts)).toMatchObject({ date: '2026-06-01', reason: 'merger', change: expect.closeTo(50) });
     expect(sharesChanged(counts, { date: '2026-03-31', shares: 100 })).not.toBeNull();
-    expect(sharesChanged(counts, { date: '2026-06-30', shares: 188 })).toBeNull();
+    expect(sharesChanged(counts, { date: '2026-06-30', shares: 150 })).toBeNull();
     expect(sharesChanged([counts[0]!, { date: '2026-02-01', shares: 105 }])).toBeNull();
     expect(sharesChanged([counts[0]!, { date: '2026-02-01', shares: 94 }])).not.toBeNull();
     expect(sharesChanged([])).toBeNull();
@@ -203,7 +203,7 @@ describe('loading', () => {
 });
 
 describe('questions to the owner', () => {
-  const SPLIT = '2026-11-10';
+  const SPLIT = '2026-10-13';
   async function split(reported: boolean) {
     const w = world(['XAAA']);
     deliver(w);
@@ -234,19 +234,19 @@ describe('questions to the owner', () => {
     const w = world(['XAAA']);
     deliver(w);
     w.store.changeCompany('XAAA', (c) => {
-      c.events = [{ date: '2026-11-25', status: 'never', reason: 'merger' }];
+      c.events = [{ date: '2026-11-21', status: 'never', reason: 'merger' }];
       c.shares = [
-        { date: '2026-11-24', shares: 100 },
-        { date: '2026-11-25', shares: 188, reason: 'merger' },
+        { date: '2026-11-20', shares: 100 },
+        { date: '2026-11-21', shares: 150, reason: 'merger' },
       ];
     });
-    w.answers.set('splits/XAAA.EGX', { body: [{ date: '2026-11-29', split: '1.88/1' }] });
+    w.answers.set('splits/XAAA.EGX', { body: [{ date: '2026-11-29', split: '1.5/1' }] });
     await load(w);
     const before = page(w).data.DAILY.XAAA;
     await checkSplits(w.store, w.api, w.clock.now);
     expect(page(w).status.questions).toEqual([]);
     expect(page(w).data.DAILY.XAAA).toEqual(before);
-    expect(page(w).data.STOCKS.XAAA!.missing).toContain('Not reliable yet: the number of shares changed by 88%');
+    expect(page(w).data.STOCKS.XAAA!.missing).toContain('Not reliable yet: the number of shares changed by 50%');
   });
   it('splits are checked once in 30 days', async () => {
     const w = world(['XAAA', 'XBBB']);
