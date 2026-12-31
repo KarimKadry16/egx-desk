@@ -6,7 +6,14 @@ const ORDER =
   'start first prices live today notices news stock check file year splits value opinions levels summary groups compare find gems markets planner inflation portfolio metals share iphone privacy problems words'.split(
     ' ',
   );
-export const CHAPTERS: Chapter[] = ['Start', 'My companies', 'Compare and judge', 'My money', 'My copy', 'Words'];
+export const CHAPTERS: Chapter[] = [
+  'Start',
+  'My companies',
+  'Compare and judge',
+  'My money',
+  'Privacy and help',
+  'Words',
+];
 
 /** The topics this copy really has: every page they explain must exist */
 export const available = (topics: Topic[], pages: string[]) =>

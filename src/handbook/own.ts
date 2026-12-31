@@ -51,7 +51,7 @@ const MAC: Topic[] = [
   {
     id: 'share',
     title: 'Send company figures to another person',
-    chapter: 'My copy',
+    chapter: 'Privacy and help',
     pages: ['share'],
     what: 'Makes a file with your checked figures from company reports, for a person with an own copy of EGX Desk.',
     steps: [
@@ -71,7 +71,7 @@ const MAC: Topic[] = [
   {
     id: 'iphone',
     title: 'iPhone at home',
-    chapter: 'My copy',
+    chapter: 'Privacy and help',
     pages: ['iphone'],
     what: 'The same pages on your iPhone, in your own Wi-Fi, only for looking.',
     steps: [
@@ -419,7 +419,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
     {
       id: 'privacy',
       title: 'Privacy',
-      chapter: 'My copy',
+      chapter: 'Privacy and help',
       pages: [],
       what: 'The green bar at the top says “Private: real data, only on this computer”.',
       steps: mac
@@ -442,7 +442,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
     {
       id: 'problems',
       title: 'When something does not work',
-      chapter: 'My copy',
+      chapter: 'Privacy and help',
       pages: [],
       what: 'The most common problems and what to do. Your data is safe in all these cases, because it stays in the files on your computer.',
       steps: [

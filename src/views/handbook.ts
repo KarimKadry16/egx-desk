@@ -128,6 +128,10 @@ function card(x: Topic, topics: Topic[], video?: Video) {
   </article>`;
 }
 
+/** “All topics” on a narrow screen. A wide one has them beside every topic. */
+const ALL = 'all';
+
+/** The menu opens the topic about the first page, in every copy. So does an address without a topic. */
 export function handbook(
   topics: Topic[],
   id: string,
@@ -135,7 +139,8 @@ export function handbook(
   back?: Back,
   videos: Map<string, Video> = new Map(),
 ) {
-  const now = topics.find((x) => x.id === id);
+  const topic = (id: string) => topics.find((x) => x.id === id);
+  const now = id === ALL ? undefined : (topic(id) ?? topic('first') ?? topics[0]);
   return html`<div class="top">
       <h1>Handbook</h1>
       <p class="dim">
@@ -156,7 +161,7 @@ export function handbook(
     <div id="hb-results">${results(topics, question)}</div>
     ${
       now
-        ? html`<p class="hb-all"><a href="#handbook">All topics</a></p>
+        ? html`<p class="hb-all"><a href="#h-${ALL}">All topics</a></p>
             <div class="hb">
               <div role="navigation" class="hb-list" aria-label="Topics">${contents(topics, now)}</div>
               ${card(now, topics, videos.get(now.id))}

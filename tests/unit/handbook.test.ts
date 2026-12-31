@@ -169,7 +169,21 @@ describe('words of the glossary in a text', () => {
   });
 });
 
-it('an unknown topic opens the contents', () => {
-  expect(handbook(COPIES.demo, 'nothing', '').text).toContain('hb-start');
+it('the menu and an unknown topic open the topic about the first page, “All topics” the whole list', () => {
+  for (const [copy, topics] of Object.entries(COPIES)) {
+    for (const id of ['', 'nothing']) {
+      const page = handbook(topics, id, '').text;
+      expect(page, copy).toContain('data-topic="first"');
+      expect(page.match(/aria-current="true"/g), copy).toHaveLength(1);
+      expect(page, copy).toContain('href="#h-all"');
+      expect(page, copy).not.toContain('hb-start');
+    }
+    const all = handbook(topics, 'all', '').text;
+    expect(all, copy).toContain('hb-start');
+    expect(all, copy).not.toContain('data-topic');
+    for (const x of topics) expect(all, copy).toContain(`href="#h-${x.id}"`);
+    expect(all).toContain('Privacy and help');
+    expect(topics.map((x) => x.id)).not.toContain('all');
+  }
   expect(handbook(COPIES.demo, 'value', '', { hash: 's-XBNK', title: 'Watchlist' }).text).toContain('href="#s-XBNK"');
 });

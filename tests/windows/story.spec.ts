@@ -216,7 +216,10 @@ test('first start, key, companies, prices, and an update that keeps everything',
     if (href !== '#handbook') await expect(page.locator('main h1 + .help'), href).toHaveCount(1);
   }
   await page.goto(`${HOME}#handbook`);
+  await expect(page.locator('#topic h2')).toHaveText('Start and first page');
+  await expect(page.locator('#topic video')).toBeVisible();
   await page.screenshot({ path: info.outputPath('handbook.png'), fullPage: true });
+  await page.goto(`${HOME}#h-all`);
   const topics = await page.locator('.hb-start a').evaluateAll((l) => l.map((a) => a.getAttribute('href')!));
   expect(topics).toEqual(expect.arrayContaining(['#h-start', '#h-file']));
   for (const t of topics) {

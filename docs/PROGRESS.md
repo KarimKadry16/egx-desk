@@ -170,6 +170,7 @@
 ## Handbook
 
 - New page "Handbook" in every copy: contents, one page for each topic, search while typing, glossary. Without internet, without new libraries. 13 topics in the demo, 26 on the Mac, 24 in the Windows copy.
+- The menu opens the topic about the first page at once, with all topics on the left. On a narrow screen "All topics" opens the list.
 - Each copy shows only the topics whose pages it has. The public demo does not contain the private texts.
 - A small "?" beside the title of each page and beside important parts opens the topic. "Back" returns to the same place, also with a form that is only half filled in.
 - **Videos:** silent, with captions, in the topic itself. They load only after a click, and the steps in the text say the same. 17 videos. While something is explained, the pointer stands beside the caption and covers nothing.

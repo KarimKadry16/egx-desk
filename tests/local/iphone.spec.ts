@@ -59,7 +59,7 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
   expect(sent).not.toMatch(/metals|cpiEuro|3456\.78|"g24"/i);
   await page.goto('/#portfolio');
   await expect(page.locator('#piece-0')).toContainText('77.75 g');
-  await phone.goto(PHONE + '/#handbook');
+  await phone.goto(PHONE + '/#h-all');
   await expect(phone.locator('main h1')).toBeVisible();
   expect(await phone.locator('main').innerText()).not.toContain('My gold and silver');
 
@@ -143,6 +143,10 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
   await play.click();
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.3);
   await phone.goto(`${PHONE}/#handbook`);
+  await expect(phone.locator('#topic')).toHaveAttribute('data-topic', 'first');
+  await expect(phone.locator('.hb-list')).toBeHidden();
+  await phone.screenshot({ path: info.outputPath('phone-first-topic.png') });
+  await phone.getByRole('link', { name: 'All topics' }).click();
   await expect(phone.locator('.hb-start')).not.toContainText('iPhone at home');
   await phone.goto(`${PHONE}/#portfolio`);
   await expect(phone.locator('[data-gain=XAAA] td').nth(2)).toHaveAttribute('data-label', 'Paid');
