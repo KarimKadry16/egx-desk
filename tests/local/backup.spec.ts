@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
+// The key of the file is slow to calculate on purpose
+const slow = expect.configure({ timeout: 20_000 });
 const [OLD, NEW] = ['http://localhost:4202', 'http://localhost:4203'];
 const PASSWORD = 'an invented password';
 
@@ -36,12 +38,12 @@ test('a backup is made, and put back on an empty computer and on the same one', 
 
   const said = page.locator('[data-backup-form=make] [role=status]');
   await make(page, PASSWORD, PASSWORD + 'x');
-  await expect(said).toHaveText('The two passwords are not the same.');
+  await slow(said).toHaveText('The two passwords are not the same.');
   const saving = page.waitForEvent('download');
   await make(page);
   const download = await saving;
   expect(download.suggestedFilename()).toMatch(/^EGX-Desk-backup-\d{4}-\d\d-\d\d\.egxbackup$/);
-  await expect(said).toContainText('Backup made:');
+  await slow(said).toContainText('Backup made:');
   await expect(page.locator('#backup [data-last]')).toContainText('The last backup is from');
   const file = readFileSync(await download.path());
   expect(file.includes('XAAA')).toBe(false);
@@ -56,9 +58,9 @@ test('a backup is made, and put back on an empty computer and on the same one', 
   await other.goto(NEW + '/#backup');
   const result = other.locator('#restore-result');
   await look(other, file, 'another password 1');
-  await expect(result).toContainText('The password is wrong, or the file is damaged. Nothing was changed.');
+  await slow(result).toContainText('The password is wrong, or the file is damaged. Nothing was changed.');
   await look(other, Buffer.from('a holiday picture'));
-  await expect(result).toContainText('This is not a backup file of EGX Desk');
+  await slow(result).toContainText('This is not a backup file of EGX Desk');
   await look(other, file);
   await expect(result.locator('.facts div')).toHaveText([
     'Companies on the watchlist2',
@@ -75,7 +77,7 @@ test('a backup is made, and put back on an empty computer and on the same one', 
     await other.screenshot({ path: info.outputPath(`backup-${width}.png`), fullPage: true });
   }
   await other.getByRole('button', { name: 'Put this backup back' }).click();
-  await expect(result).toContainText('The backup is back:');
+  await slow(result).toContainText('The backup is back:');
   await other.goto(NEW + '/#portfolio');
   await expect(other.locator('[data-gain=XAAA]')).toContainText('4,000');
 
@@ -92,7 +94,7 @@ test('a backup is made, and put back on an empty computer and on the same one', 
   await page.goto(OLD + '/#backup');
   await look(page, file);
   await page.getByRole('button', { name: 'Put this backup back' }).click();
-  await expect(page.locator('#restore-result')).toContainText('The earlier files are in');
+  await slow(page.locator('#restore-result')).toContainText('The earlier files are in');
   const old = before.locator('form[data-new=buy]');
   await old.getByLabel('Shares').fill('9');
   await old.getByLabel('Price paid for a share, EGP').fill('10');
@@ -103,7 +105,7 @@ test('a backup is made, and put back on an empty computer and on the same one', 
   await expect(page.locator('[data-gain=XAAA] td').nth(2)).toHaveText('4,000');
   await page.goto(OLD + '/#backup');
   await look(page, file);
-  await expect(page.locator('#restore-result')).toContainText('There is nothing to put back, and the backup is fine.');
+  await slow(page.locator('#restore-result')).toContainText('There is nothing to put back, and the backup is fine.');
   await other.context().close();
   expect([...bad, ...bad2]).toEqual([]);
 });
@@ -125,13 +127,13 @@ test('Chrome: the place is asked for first, and the saved file is read again', a
   const said = page.locator('[data-backup-form=make] [role=status]');
   await mode('cancel');
   await make(page);
-  await expect(said).toHaveText('Not saved, because no place was chosen.');
+  await slow(said).toHaveText('Not saved, because no place was chosen.');
   await mode('broken');
   await make(page);
-  await expect(said).toContainText('The file was not written correctly.');
+  await slow(said).toContainText('The file was not written correctly.');
   await mode('good');
   await make(page);
-  await expect(said).toContainText('It was read again after saving and is complete.');
+  await slow(said).toContainText('It was read again after saving and is complete.');
 });
 
 test('start at sign-in is off, and can be switched on and off', async ({ page }) => {
