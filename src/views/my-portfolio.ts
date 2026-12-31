@@ -1,6 +1,6 @@
-// "My portfolio": purchases, received dividends, own gold and silver, and what is left after inflation
+// "My portfolio": purchases, sales, received dividends, own gold and silver, and what is left after inflation
 import { inCurrency } from '../calc/metals';
-import { entries, gains, newest, purchases, type Index, type Row } from '../calc/real';
+import { entries, gains, newest, purchases, received, type Index } from '../calc/real';
 import type { CpiPage } from '../data/types';
 import type { Context } from '../state';
 import { dayText, f, pc } from '../ui/format';
@@ -27,8 +27,8 @@ const cell = (g: Gain, part = false) =>
         >${part ? html`<br /><span class="small" style="color:var(--mid)">not all purchases</span>` : ''}
       </td>`
     : html`<td>–</td>`;
-const tile = (name: string, g: Gain, id: string) =>
-  html`<div data-total="${id}">
+const tile = (name: string, g: Gain, id: string, sold = false) =>
+  html`<div ${sold ? html`data-sold-total="${id}"` : html`data-total="${id}"`}>
     <span>${name}</span><b style="${g ? `color:${colour(g.amount)}` : ''}">${g?.pct == null ? '–' : pc(g.pct)}</b
     ><span>${g ? `EGP ${money(g.amount)}` : 'not available'}</span>
   </div>`;
@@ -39,25 +39,31 @@ export function book(c: Context) {
   const index = usable(data.cpi);
   const list = companies(c).flatMap((t) => {
     const e = entries(state.trades, state.hold, t);
-    if (!e.buy.length && !e.div.length) return [];
+    if (!e.buy.length && !e.div.length && !e.sell.length) return [];
     const s = state.get(t);
-    const problem = !s?.p
-      ? 'There is no price, so no gain is shown.'
-      : data.DAILY[t]?.stop
-        ? `${data.DAILY[t]!.stop} Until then no gain is shown.`
+    const { rows, sold, unassigned, short } = purchases(e, s?.p ?? 0, s?.splits, index);
+    // `both`: concerns the number of shares, so neither open nor sold ones can be calculated
+    const both = data.DAILY[t]?.stop
+      ? `${data.DAILY[t]!.stop} Until then no gain is shown.`
+      : short
+        ? 'More shares are sold than you had on that day, so no gain is shown. Please check the purchases, the sales, and splits or free shares.'
         : '';
-    const { rows, unassigned } = purchases(e, s?.p ?? 0, s?.splits, index);
-    return [{ t, name: s?.n ?? t, s, e, rows, unassigned, problem, sum: gains(rows) }];
+    const problem = both || (rows.length && !s?.p ? 'There is no price, so no gain is shown.' : '');
+    return [{ t, name: s?.n ?? t, s, e, rows, sold, unassigned, both, problem, sum: gains(rows), done: gains(sold) }];
   });
   const counted = list.filter((x) => !x.problem);
   const rows = counted.flatMap((x) => x.rows);
-  return { list, counted, rows, index, last: newest(index), all: gains(rows) };
+  // Realised gains need no price of today
+  const sold = list.filter((x) => !x.both).flatMap((x) => x.sold);
+  return { list, counted, rows, sold, index, last: newest(index), all: gains(rows), done: gains(sold) };
 }
 type Book = ReturnType<typeof book>;
 
+/** Shares still owned */
 function totals({ all, rows, list, counted, last }: Book) {
   const left = list.filter((x) => x.problem);
-  return html`<div class="facts" id="totals">
+  return html`<h3 style="margin:18px 0 8px">Shares you still own: open gains</h3>
+    <div class="facts" id="totals">
       ${tile('Price gain', all.price, 'price')}${tile('Gain with dividends', all.total, 'total')}${tile(
         last ? `Real gain, in money of ${monthText(last)}` : 'Real gain after inflation',
         all.real,
@@ -83,38 +89,103 @@ function totals({ all, rows, list, counted, last }: Book) {
           </tr>
         </thead>
         <tbody>
-          ${counted.map(
+          ${counted
+            .filter((x) => x.rows.length)
+            .map(
+              (x) =>
+                html`<tr data-gain="${x.t}">
+                  <td class="name"><a href="#s-${x.t}">${x.t}</a></td>
+                  <td>
+                    ${f(
+                      x.rows.reduce((a, r) => a + r.shares, 0),
+                      0,
+                    )}
+                  </td>
+                  <td>${f(x.sum.cost, 0)}</td>
+                  <td>${f(x.sum.value, 0)}</td>
+                  ${cell(x.sum.price)}${cell(x.sum.total)}${cell(x.sum.real, x.sum.without > 0)}
+                </tr>`,
+            )}
+        </tbody>
+      </table>
+    </div>
+    <p class="small dim" style="margin-top:10px">
+      Amounts in EGP. Gains are since each purchase, not per year. EGX Desk adds no fees itself: they are included if
+      the price you entered already contains them. Tax is not included.
+    </p>`;
+}
+
+/** Sold shares, never added to the open ones */
+function realised({ list, sold, done, last }: Book) {
+  const some = list.filter((x) => !x.both && x.sold.length);
+  if (!some.length) return '';
+  const fees = some.flatMap((x) => x.e.sell).reduce((a, s) => a + (s.fee ?? 0), 0);
+  return html`<section id="realised">
+    <h3 style="margin:26px 0 8px">Shares you sold: realised gains</h3>
+    <div class="facts">
+      ${tile('Price gain, after fees', done.price, 'price', true)}${tile('Gain with dividends', done.total, 'total', true)}${tile(
+        last ? `Real gain, in money of ${monthText(last)}` : 'Real gain after inflation',
+        done.real,
+        'real',
+        true,
+      )}
+    </div>
+    <p>
+      Paid EGP ${f(done.cost, 0)}, received EGP ${f(done.value, 0)} after fees and taxes of EGP ${f(fees, 0)}, dividends
+      while you owned them EGP ${f(done.div, 0)}.
+      ${done.without ? html`<span data-covered style="color:var(--mid)">The real gain covers only shares bought for EGP ${f(done.covered, 0)}. Left out: ${reasons(sold).join(', ')}.</span>` : ''}
+    </p>
+    <div class="scroll">
+      <table id="sold">
+        <thead>
+          <tr>
+            <th class="name">Company</th>
+            <th>Shares sold</th>
+            <th>Paid</th>
+            <th>Received</th>
+            <th>Price gain</th>
+            <th>With dividends</th>
+            <th>Real gain</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${some.map(
             (x) =>
-              html`<tr data-gain="${x.t}">
+              html`<tr data-sold="${x.t}">
                 <td class="name"><a href="#s-${x.t}">${x.t}</a></td>
                 <td>
                   ${f(
-                    x.rows.reduce((a, r) => a + r.shares, 0),
+                    x.sold.reduce((a, r) => a + r.shares, 0),
                     0,
                   )}
                 </td>
-                <td>${f(x.sum.cost, 0)}</td>
-                <td>${f(x.sum.value, 0)}</td>
-                ${cell(x.sum.price)}${cell(x.sum.total)}${cell(x.sum.real, x.sum.without > 0)}
+                <td>${f(x.done.cost, 0)}</td>
+                <td>${f(x.done.value, 0)}</td>
+                ${cell(x.done.price)}${cell(x.done.total)}${cell(x.done.real, x.done.without > 0)}
               </tr>`,
           )}
         </tbody>
       </table>
     </div>
     <p class="small dim" style="margin-top:10px">
-      Amounts in EGP. Gains are since each purchase, not per year. EGX Desk adds no fees itself: they are included if
-      the price you entered already contains them. Tax and sales are not included: if you sold shares, lower the number
-      of that purchase.
-    </p>`;
+      Amounts in EGP. The oldest shares count as sold first. Your broker or the tax office may count differently.
+      Realised and open gains are never added.
+    </p>
+  </section>`;
 }
 
 const field = (label: string, input: unknown) => html`<label>${label}${input as never}</label>`;
 const closed = (d?: string) => !!d && [5, 6].includes(new Date(d).getUTCDay());
 
-function purchase(t: string, r: Row, i: number, today: string, problem: string) {
-  const { buy } = r;
+function purchase(x: Book['list'][number], i: number, today: string) {
+  const { t, problem } = x;
+  const buy = x.e.buy[i]!;
+  const r = x.rows.find((y) => y.i === i);
+  const gone = x.sold.filter((y) => y.i === i).reduce((a, y) => a + y.shares, 0);
   const at = html`data-trade="${t}" data-i="${i}"`;
-  const g = gains([r]);
+  const g = r && gains([r]);
+  const count = (n: number) => f(n, n % 1 ? 2 : 0);
+  const now = (r?.shares ?? 0) + gone;
   return html`<div class="panel" style="margin-top:12px" data-buy="${t}-${i}">
     <div class="sl">
       ${field('Date of purchase', html`<input type="date" min="1992-01-01" max="${today}" value="${buy.d ?? ''}" ${at} data-k="d" id="buy-${t}-${i}-d" />`)}
@@ -123,9 +194,10 @@ function purchase(t: string, r: Row, i: number, today: string, problem: string) 
     </div>
     ${buy.d ? '' : html`<p style="color:var(--mid);margin:12px 0 0"><b>Date missing.</b> No real gain for this purchase. The number is taken as today’s shares. When you add the date, enter shares and price as they were on that day.</p>`}
     ${closed(buy.d) ? html`<p style="color:var(--mid);margin:12px 0 0">This day was a Friday or Saturday, when the exchange is closed. Please check the date.</p>` : ''}
-    ${r.shares !== buy.n ? html`<p style="margin:12px 0 0">After confirmed splits and free shares these are <b>${f(r.shares, r.shares % 1 ? 2 : 0)} shares</b> today.</p>` : ''}
+    ${Math.abs(now - buy.n) > 1e-6 ? html`<p style="margin:12px 0 0">After confirmed splits and free shares these are <b>${count(now)} shares</b> today.</p>` : ''}
+    ${gone ? html`<p style="margin:12px 0 0" data-gone>${r ? html`Sold: ${count(gone)}. Still yours: <b>${count(r.shares)}</b>. The line below is only about these.` : html`<b>All sold.</b> The gain is under “Sales” below.`}</p>` : ''}
     ${
-      problem
+      problem || !r || !g
         ? ''
         : html`<p style="margin:12px 0 0" data-result>
             Paid EGP ${f(r.cost, 0)}, worth EGP ${f(r.value, 0)}.
@@ -140,14 +212,50 @@ function purchase(t: string, r: Row, i: number, today: string, problem: string) 
   </div>`;
 }
 
+/** One sale with what it brought */
+function sale(x: Book['list'][number], j: number) {
+  const s = x.e.sell[j]!;
+  const rows = x.sold.filter((r) => r.sold!.j === j);
+  const g = gains(rows);
+  const from = [...new Set(rows.map((r) => (r.buy.d ? dayText(r.buy.d) : 'a purchase without a date')))];
+  return html`<div class="panel" style="margin-top:12px" data-sale="${x.t}-${j}">
+    <p style="margin:0">
+      <b>${dayText(s.d)}: ${f(s.n, s.n % 1 ? 2 : 0)} shares at EGP ${f(s.p)}</b>, fees and taxes EGP ${f(s.fee ?? 0)},
+      received EGP ${f(received(s))}.
+    </p>
+    ${closed(s.d) ? html`<p style="color:var(--mid);margin:12px 0 0">This day was a Friday or Saturday, when the exchange is closed. Please check the date.</p>` : ''}
+    ${
+      x.both
+        ? ''
+        : html`<p style="margin:12px 0 0" data-result>
+            Bought: ${from.join(', ')}.
+            ${g.price ? html`Price gain <b>${pc(g.price.pct!)}</b> (EGP ${money(g.price.amount)}), with dividends <b>${pc(g.total!.pct!)}</b>, ` : ''}real
+            gain
+            ${g.real ? html`<b>${pc(g.real.pct!)}</b>` : html`<b>–</b>`}${g.without ? ` (left out: ${reasons(rows).join(', ')})` : ''}.
+          </p>`
+    }
+    <div class="row" style="margin-top:12px">
+      <button data-remove="sell" data-trade="${x.t}" data-i="${j}" aria-label="Remove the sale of ${dayText(s.d)}">
+        Remove
+      </button>
+    </div>
+  </div>`;
+}
+
 function company(x: Book['list'][number], today: string) {
   return html`<details data-company="${x.t}">
     <summary>
       ${x.name} (${x.t}): ${x.e.buy.length} ${x.e.buy.length === 1 ? 'purchase' : 'purchases'}, ${x.e.div.length}
-      ${x.e.div.length === 1 ? 'dividend' : 'dividends'}
+      ${x.e.div.length === 1 ? 'dividend' : 'dividends'}${x.e.sell.length ? `, ${x.e.sell.length} ${x.e.sell.length === 1 ? 'sale' : 'sales'}` : ''}
     </summary>
     ${x.problem ? html`<p style="color:var(--mid)">${x.problem}</p>` : ''}
-    ${x.rows.map((r, i) => purchase(x.t, r, i, today, x.problem))}
+    ${x.e.buy.map((_, i) => purchase(x, i, today))}
+    ${
+      x.e.sell.length
+        ? html`<h3 style="margin:18px 0 6px">Sales</h3>
+            ${x.e.sell.map((_, j) => sale(x, j))}`
+        : ''
+    }
     ${x.unassigned ? html`<p style="color:var(--mid);margin-top:12px">Dividends of EGP ${f(x.unassigned, 0)} are not counted: on that day you had no shares yet. Please check the dates.</p>` : ''}
     ${
       x.e.div.length
@@ -179,8 +287,8 @@ function forms(c: Context, today: string) {
   </select>`;
   const date = (must: string) =>
     html`<input name="d" type="date" min="1992-01-01" max="${today}" ${must ? 'required' : ''} />`;
-  const number = (name: string) =>
-    html`<input name="${name}" type="number" min="0" step="any" inputmode="decimal" required />`;
+  const number = (name: string, must = true) =>
+    html`<input name="${name}" type="number" min="0" step="any" inputmode="decimal" ${must ? 'required' : ''} />`;
   return html`<div class="two">
     <form class="panel" data-new="buy">
       <h2>Add a purchase</h2>
@@ -200,6 +308,17 @@ function forms(c: Context, today: string) {
       </div>
       <div class="row" style="margin-top:14px"><button class="go">Add dividend</button><span role="status"></span></div>
     </form>
+    <form class="panel" data-new="sell">
+      <h2 data-help="sales">Add a sale</h2>
+      <p class="small dim">
+        Do not change the purchase. Enter shares and price as they were on that day. The oldest shares count as sold
+        first.
+      </p>
+      <div class="sl">
+        ${field('Company', choose)}${field('Date of sale', date('must'))}${field('Shares sold', number('n'))}${field('Price received for a share, EGP', number('p'))}${field('All fees and taxes taken off, EGP', number('fee', false))}
+      </div>
+      <div class="row" style="margin-top:14px"><button class="go">Add sale</button><span role="status"></span></div>
+    </form>
   </div>`;
 }
 
@@ -216,7 +335,7 @@ export function myPortfolio(c: Context) {
   // Every share with a price counts, also without the price paid
   const shares = b.rows.reduce((a, r) => a + r.value, 0);
   const metals = hasMetals(c);
-  const pounds = { ...b, rows: [...b.rows, ...inCurrency(list, 'EGP').rows] };
+  const pounds = { ...b, rows: [...b.rows, ...b.sold, ...inCurrency(list, 'EGP').rows] };
   return html`<div class="top">
       <h1>My portfolio</h1>
       <p class="dim">
@@ -233,8 +352,8 @@ export function myPortfolio(c: Context) {
     ${list.length ? html`<h2 style="margin:30px 0 8px">My shares</h2>` : ''}
     ${
       b.list.length
-        ? html`${b.rows.length ? html`${inflationNote(b.last, cpi.today)}${totals(b)}` : ''}
-            <h2 style="margin:26px 0 8px">Purchases and dividends</h2>
+        ? html`${b.rows.length || b.sold.length ? html`${inflationNote(b.last, cpi.today)}${b.rows.length ? totals(b) : ''}${realised(b)}` : ''}
+            <h2 style="margin:26px 0 8px">Purchases, dividends and sales</h2>
             ${b.list.map((x) => company(x, cpi.today))}`
         : html`<p>You have not entered a purchase yet.</p>`
     }
@@ -261,6 +380,10 @@ export function myPortfolio(c: Context) {
             </p>`
           : ''
       }
+      <p>
+        <b>Sold shares:</b> what you received after fees takes the place of the value today. For the real gain it is
+        also turned into the money of the newest index month.
+      </p>
       <p style="margin:0">
         A dividend is divided equally among all shares you held on that day.
         ${joinHtml([html`This is information`, html`not investment advice.`], ', ')}

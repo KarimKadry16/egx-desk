@@ -63,10 +63,11 @@ describe('privacy guard', { timeout: 30_000 }, () => {
           { n: 5, p: 0 },
         ],
         div: [],
+        sell: [{ d: '2026-08-05', n: 30, p: 17.5, fee: 4 }],
       },
       XBBB: null,
     };
-    expect(localEntries({ trades }, null).holdings).toEqual(['70,12.5']);
+    expect(localEntries({ trades }, null).holdings).toEqual(['70,12.5', '30,17.5']);
     // Own gold and silver: the pair in any spelling, and every long amount alone
     const metals = localEntries({ metals: [{ g: 20, paid: 1350, making: 123.45 }, null] }, null);
     const known = { ...terms, metals: metals.metals, figures: metals.figures };

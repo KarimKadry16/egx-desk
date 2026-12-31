@@ -1,4 +1,4 @@
-// Own gold and silver: value at the world price, gains in the currency of the purchase, and the total with the shares
+// Own gold and silver: value at the world price, gains in the currency of the purchase, and one total for each currency
 import type { MarketPrices, Markets } from '../data/types';
 import { gram, valueOn } from './markets';
 import { gains, isDay, purchases, type Index, type Row } from './real';
@@ -105,23 +105,27 @@ export function inCurrency(list: Item[], cur: Currency) {
   };
 }
 
-/** Pounds for one euro, from two rates of the same day or the last common one */
-export function euroInPounds(m: Markets) {
-  const [e, p] = [m.euro.rows.at(-1)?.[0], m.pound.rows.at(-1)?.[0]];
-  if (!e || !p) return;
-  const day = e < p ? e : p;
-  const [euro, pound] = [valueOn(m.euro.rows, day), valueOn(m.pound.rows, day)];
-  return euro && pound && { day, value: euro[1] * pound[1], euro, pound };
-}
-/** Shares in pounds and metals in euros, both turned into the other currency with one exchange rate */
-export function total(shares: number, list: Item[], m: Markets) {
-  const rate = euroInPounds(m);
-  const metal = (id: Metal) => {
-    const mine = list.filter((x) => x.now.metal === id);
-    const known = mine.filter((x) => x.now.EUR);
-    return { count: mine.length, known: known.length, eur: known.reduce((a, x) => a + x.now.EUR!.value, 0) };
-  };
-  const [gold, silver] = [metal('gold'), metal('silver')];
-  const eur = rate && shares / rate.value + gold.eur + silver.eur;
-  return { rate, gold, silver, ...(rate ? { eur: eur!, egp: eur! * rate.value } : {}) };
+/**
+ * What there is in each currency: shares only in pounds, metals in the currency of their purchase.
+ * Pounds and euros are never added or turned into each other.
+ * `noPrice`: there are shares without a price, so the pounds are shown to name what is missing.
+ */
+export function totals(shares: number, list: Item[], noPrice = false) {
+  return (Object.keys(CURRENCIES) as Currency[]).reverse().flatMap((cur) => {
+    const mine = list.filter((x) => x.p.cur === cur);
+    const metal = (id: Metal) => {
+      const all = mine.filter((x) => x.now.metal === id);
+      const known = all.filter((x) => x.value !== undefined);
+      return {
+        id,
+        value: known.reduce((a, x) => a + x.value!, 0),
+        known: known.length,
+        missing: all.length - known.length,
+      };
+    };
+    const own = cur === 'EGP' ? shares : 0;
+    const metals = [metal('gold'), metal('silver')];
+    if (!own && !mine.length && !(cur === 'EGP' && noPrice)) return [];
+    return [{ cur, shares: own, metals, sum: metals.reduce((a, x) => a + x.value, own) }];
+  });
 }

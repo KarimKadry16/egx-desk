@@ -109,6 +109,7 @@ describe('texts', () => {
   it('examples are calculated correctly', () => {
     expect(Math.round(1080 / 1.1)).toBe(982);
     expect((1250 + 50) / 1200).toBeCloseTo(1.083, 3);
+    expect((40 * 13 - 20) / 400).toBe(1.25);
     expect(121 / 1.1).toBeCloseTo(110, 9);
     expect([20 * (21 / 24) * 50, (875 / 1000 - 1) * 100]).toEqual([875, -12.5]);
     expect([40 / 5, (2 / 40) * 100, (5 / 25) * 100, (8 / 40) * 100, 10 / 25]).toEqual([8, 5, 20, 20, 0.4]);

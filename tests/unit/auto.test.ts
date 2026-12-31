@@ -127,7 +127,8 @@ describe('automatic loading', () => {
     };
     await run([MONDAY, '00:00'], ['2026-12-31', '23:30'], change, 30);
     expect(busiest(w)).toBeLessThanOrEqual(20);
-  });
+    // Sixteen companies over many days: slow on a busy computer
+  }, 30_000);
   it('does not start a load that cannot be finished', async () => {
     const { w, auto, run } = await start();
     w.clock.now = atCairo(MONDAY, '18:00');

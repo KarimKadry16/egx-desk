@@ -1,53 +1,66 @@
-// Entering purchases and dividends on "My portfolio"
-import { entries, isDay, type Buy } from './calc/real';
+// Entering purchases, dividends and sales on "My portfolio"
+import { entries, goodFee, isDay, match, type Buy, type Entry, type Sell } from './calc/real';
 import type { Context } from './state';
+import { f } from './ui/format';
 
-type Entry = ReturnType<typeof entries>;
 const FIRST = '1992-01-01';
 /** A complete day that is not in the future */
 export const goodDay = (d: string, today: string) => isDay(d) && d >= FIRST && d <= today;
 
-/** Changes the entries of one company. The first change also takes over an old entry without dates. */
-export function change({ state }: Context, t: string, edit: (e: Entry) => void) {
-  const e = structuredClone(entries(state.trades, state.hold, t));
+/**
+ * Changes the entries of one company. The first change also takes over an old entry without dates.
+ * Returns what is wrong, or nothing. More shares sold than bought is never saved.
+ */
+export function change({ state }: Context, t: string, edit: (e: Entry) => void): string {
+  const splits = state.get(t)?.splits;
+  const old = entries(state.trades, state.hold, t);
+  const e = structuredClone(old);
   edit(e);
-  state.trades[t] = e;
+  const { short } = match(e, splits);
+  if (short > match(old, splits).short)
+    return `on that day you had ${f(short, short % 1 ? 2 : 0)} too few shares for the sale. Enter all purchases first, and answer open questions about splits and free shares.`;
+  const { sell, ...rest } = e;
+  state.trades[t] = sell.length ? e : rest;
   state.save('trades');
+  return '';
 }
 
-/** One field of a purchase. Returns false if the value cannot be used; then nothing is changed. */
-export function setField(c: Context, t: string, i: number, k: string, text: string) {
+/** One field of a purchase. Returns what is wrong, or nothing. If something is wrong, nothing is changed. */
+export function setField(c: Context, t: string, i: number, k: string, text: string): string {
   const old = entries(c.state.trades, c.state.hold, t).buy[i];
-  if (!old) return false;
+  if (!old) return 'this purchase does not exist any more.';
   const next: Buy = { ...old };
   if (k === 'd') {
-    if (!goodDay(text, c.data.cpi?.today ?? '')) return false;
+    if (!goodDay(text, c.data.cpi?.today ?? '')) return 'the date is not complete or in the future.';
     next.d = text;
   } else if (k === 'n' || k === 'p') {
-    if (!(+text > 0 && isFinite(+text))) return false;
+    if (!(+text > 0 && isFinite(+text))) return 'enter a number above zero.';
     next[k] = +text;
-  } else return false;
-  change(c, t, (e) => (e.buy[i] = next));
-  return true;
+  } else return 'unknown field.';
+  return change(c, t, (e) => (e.buy[i] = next));
 }
 
-/** A new purchase or dividend. Returns what is wrong, or nothing. */
+/** A new purchase, dividend or sale. Returns what is wrong, or nothing. */
 export function add(c: Context, kind: string, read: (name: string) => string): string {
   const [t, d] = [read('t'), read('d')];
   if (!/^[A-Z0-9]{2,8}$/.test(t)) return 'Choose a company.';
-  if ((d || kind === 'div') && !goodDay(d, c.data.cpi?.today ?? ''))
+  if ((d || kind !== 'buy') && !goodDay(d, c.data.cpi?.today ?? ''))
     return 'The date is not complete or in the future.';
   const good = (k: string) => +read(k) > 0 && isFinite(+read(k));
   if (kind === 'div') {
     if (!good('a')) return 'Enter an amount above zero.';
-    change(c, t, (e) => e.div.push({ d, a: +read('a') }));
-  } else {
-    if (!good('n') || !good('p')) return 'Enter shares and price above zero.';
-    change(c, t, (e) => e.buy.push({ ...(d ? { d } : {}), n: +read('n'), p: +read('p') }));
+    return change(c, t, (e) => e.div.push({ d, a: +read('a') }));
   }
-  return '';
+  if (!good('n') || !good('p')) return 'Enter shares and price above zero.';
+  if (kind === 'buy') return change(c, t, (e) => e.buy.push({ ...(d ? { d } : {}), n: +read('n'), p: +read('p') }));
+  const sale: Sell = { d, n: +read('n'), p: +read('p'), ...(read('fee') ? { fee: +read('fee') } : {}) };
+  if (!goodFee(sale)) return 'The fees cannot be below zero or larger than the sale.';
+  const problem = change(c, t, (e) => e.sell.push(sale));
+  return problem && `Not saved: ${problem}`;
 }
 
+const WORD = { buy: 'purchase', div: 'dividend', sell: 'sale' } as const;
+type Kind = keyof typeof WORD;
 export function listenTrades(c: Context, render: (keep?: boolean) => void) {
   const openCompany = (t: string) =>
     document.querySelector<HTMLDetailsElement>(`[data-company="${CSS.escape(t)}"]`)?.setAttribute('open', '');
@@ -55,14 +68,15 @@ export function listenTrades(c: Context, render: (keep?: boolean) => void) {
     const el = e.target as HTMLInputElement;
     const { trade: t, i, k } = el.dataset ?? {};
     if (!t || !k) return;
-    if (!setField(c, t, +i!, k, el.value)) {
+    const problem = setField(c, t, +i!, k, el.value);
+    if (problem) {
       // While a date is typed it is incomplete for a moment, so the field itself stays as it is
       const box = el.closest('[data-buy]')!;
       box.querySelector('[role=alert]')?.remove();
       const note = document.createElement('p');
       note.setAttribute('role', 'alert');
       note.style.cssText = 'color:var(--mid);margin:12px 0 0';
-      note.textContent = `Not saved: ${k === 'd' ? 'the date is not complete or in the future' : 'enter a number above zero'}.`;
+      note.textContent = `Not saved: ${problem}`;
       box.querySelector('.sl')!.after(note);
       return;
     }
@@ -73,8 +87,8 @@ export function listenTrades(c: Context, render: (keep?: boolean) => void) {
   });
   document.addEventListener('submit', (e) => {
     const form = e.target as HTMLFormElement;
-    const kind = form.dataset?.new;
-    if (kind !== 'buy' && kind !== 'div') return;
+    const kind = form.dataset?.new as Kind;
+    if (!Object.hasOwn(WORD, kind ?? '')) return;
     e.preventDefault();
     const read = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | null)?.value ?? '';
     const t = read('t');
@@ -87,14 +101,17 @@ export function listenTrades(c: Context, render: (keep?: boolean) => void) {
     openCompany(t);
     const fresh = document.querySelector<HTMLFormElement>(`form[data-new="${kind}"]`)!;
     (fresh.elements.namedItem('t') as HTMLSelectElement).value = t;
-    fresh.querySelector('[role=status]')!.textContent = `${kind === 'div' ? 'Dividend' : 'Purchase'} of ${t} added.`;
+    fresh.querySelector('[role=status]')!.textContent =
+      `${WORD[kind][0]!.toUpperCase()}${WORD[kind].slice(1)} of ${t} added.`;
   });
   document.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('button[data-remove]');
     if (!b) return;
-    const { trade: t, i, remove } = b.dataset;
-    if (!confirm(`Remove this ${remove === 'buy' ? 'purchase' : 'dividend'} of ${t}?`)) return;
-    change(c, t!, (x) => x[remove as 'buy' | 'div'].splice(+i!, 1));
+    const { trade: t, i } = b.dataset;
+    const kind = b.dataset.remove as Kind;
+    if (!confirm(`Remove this ${WORD[kind]} of ${t}?`)) return;
+    const problem = change(c, t!, (x) => x[kind].splice(+i!, 1));
+    if (problem) return alert('Not removed: you sold shares of this purchase. Remove the sale first.');
     render(true);
     openCompany(t!);
   });

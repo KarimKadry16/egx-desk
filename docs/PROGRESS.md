@@ -126,7 +126,15 @@
 - Consumer price index: free data of the International Monetary Fund (Egypt, all items), one request a day, only after purchases were entered. The request says nothing about the owner. Every month can be marked "Correct" or "Wrong"; a wrong month is not used.
 - The page says up to which month inflation is included and names the missing months. Missing months are never estimated.
 - Confirmed splits and free shares are applied to purchases before that day. While a split is not decided, no gain is shown.
-- EGX Desk adds no fees itself: they are included if the entered price contains them. Tax and sales are not included. The page says so.
+- EGX Desk adds no fees itself: they are included if the entered price contains them. Tax is not included. The page says so.
+
+## Sales in "My portfolio"
+
+- "Add a sale": company, date, shares, price, and all fees and taxes taken off. Stored in `settings.json` under `trades`, as `sell` of the company. Entries without sales stay as they were.
+- The oldest shares count as sold first (`match` in `src/calc/real.ts`). A purchase without a date counts as the oldest. Confirmed splits and free shares are applied to purchases and sales.
+- Open gains (shares still owned) and realised gains (sold shares) are two separate parts and are never added. The realised gain is received after fees minus paid, also with dividends and after inflation. It needs no price of today.
+- More shares sold than owned on that day are refused, also when a purchase is changed or removed later.
+- A dividend that arrives after everything was sold belongs to the shares sold last.
 
 ## iPhone at home (local mode on a Mac only)
 
@@ -212,7 +220,7 @@ These replace earlier plans, such as a private website with a login.
 - Gains are in the currency of the purchase. A test shows that the gain in euros stays exactly the same when only the Egyptian pound moves.
 - Real gain: purchases in euros use the harmonised consumer price index of Austria (Eurostat, dataset PRC_HICP_MINR, free reuse with the source named, no key), purchases in pounds that of Egypt. They are never mixed, and missing months are never estimated. The file is `private/local/cpi-austria.json`. The official change in a year from the same answer must fit to the index, otherwise nothing is taken over.
 - The first Austrian figures are used only after the button "These figures are correct: use them".
-- "Shares, gold and silver together" shows the total in euros and pounds, the share of each part, and one exchange rate with its date. What has no price is left out and named.
+- "Total in each currency": shares and purchases in pounds form one total, purchases in euros another one. Pounds and euros are never added or turned into each other, in no copy. What has no price is left out and named.
 - The iPhone gets neither the entries nor the part of the page nor the Austrian index. A test compares what it receives with and without entries, letter by letter. Other tests cover the file for another person and the guard.
 - The copy for another person starts empty and with Egyptian pounds, and asks Eurostat only after a purchase in euros.
 - The public demo now has "My portfolio" too, with invented shares, invented gold in euros and invented price indexes. The simple table "Enter my holdings" stays; a number changed there replaces the single purchases of that company.

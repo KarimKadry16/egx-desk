@@ -353,8 +353,28 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   expect((await stored()).hold).toEqual({ XAAA: [10, 40] });
   await page.reload();
   await expect(page.locator('[data-gain]')).toHaveCount(1);
-  page.once('dialog', (d) => void d.accept());
   await page.locator('[data-company="XAAA"] summary').click();
+  // A sale: more than owned is refused, then entered with fees, and it protects its purchase
+  const sell = page.locator('form[data-new="sell"]');
+  await sell.getByLabel('Date of sale').fill('2026-12-01');
+  await sell.getByLabel('Shares sold').fill('50');
+  await sell.getByLabel(/Price received/).fill('50');
+  await sell.getByRole('button', { name: 'Add sale' }).click();
+  await expect(sell.getByRole('status')).toContainText('on that day you had 1 too few shares');
+  await sell.getByLabel('Shares sold').fill('25');
+  await sell.getByLabel(/fees and taxes/).fill('12.5');
+  await sell.getByRole('button', { name: 'Add sale' }).click();
+  await expect(sell.getByRole('status')).toHaveText('Sale of XAAA added.');
+  await expect(page.locator('[data-sold="XAAA"]')).toContainText('1,238');
+  await expect(page.locator('[data-gain="XAAA"] td').nth(1)).toHaveText('24');
+  await expect(page.locator('[data-buy="XAAA-0"] [data-gone]')).toContainText('All sold.');
+  const says: string[] = [];
+  page.on('dialog', (d) => says.push(d.message()));
+  page.once('dialog', (d) => void d.accept().then(() => page.once('dialog', (x) => void x.accept())));
+  await page.getByRole('button', { name: 'Remove this purchase of XAAA' }).first().click();
+  await expect.poll(() => says.at(-1)).toContain('Remove the sale first.');
+  await expect(page.locator('[data-buy]')).toHaveCount(2);
+  page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: /Remove the dividend of 4 May/ }).click();
   await expect(page.locator('[data-div]')).toHaveCount(0);
 

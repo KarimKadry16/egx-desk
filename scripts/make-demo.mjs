@@ -501,7 +501,15 @@ const TRADES = {
   XCBL: { buy: [{ d: '2025-06-02', n: 100, p: 50 }], div: [{ d: '2026-05-11', a: 200 }] },
   XTEL: { buy: [{ d: '2025-09-15', n: 200, p: 30 }], div: [] },
   XSNK: { buy: [{ d: '2026-01-12', n: 250, p: 32 }], div: [] },
-  XFRT: { buy: [{ d: '2025-11-17', n: 50, p: 60 }], div: [{ d: '2026-06-08', a: 180 }] },
+  // The oldest 80 shares are sold, so that the 50 of the second purchase are left
+  XFRT: {
+    buy: [
+      { d: '2025-04-14', n: 80, p: 55 },
+      { d: '2025-11-17', n: 50, p: 60 },
+    ],
+    div: [{ d: '2026-06-08', a: 468 }],
+    sell: [{ d: '2026-09-14', n: 80, p: 66, fee: 40 }],
+  },
 };
 const METALS = [
   { kind: 'coin', what: 'g24', n: 2, g: 10, cur: 'EUR', d: '2025-05-12', paid: 590, making: 24 },

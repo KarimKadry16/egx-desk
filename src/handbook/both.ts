@@ -149,6 +149,32 @@ export const both = (own: boolean): Topic[] => [
     ],
   },
   {
+    id: 'sales',
+    title: 'Sold shares',
+    chapter: 'My money',
+    // A part of “My portfolio”, whose own topic comes first
+    pages: ['portfolio'],
+    what: 'What you gained with shares you sold, separate from the shares you still own.',
+    steps: [
+      'Open “My portfolio” and go to “Add a sale”.',
+      'Enter company, date, number of shares and price as they were on that day. Do not change the purchase.',
+      'Under “All fees and taxes taken off, EGP” enter what was taken off in total. Empty means zero.',
+      'Read “Shares you sold: realised gains”. Each sale is also listed at its company, with a button to remove it.',
+    ],
+    read: [
+      '**Open gain:** shares you still own, at today’s price. It changes every day. **Realised gain:** shares you sold. It changes only after inflation is counted.',
+      'Example: you bought 100 shares of Blue Quay for EGP 1,000 and sold 40 of them at EGP 13, with fees of EGP 20. You received EGP 500. These 40 shares cost EGP 400, so the realised gain is 25%.',
+      'The other 60 shares stay under “Shares you still own: open gains”, with EGP 600 paid.',
+      'The oldest shares count as sold first. A purchase without a date counts as the oldest.',
+      'If a dividend arrives after you sold everything, it still belongs to the shares you sold last.',
+    ],
+    not: [
+      'Realised and open gains are never added.',
+      'It is no tax calculation. Your broker or the tax office may count the shares differently.',
+      'What you did with the money afterwards is not known.',
+    ],
+  },
+  {
     id: 'metals',
     title: 'My gold and silver',
     chapter: 'My money',
@@ -174,7 +200,7 @@ export const both = (own: boolean): Topic[] => [
       'You paid €1,000, of this €150 making charges. The gain is −12.5%. The making charges are part of what you paid, but not of the value.',
       'Purchases in euros use the price index of Austria, purchases in pounds that of Egypt. The two are never mixed.',
       'The gain in euros does not change when only the Egyptian pound moves.',
-      '“Shares, gold and silver together” adds everything up in euros and in pounds, with one exchange rate and its date. This total also moves when the exchange rate moves.',
+      '“Total in each currency” adds shares and what you bought in pounds, and separately what you bought in euros. Pounds and euros are never added.',
       'Without date or total paid you see only the value. It is counted in the total, but not in the gain.',
     ],
     not: [

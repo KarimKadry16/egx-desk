@@ -91,6 +91,7 @@ export function contents({ made, files }: { made: string; files: Files }, store:
     companies: store.tickersIn(files.get('watchlist.md')?.toString() ?? '').length,
     purchases: trades.reduce((a, t) => a + count(t.buy ?? []), 0) + count(s.metals ?? []),
     dividends: trades.reduce((a, t) => a + count(t.div ?? []), 0),
+    sales: trades.reduce((a, t) => a + count(t.sell ?? []), 0),
     prices: days.reduce((a, b) => (a > b ? a : b), ''),
     different: store.differentFiles(files).length,
   };

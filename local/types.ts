@@ -524,6 +524,7 @@ export interface BackupContents {
   companies: number;
   purchases: number;
   dividends: number;
+  sales: number;
   /** newest day of all prices in it */
   prices: string;
   /** files that are different here, or missing */
