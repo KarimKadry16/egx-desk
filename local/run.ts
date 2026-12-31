@@ -4,6 +4,7 @@ import { Auto } from './auto.ts';
 import { Cpi } from './cpi.ts';
 import { Eodhd } from './eodhd.ts';
 import { Iphone } from './iphone.ts';
+import { loginHere } from './login.ts';
 import { Markets } from './markets.ts';
 import { News } from './news.ts';
 import { localServer } from './server.ts';
@@ -36,7 +37,19 @@ export function run({ store, pages, port = PORT, pack }: Options) {
   const cpiEuro = new Cpi(store, undefined, undefined, 'AT');
   const markets = new Markets(store, api, auto);
   const iphone = new Iphone(store);
-  const server = localServer({ store, api, auto, news, cpi, cpiEuro, markets, iphone, pages, pack });
+  const server = localServer({
+    store,
+    api,
+    auto,
+    news,
+    cpi,
+    cpiEuro,
+    markets,
+    iphone,
+    login: loginHere(),
+    pages,
+    pack,
+  });
   server.on('error', (e: NodeJS.ErrnoException) => {
     if (e.code !== 'EADDRINUSE') throw e;
     console.log(`EGX Desk is already running: ${address}`);

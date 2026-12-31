@@ -217,6 +217,16 @@ These replace earlier plans, such as a private website with a login.
 - The copy for another person starts empty and with Egyptian pounds, and asks Eurostat only after a purchase in euros.
 - The public demo now has "My portfolio" too, with invented shares, invented gold in euros and invented price indexes. The simple table "Enter my holdings" stays; a number changed there replaces the single purchases of that company.
 
+## Backup and start (private copies)
+
+- Page "Backup and start": one encrypted file with the whole private folder, saved at a place of the user's choice. Chrome and Edge ask for the place, other browsers use the folder for downloads.
+- Encryption: AES-256-GCM, key from the password with scrypt (N = 131072). Only what Node.js brings along, no library. The password is never stored. A backup is opened once more before it is handed over, and after saving where the browser allows it.
+- Not in the file: the EODHD key (a test and a check at every backup), the access of the iPhone, hidden files, and folders named "reports" (large and public).
+- Putting back: first only the contents are shown. What is replaced is kept in `local/backup/before-restore-…`. Newer files stay. Requests already used today stay counted. A page that was open before cannot save its old entries over the restored ones.
+- The first page reminds after 30 days, or when there is no backup yet.
+- Start at sign-in, off by default. Mac: one file in `~/Library/LaunchAgents` that opens `EGX Desk.command`. Windows: one file in the folder "Startup" that opens `EGX Desk.cmd`. Switching off deletes only this file.
+- The iPhone does not get this page. The demo has no private data and no backup.
+
 ## Topics for the Handbook
 
 The texts are now in the program: `src/handbook/`. They are kept only there, so that there are never two versions.

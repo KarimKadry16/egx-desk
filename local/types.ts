@@ -317,6 +317,9 @@ export type Page = {
   share?: ShareChoice[];
   /** only for the page on the Mac */
   iphone?: IphoneStatus;
+  /** never for the iPhone */
+  backup?: BackupStatus;
+  login?: LoginStatus;
   /** this page is shown on the iPhone: only for looking */
   phone?: true;
   data: Data;
@@ -506,6 +509,32 @@ export interface CompanyCheck {
 }
 
 /** What the copy for another person on Windows shows about itself. Never the key. */
+/** The encrypted file with the private data */
+export interface BackupStatus {
+  last?: string;
+  days?: number;
+  /** when a backup was put back: a page that was open before must not save its old entries */
+  restored?: string;
+  /** time for a new one */
+  due: boolean;
+}
+export interface BackupContents {
+  made: string;
+  files: number;
+  companies: number;
+  purchases: number;
+  dividends: number;
+  /** newest day of all prices in it */
+  prices: string;
+  /** files that are different here, or missing */
+  different: number;
+}
+export interface LoginStatus {
+  possible: boolean;
+  on: boolean;
+  /** it is on, but starts a program in another folder */
+  other?: boolean;
+}
 export interface Pack {
   version: string;
   /** a newer version on the download page */

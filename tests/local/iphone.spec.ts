@@ -131,6 +131,7 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
   await phone.screenshot({ path: info.outputPath('phone-handbook.png'), fullPage: true });
   await phone.click('[data-back]');
   await expect(phone.locator('main h1')).toHaveText('Watchlist');
+  await expect(phone.locator('#links')).not.toContainText('Backup');
   // A video in parts, as Safari on an iPhone asks for it
   await phone.goto(`${PHONE}/#h-planner`);
   const video = phone.locator('#topic video');

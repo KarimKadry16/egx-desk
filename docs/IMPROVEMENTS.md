@@ -113,4 +113,6 @@
 | Low       | A public holiday in New York or London looks like a missing price: the page then says that no newer one was there                         | With the public holidays                                                |
 | Low       | The harmonised index of Austria (HVPI) differs a little from the national one (VPI). The page says which one is used                      | Only if the owner prefers the other one                                 |
 | Low       | Sold gold or silver has to be removed or its number lowered by hand, as with shares                                                       | With the sales of shares                                                |
+| Low       | Start at sign-in is tried with the start service of the Mac and on Windows at GitHub, not yet with a real sign-in                         | The owner, once                                                         |
+| Low       | The topics "Backup" and "Start by itself" have no video yet                                                                               | With the next recordings                                                |
 | Low       | The videos are not yet tried on a real iPhone                                                                                             | The owner, once                                                         |
