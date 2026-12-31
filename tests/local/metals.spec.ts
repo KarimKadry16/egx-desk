@@ -97,8 +97,30 @@ test('gold in "My portfolio": enter, check the index, gains, total, change and r
   // Help beside the title of this part
   await page.locator('#metals .help').click();
   await expect(page.locator('#topic')).toHaveAttribute('data-topic', 'metals');
+  // The box on the first page: same value, hidden amounts stay hidden, a click opens the part
+  const total = await (async () => {
+    await page.goto('/#portfolio');
+    return page.locator('[data-group="EUR"] [data-metal-total="value"] b').innerText();
+  })();
+  await page.goto('/#overview');
+  const box = page.locator('#gold-box');
+  await expect(box.locator('[data-gold="gold-EUR"]')).toContainText(total);
+  await box.getByRole('button', { name: 'Hide amounts' }).click();
+  await expect(box.getByRole('button', { name: 'Hide amounts' })).toBeFocused();
+  await expect(box).not.toContainText('€');
+  await expect.poll(async () => (await (await page.request.get('/api/page')).json()).settings.goldBox).toBe('hide');
+  await page.reload();
+  await expect(box.getByRole('button', { name: 'Hide amounts' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(box).not.toContainText('€');
+  for (const width of [360, 768, 1300]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+  await box.locator('dl').first().click();
+  await expect(page).toHaveURL(/#portfolio$/);
+  await expect(page.locator('#metals')).toBeInViewport();
   // Nothing about it on the other pages
-  for (const tab of ['overview', 'watchlist', 'share', 'planner']) {
+  for (const tab of ['watchlist', 'news', 'analyse', 'planner', 'cycle']) {
     await page.goto('/#' + tab);
     await expect(page.locator('main h1')).toBeVisible();
     expect(await page.locator('main').innerText()).not.toMatch(/my gold|making charges|karat/i);

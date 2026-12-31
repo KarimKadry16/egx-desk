@@ -226,6 +226,7 @@ export const both = (own: boolean): Topic[] => [
         ? 'Choose the currency you paid in. It decides which price index is used.'
         : 'Choose the currency you paid in. Euros are already chosen.',
       'Enter the date and the total paid, with making charges and tax. Write these two also in their own fields if you know them.',
+      'The box “My gold” on “Overview” then shows the same figures. “Hide amounts” hides grams and money there; the percentages stay.',
       ...(own
         ? [
             'For purchases in euros compare some months under “Price index of Austria to check”, then press “These figures are correct: use them”. Before that no real gain in euros is shown.',
@@ -238,7 +239,7 @@ export const both = (own: boolean): Topic[] => [
       'Purchases in euros use the price index of Austria, purchases in pounds that of Egypt. The two are never mixed.',
       'The gain in euros does not change when only the Egyptian pound moves.',
       '“Total in each currency” adds shares and what you bought in pounds, and separately what you bought in euros. Pounds and euros are never added.',
-      'Without date or total paid you see only the value. It is counted in the total, but not in the gain.',
+      'Without date or total paid you see only the value. It is counted in the total, but not in the gain. The box “My gold” says how many pieces have no purchase price, for example gifts.',
     ],
     not: [
       'It is no offer of a dealer. A dealer usually pays less than the world price.',
@@ -251,7 +252,7 @@ export const both = (own: boolean): Topic[] => [
             {
               title: 'Where it appears',
               list: [
-                'Only here, on “My portfolio” on this computer. It is in no notice and in no file for another person, and no other device gets it.',
+                'Here, on “My portfolio”, and in the box “My gold” on “Overview”, only on this computer. It is in no notice and in no file for another person, and no other device gets it.',
               ],
             },
           ],

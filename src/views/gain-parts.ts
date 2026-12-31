@@ -1,6 +1,7 @@
 // Words and notes about gains, for shares and for metals
 import { addMonths } from '../calc/inflation';
-import type { Row, Why } from '../calc/real';
+import type { Index, Row, Why } from '../calc/real';
+import type { CpiPage } from '../data/types';
 import { html } from '../ui/html';
 import { monthText } from './inflation';
 
@@ -35,3 +36,7 @@ export const reasons = (rows: Row[]) =>
     const n = rows.filter((r) => r.why === w).length;
     return n ? [`${n} × ${WHY[w]}`] : [];
   });
+
+/** Months the owner marked as wrong are not used */
+export const usable = (c: CpiPage | undefined): Index =>
+  Object.fromEntries((c?.months ?? []).filter((x) => x.answer !== 'wrong').map((x) => [x.m, x.v]));

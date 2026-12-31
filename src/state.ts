@@ -31,6 +31,8 @@ export interface Settings {
   trades: Trades;
   /** own gold and silver. Never sent to the iPhone. */
   metals: Piece[];
+  /** “My gold” on the first page: 'hide' without grams and money. Never sent to the iPhone. */
+  goldBox: 'show' | 'hide';
   assume: Assumptions;
   type: GroupLines;
   plan: PlanSettings;
@@ -76,6 +78,7 @@ export function createState(data: Data, files?: Files) {
     hold: load<Holdings>('hold', data.HOLD),
     trades: load<Trades>('trades', data.TRADES ?? {}),
     metals: load<Piece[]>('metals', data.METALS ?? []).filter(isPiece),
+    goldBox: load<'show' | 'hide'>('goldBox', 'show'),
     assume: { ...ASSUMPTIONS, ...load('assume', {}) },
     type: { ...GROUP_LINES, ...load('type', {}) },
     plan: { ...structuredClone(PLAN), ...load('plan', {}) },

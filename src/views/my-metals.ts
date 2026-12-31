@@ -15,19 +15,31 @@ import { gains, newest, type Index } from '../calc/real';
 import type { Context } from '../state';
 import { dayText, f, pc } from '../ui/format';
 import { html, link, type Html } from '../ui/html';
-import { colour, inflationNote, reasons, WHY } from './gain-parts';
+import { colour, inflationNote, reasons, usable, WHY } from './gain-parts';
 import { monthText } from './inflation';
 
 const LAND = { EUR: 'Austria', EGP: 'Egypt' } as const;
-const IN = { EUR: 'in euros', EGP: 'in Egyptian pounds' } as const;
+export const IN = { EUR: 'in euros', EGP: 'in Egyptian pounds' } as const;
 /** Euros with cents, pounds without piastres */
-const sum = (x: number, cur: Currency, digits = cur === 'EUR' ? 2 : 0) => (cur === 'EUR' ? '€' : 'EGP ') + f(x, digits);
-const signed = (x: number, cur: Currency) => (x > 0 ? '+' : x < 0 ? '-' : '') + sum(Math.abs(x), cur);
+export const sum = (x: number, cur: Currency, digits = cur === 'EUR' ? 2 : 0) =>
+  (cur === 'EUR' ? '€' : 'EGP ') + f(x, digits);
+export const signed = (x: number, cur: Currency) => (x > 0 ? '+' : x < 0 ? '-' : '') + sum(Math.abs(x), cur);
 
 /** The iPhone does not get this part of the data */
 export const hasMetals = ({ data }: Context) => !!data.METALS;
 export const metalItems = (c: Context, index: Record<Currency, Index>) =>
   hasMetals(c) ? items(c.state.metals, c.data.markets, index) : [];
+
+/** The own pieces with the price indexes: euros with that of Austria, once the owner has accepted it, pounds with that of Egypt */
+export function ownMetals(c: Context) {
+  const euro = c.data.cpiEuro;
+  const waits = !euro?.approved;
+  const index: Record<Currency, Index> = {
+    EUR: waits || !euro ? {} : usable(euro),
+    EGP: c.data.cpi ? usable(c.data.cpi) : {},
+  };
+  return { list: metalItems(c, index), index, last: { EUR: newest(index.EUR), EGP: newest(index.EGP) }, waits };
+}
 
 const NAMES: Record<Metal, string> = { gold: 'Gold', silver: 'Silver' };
 /** One total for each currency. Pounds and euros are never added. */

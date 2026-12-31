@@ -34,6 +34,7 @@ const SETTINGS: Record<string, 'text' | 'list' | 'object'> = {
   ...{ read: 'text', asked: 'list', mine: 'object', hold: 'object', assume: 'object' },
   ...{ type: 'object', plan: 'object', filter: 'object', ratings: 'object', inflation: 'object', trades: 'object' },
   metals: 'list',
+  goldBox: 'text',
   reserve: 'object',
 };
 const kind = (x: unknown) =>

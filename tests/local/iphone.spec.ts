@@ -58,6 +58,11 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
   expect(sent).toContain('12500');
   expect(sent).not.toMatch(/metals|cpiEuro|3456\.78|"g24"|"reserve"|98765|4321\.5/i);
   expect(sent).not.toContain('"OWN"');
+  await page.goto('/#overview');
+  await expect(page.locator('#gold-box')).toContainText('77.75 g');
+  await phone.goto(PHONE + '/#overview');
+  await expect(phone.locator('main h1')).toBeVisible();
+  await expect(phone.locator('#gold-box')).toHaveCount(0);
   // The same for the cash reserve and the own figures on "Economic cycle"
   await page.goto('/#cycle');
   await expect(page.locator('#own-cash')).toHaveValue('98765.4');

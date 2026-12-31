@@ -231,6 +231,7 @@ These replace earlier plans, such as a private website with a login.
 
 ## Gold and silver in "My portfolio"
 
+- Box "My gold" on the Overview beside "Portfolio", only if there are entries: fine grams, value with the day of the price, gain and gain after inflation for each currency, change of the gold price in dollars over a month and a year, and silver in one line. It uses `ownMetals`, the same calculation as this part. Pieces without a purchase price count in grams and value, not in the gain, and are named. "Hide amounts" hides grams and money and is remembered. Not on the iPhone, not in notices, not in "Share figures".
 - A part of the page "My portfolio" for coins, bars and jewellery: kind, metal and purity, number of equal pieces, grams, date, total paid, and of this making charges and tax. Every purchase has its currency, euros or Egyptian pounds. Stored in `private/local/settings.json` under `metals`.
 - "Value at world price" is grams × purity × world price. A dealer's price is not asked for. The page says that a dealer usually pays less.
 - Gains are in the currency of the purchase. A test shows that the gain in euros stays exactly the same when only the Egyptian pound moves.

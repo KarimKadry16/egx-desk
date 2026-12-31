@@ -566,6 +566,39 @@ select {
   width: 100%;
   display: block;
 }
+/* "My gold": name and figure side by side, below each other if there is no room */
+#gold-box {
+  cursor: pointer;
+}
+#gold-box dl {
+  margin: 0;
+}
+#gold-box dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+#gold-box dt {
+  color: var(--dim);
+}
+#gold-box dd {
+  margin: 0;
+}
+#gold-box p {
+  max-width: none;
+}
+#gold-box dl + p {
+  margin-top: 8px;
+}
+@media (min-width: 1000px) {
+  /* Beside the portfolio and the index, so that no empty place is left */
+  #gold-box {
+    grid-row: span 2;
+  }
+}
 #cycle-box {
   margin: 18px 0;
 }
