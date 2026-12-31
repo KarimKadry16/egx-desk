@@ -6,12 +6,14 @@ import type { Html } from './ui/html';
 import {
   ASSUMPTIONS,
   INFLATION,
+  OWN_CYCLE,
   GROUP_LINES,
   PLAN,
   SEARCH,
   type Assumptions,
   type GroupLines,
   type Inflation,
+  type OwnCycle,
   type PlanSettings,
   type SearchFilter,
 } from './settings';
@@ -37,6 +39,8 @@ export interface Settings {
   filter: SearchFilter;
   /** published analyst ratings entered by hand, local mode only */
   ratings: Record<string, OwnRating[]>;
+  /** cash reserve and limit for a sector. Only on the owner's Mac, never sent to the iPhone. */
+  reserve: OwnCycle;
 }
 
 /** Damaged entries must not stop the page: the shape has to match the default */
@@ -78,6 +82,7 @@ export function createState(data: Data, files?: Files) {
     inflation: { ...INFLATION, ...load('inflation', {}) },
     filter: { ...SEARCH, ...load('filter', {}) },
     ratings: load<Record<string, OwnRating[]>>('ratings', {}),
+    reserve: { ...OWN_CYCLE, ...load('reserve', {}) },
   };
   const state = {
     ...settings,
@@ -101,12 +106,20 @@ export function createState(data: Data, files?: Files) {
   return Object.assign(state, { save, get, holdings });
 }
 export type State = ReturnType<typeof createState>;
+/** Own figures for the economic cycle: only the private copies bring this code */
+export type OwnCycleParts = {
+  answer: (c: Context, question: string) => Html | '';
+  part: (c: Context, good: boolean) => Html | '';
+  listen: (c: Context) => void;
+};
 /** What every view needs */
 export type Context = {
   data: Data;
   state: State;
   /** local mode: loading prices, warnings and questions */
   panel?: () => Html;
+  /** the owner's Mac: own figures on “Economic cycle” */
+  ownCycle?: OwnCycleParts;
   /** private copies: comparing the price indexes with the official figures */
   indexCheck?: (cpi: CpiPage, used: { rows: Row[]; last: string }, austria?: boolean) => Html;
 };

@@ -65,3 +65,12 @@ export interface SearchFilter {
   de: number;
 }
 export const SEARCH: SearchFilter = { pe: 12, roe: 20, dy: 0, de: 1 };
+
+/** "Economic cycle", only on the owner's Mac: cash reserve, expenses of a month, wanted months, and the owner's own limit for one sector, % */
+export interface OwnCycle {
+  cash?: number;
+  spend?: number;
+  months?: number;
+  sector: number;
+}
+export const OWN_CYCLE: OwnCycle = { sector: 40 };

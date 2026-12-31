@@ -95,6 +95,14 @@ function proposal(store: Store, today: string) {
   const seal = JSON.stringify(list.map((y) => [y.kind, y.x]));
   if (!list.length || store.cycle().confirmed === seal) return undefined;
   const end = Object.keys(growthOf(store.cycle().output)).at(-1) ?? '';
+  // What is already there is not shown again. A click replaces an entry that differs.
+  const have = store.cycle();
+  const same = ({ kind, x }: (typeof list)[number]) => {
+    const old = kind === 'rate' ? have.rates.find((r) => r.d === x.d) : have[kind][x.q!];
+    return old?.v === x.v && old?.source === x.source!.trim() && (old && 'by' in old ? old.by : undefined) === x.by;
+  };
+  const fresh = list.filter((y) => !same(y));
+  if (!fresh.length) return undefined;
   const older = (y: (typeof list)[number]) => y.kind === 'growth' && y.x.q! <= end;
   const text = ({ kind, x }: (typeof list)[number]) => {
     const points = Math.abs(x.by ?? 0) === 1 ? 'point' : 'points';
@@ -105,7 +113,7 @@ function proposal(store: Store, today: string) {
         : `${kind === 'growth' ? 'Growth' : 'Unemployment'}, ${quarterText(x.q!)}`;
     return { text: `${name}: ${x.v}%${by}`, source: x.source!, ...(x.url ? { url: x.url } : {}) };
   };
-  return { seal, list, texts: list.filter((y) => !older(y)).map(text), compare: list.filter(older).length };
+  return { seal, list, texts: fresh.filter((y) => !older(y)).map(text), compare: fresh.filter(older).length };
 }
 
 export function cyclePage(store: Store, now: Date): CyclePage {

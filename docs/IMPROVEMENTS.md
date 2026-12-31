@@ -95,6 +95,8 @@
 | Cycle | High | The program did not start: a file for the page was used by the local program, and Node.js cannot read it | `media.test.ts`, `cycle.spec.ts` |
 | News | Medium | After another view was chosen, a part that had been opened passed its state on to a different part | `figures.spec.ts` |
 | Cycle | Medium | The column with the source was cut off when a source had a long name | looked at in the browser |
+| Cycle | Medium | In the chart the dashed line ran through some numbers. They now stand on the other side of the line | `cycle.spec.ts` |
+| Cycle | Medium | With only the interest rate of December 2025, the comparison with one year before would have been wrong from February 2027 on. The decision in between is now prepared too | read in the source |
 
 ## Open
 
@@ -118,4 +120,3 @@
 | Low       | Start at sign-in is tried with the start service of the Mac and on Windows at GitHub, not yet with a real sign-in                         | The owner, once                                                         |
 | Low       | The topics "Backup" and "Start by itself" have no video yet                                                                               | With the next recordings                                                |
 | Low       | The videos are not yet tried on a real iPhone                                                                                             | The owner, once                                                         |
-| Low       | Economic cycle: unemployment and the interest rate of one year before are entered by hand. Until then certainty stays low                 | The owner, when wanted                                                  |

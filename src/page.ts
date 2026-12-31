@@ -107,7 +107,13 @@ const scrollable = () =>
 /** `keep`: the visitor changed something on this page, so the position and open parts stay */
 export type Render = (keep?: boolean) => void;
 
-type Local = { files: Files; panel: () => Html; indexCheck: Context['indexCheck']; tabs: Tab[] };
+type Local = {
+  files: Files;
+  panel: () => Html;
+  indexCheck: Context['indexCheck'];
+  ownCycle?: Context['ownCycle'];
+  tabs: Tab[];
+};
 
 /** `topics` and `videos`: the Handbook of this copy */
 export function start(data: Data, topics: Topic[], videos: Map<string, Video>, local?: Local) {
@@ -116,6 +122,7 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
     state: createState(data, local?.files),
     panel: local?.panel,
     indexCheck: local?.indexCheck,
+    ownCycle: local?.ownCycle,
   };
   // With only the owner's companies there is nothing to find
   const own = TABS.map((x) => (local && x.id === 'ideas' ? { ...x, title: COMPARE, view: compare } : x));
@@ -171,6 +178,7 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
   listenToday(render);
   listenTrades(context, render);
   listenMetals(context, render);
+  context.ownCycle?.listen(context);
   document.addEventListener('input', (e) => {
     const field = e.target as HTMLInputElement;
     if (!field.matches('[data-search]')) return;

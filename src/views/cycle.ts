@@ -145,6 +145,13 @@ function bars(a: Assessment) {
   const y = (x: number) => top + ((hi - x) * H) / (hi - lo);
   const width = all.length * W;
   const bottom = top + H + (lo < 0 ? 18 : 0);
+  // Where the dashed line would run through a number, the number moves to the other side of the line
+  const line = a.usual === undefined ? NaN : y(a.usual);
+  const place = (g?: number) => {
+    const at = g === undefined ? y(0) - 6 : g < 0 ? y(g) + 15 : y(g) - 7;
+    if (!(line > at - 14 && line < at + 5)) return at;
+    return g !== undefined && g < 0 ? line + 16 : line - 7;
+  };
   const colour = (i: number) => {
     const back = all.length - 1 - i;
     return back < 2 ? 'var(--gold)' : back < 4 ? '#a8712a' : '#6a5d53';
@@ -168,7 +175,7 @@ function bars(a: Assessment) {
       })}
       ${lo < 0 ? html`<path d="M0 ${y(0)}H${width}" stroke="var(--dim)" />` : ''}
       ${a.usual === undefined ? '' : html`<path d="M0 ${y(a.usual)}H${width}" stroke="#d8cfc4" stroke-width="2" stroke-dasharray="6 5" />`}
-      ${all.map(({ growth: g }, i) => html`<text x="${i * W + W / 2}" y="${g === undefined ? y(0) - 6 : g < 0 ? y(g) + 15 : y(g) - 7}" class="n">${f(g, 1)}</text>`)}
+      ${all.map(({ growth: g }, i) => html`<text x="${i * W + W / 2}" y="${place(g)}" class="n">${f(g, 1)}</text>`)}
     </svg>
   </div>`;
 }
@@ -519,7 +526,8 @@ function notes(p: CyclePage, a: Assessment) {
   ${p.own && typed && fits ? html`<p class="small dim" data-cycle-joined>${compared ? `The entered growth rates were compared with the loaded ones in ${compared} quarters. The largest difference is ${f(most!.by, 2)} points; the limit is ${p.rules.differ}.` : 'No quarter is in both growth sources, so they could not be compared.'}</p>` : ''}`;
 }
 
-export function cycle({ data, state }: Context) {
+export function cycle(c: Context) {
+  const { data, state } = c;
   const p = data.cycle;
   const a = assess(p.input, p.rules);
   const today: Shown | undefined = a.recession ? 'Recession' : a.phase;
@@ -572,11 +580,13 @@ export function cycle({ data, state }: Context) {
             html`<div data-question="${q}">
               <h3>${QUESTIONS[q][0]}</h3>
               <p class="dim">${QUESTIONS[q][1]}</p>
+              ${c.ownCycle?.answer(c, q) ?? ''}
             </div>`,
         )}
       </div>
     </section>
-    ${sectors(p.sectors)} ${savedPart(p, a)} ${p.own ? ownPart(p) : ''}
+    ${sectors(p.sectors)} ${c.ownCycle?.part(c, ['Recovery', 'Upswing'].includes(chosen)) ?? ''} ${savedPart(p, a)}
+    ${p.own ? ownPart(p) : ''}
     <p class="small dim" id="cycle-sources" style="margin-top:18px">
       ${
         p.own

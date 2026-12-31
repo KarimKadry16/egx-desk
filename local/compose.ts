@@ -205,6 +205,8 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
         cpi: cpiPage(store, now),
         cpiEuro: cpiPage(store, now, 'AT'),
         METALS: [],
+        // Only the owner's own Mac asks for cash and shows own figures beside the questions
+        ...(store.pack ? {} : { OWN: true as const }),
         cycle: cyclePage(store, now),
         markets: marketsPage(store, api.left(), now),
       },
@@ -253,10 +255,10 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
   };
 }
 
-/** The iPhone gets nothing about own gold and silver, also not that there is such a part */
+/** The iPhone gets nothing about own gold and silver and the own cash reserve, also not that there are such parts */
 export function forPhone(page: Page): Page {
-  const { METALS: _list, cpiEuro: _index, ...data } = page.data;
+  const { METALS: _list, cpiEuro: _index, OWN: _mac, ...data } = page.data;
   if (!page.settings) return { ...page, data };
-  const { metals: _own, ...settings } = page.settings;
+  const { metals: _own, reserve: _cash, ...settings } = page.settings;
   return { ...page, data, settings };
 }

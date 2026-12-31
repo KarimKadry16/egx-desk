@@ -80,6 +80,7 @@ export function localEntries(settings, figuresFile) {
   return {
     holdings: pairs.map((x) => x.slice(0, 2).join(',')),
     figures: figures([...printed, ...amounts].join(' ; ')),
+    cash: [settings?.reserve ?? {}].flatMap((x) => (x.cash > 0 && x.spend > 0 ? [[x.cash, x.spend]] : [])),
     metals: metals.flatMap((x) => (x.g > 0 && x.paid > 0 ? [[x.g, x.paid]] : [])),
   };
 }
@@ -125,12 +126,16 @@ export function findProblems(file, text, terms, email) {
     out.push(`${file}: several prices from private/local`);
   const compact = text.replace(/\s+/g, '');
   // Weight and amount of one purchase of gold or silver, however they are written
-  const numbers = terms.metals?.length
-    ? new Set((text.match(/\d+(?:,\d{3})*(?:\.\d+)?/g) ?? []).map((x) => String(+x.replace(/,/g, ''))))
-    : new Set();
+  const numbers =
+    terms.metals?.length || terms.cash?.length
+      ? new Set((text.match(/\d+(?:,\d{3})*(?:\.\d+)?/g) ?? []).map((x) => String(+x.replace(/,/g, ''))))
+      : new Set();
   const about = /\b(gold|silver|metals?|karat|EUR)\b|€/i.test(text);
   for (const pair of terms.metals ?? [])
     if (about && pair.every((x) => numbers.has(String(x)))) out.push(`${file}: a purchase from the private files`);
+  if (/\b(cash|reserve|expenses|spend)\b/i.test(text))
+    for (const pair of terms.cash ?? [])
+      if (pair.every((x) => numbers.has(String(x)))) out.push(`${file}: the cash reserve from the private files`);
   for (const h of terms.holdings) if (compact.includes(`[${h}]`)) out.push(`${file}: holdings from the mockup`);
   for (const x of figures(text))
     if (terms.figures.has(x)) out.push(`${file}: figure from the private files (${x.slice(0, 2)}…)`);
