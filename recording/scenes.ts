@@ -182,7 +182,7 @@ const VIDEOS: Scene[] = [
     },
   },
   {
-    ...{ id: 'cycle', copy: 'both', site: 'demo', hash: 'overview' },
+    ...{ id: 'cycle', copy: 'both', site: 'demo', hash: 'overview', hide: '#cycle-sectors' },
     async play(s, page) {
       const box = page.locator('#cycle-box');
       await s.explain('1. The box shows the phase of the economy by a fixed rule.', box, 4.5, { top: 90 });
