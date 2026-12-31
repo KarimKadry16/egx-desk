@@ -39,3 +39,16 @@ News exists in local mode only. The public demo keeps its invented news.
 | Google News, Zawya, Al Masry Al Youm | Both     | Not allowed/refused | `robots.txt` excludes the feed or summaries, or the site refused it | No                             |
 
 "No terms found" is not a permission. If a website publishes rules against this use, it is removed from `SOURCES` in `local/news.ts`. Each user can switch every source off.
+
+## May the introduction of an article be shown?
+
+Checked on 31 December 2026: the website, its privacy page, its page about itself and `robots.txt`.
+
+| Source        | What it says                                                                                 | Clearly allowed |
+| ------------- | -------------------------------------------------------------------------------------------- | --------------- |
+| Al Borsa      | Only a privacy policy and a copyright sign. Nothing about using the texts                    | No              |
+| Amwal Al Ghad | "All Right Reserved". No terms found                                                         | No              |
+| Hapi Journal  | "All Rights Reserved". Only a privacy policy, nothing about using the texts                  | No              |
+| Enterprise    | The link "Terms of Service" leads to the privacy policy. Nothing there about using the texts | No              |
+
+A feed that may be read is not a permission to show its texts. So the page still shows only headline, date, source and link. If a website gives permission in writing, this can change for that source.

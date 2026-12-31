@@ -157,7 +157,7 @@ const NEWS = [
   { title: 'A very old headline', at: '2026-12-01T10:00:00Z', about: ['XAAA'] },
 ];
 
-describe('the three reading lengths', () => {
+describe('the three views', () => {
   it('30 seconds: index, moves, notices and new headlines, each with its date', () => {
     const { w, show } = setup(NEWS);
     w.store.changeNotices((f) => {
@@ -172,16 +172,11 @@ describe('the three reading lengths', () => {
     expect(text).toContain('XAAA closed 5.0% higher at EGP 21.00 on 24 December, compared with 23 December');
     expect(text).toContain('XBBB closed 2.0% lower at EGP 49.00 on 24 December, compared with 23 December');
     expect(text).toContain('The most important first');
-    expect(text).toContain('30 seconds: only the most important');
-    expect(show('3').text).toContain('3 minutes: the most important, and your companies with news');
-    expect(show('full').text).toContain(
-      'Full article: the most important, your companies with news, and all headlines',
-    );
-    expect(show('3').text + show('full').text + text).not.toContain('In 30 seconds');
+    expect(text).toContain('30 seconds: 1 headline of today and yesterday, the most important first.');
     expect(text).toContain('An unread notice. Noticed on 24 December 2026.');
     expect(text).not.toContain('A read notice.');
     expect(text).toContain('24 December 2026 Amber Mills opens a mill');
-    for (const x of ['Harbour fees rise', 'EGX30 closes higher', 'My companies with news', 'All headlines'])
+    for (const x of ['Harbour fees rise', 'EGX30 closes higher', 'My companies with news'])
       expect(text).not.toContain(x);
     // The first page shows the same, whatever length was chosen
     for (const x of [first, show('full').first]) {
@@ -189,6 +184,31 @@ describe('the three reading lengths', () => {
       expect(x).toContain('Amber Mills opens a mill');
       expect(x).not.toContain('Harbour fees rise');
     }
+  });
+  it('each view starts with its own content and says how much it shows', () => {
+    const { show } = setup(NEWS);
+    /** The first heading below the buttons, and the sentence between them */
+    const start = (read: ReadLength) => {
+      const [, rest] = show(read).news.text.split('data-length');
+      return { heading: plain({ text: rest!.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)![1]! }).trim(), rest: rest! };
+    };
+    const views = (['30', '3', 'full'] as const).map(start);
+    expect(views.map((x) => x.heading)).toEqual([
+      'The most important first',
+      'My companies with news in the last 7 days',
+      'All headlines',
+    ]);
+    // Nothing of the other two views, only the way back
+    const parts = ['data-short', 'data-long', 'data-all'];
+    views.forEach(({ rest }, i) => {
+      expect(parts.filter((x) => rest.includes(x + '>'))).toEqual([parts[i]]);
+      expect(rest.includes('data-to-top')).toBe(i > 0);
+    });
+    expect(show('3').text).toContain('3 minutes: 2 companies with news in the last 7 days.');
+    expect(show('full').text).toContain('All headlines: 4 headlines, 3 from the last 7 days.');
+    expect(setup().show('full').text).toContain('All headlines: no headlines.');
+    expect(setup().show('3').text).toContain('3 minutes: no companies with news in the last 7 days.');
+    expect(show('full').text).not.toContain('Full article');
   });
   it('3 minutes: companies with news of 7 days, their move and only confirmed figures', () => {
     const { show } = setup(NEWS);
@@ -207,7 +227,7 @@ describe('the three reading lengths', () => {
     expect(b).toMatch(/Profit – \S/);
     expect(b).toMatch(/P\/E – \S/);
     expect(b).not.toContain('5,000');
-    expect(text).not.toContain('All headlines');
+    expect(news.text).not.toContain('data-all>');
     expect(text).not.toMatch(/NaN|undefined|Infinity/);
     expect(show('full').text).toContain('EGX30 closes higher');
   });
@@ -223,7 +243,7 @@ describe('the three reading lengths', () => {
   });
   it('without headlines it never says that nothing happened', () => {
     const { text, first } = setup().show('3');
-    for (const x of [text, first])
+    for (const x of [setup().show('30').text, first])
       expect(x).toContain('No headline found in the last 2 days. That does not mean that nothing happened.');
     expect(text).toContain('No headline found in the last 7 days for XAAA, XBBB.');
     // Not complete: it says since when, instead of "in the last 7 days"
@@ -231,21 +251,22 @@ describe('the three reading lengths', () => {
     expect(part).toContain('News collected only since 24 December 2026. Older headlines may be missing.');
     expect(part).toContain('No headline found since then for XAAA, XBBB.');
     expect(part).not.toContain('last 7 days for');
-    expect(part).toContain('No headline found in the last 2 days.');
     expect(setup([], false).show('30').text).toContain('The program has not looked for news yet.');
   });
   it('shows no move while a split is not decided, and works without any prices', () => {
     const { w, show } = setup([{ ...NEWS[0]! }]);
     w.store.changeCompany('XAAA', (c) => (c.events = [{ date: '2026-12-24', ratio: 2, status: 'ask' }]));
-    const { text } = show('3');
+    const { text } = show('30');
     expect(text).not.toContain('XAAA closed');
     expect(text).toContain('Without a usable price move on 24 December: XAAA.');
-    expect(text).toContain('Price move: – Waiting for your decision');
+    expect(show('3').text).toContain('Price move: – Waiting for your decision');
     const empty = world(['XAAA'], '2026-12-25T10:00:00Z');
     const { data } = compose(empty.store, empty.api, empty.clock.now);
     const c = { data, state: createState(data) };
-    c.state.read = 'full';
     expect(plain(news(c))).toContain('No prices are stored yet.');
-    expect(plain(news(c)) + plain(overview(c))).not.toMatch(/NaN|undefined|Infinity/);
+    for (const read of ['30', '3', 'full'] as const) {
+      c.state.read = read;
+      expect(plain(news(c)) + plain(overview(c))).not.toMatch(/NaN|undefined|Infinity/);
+    }
   });
 });

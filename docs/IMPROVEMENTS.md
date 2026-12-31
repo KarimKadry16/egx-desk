@@ -93,6 +93,7 @@
 | Videos | Medium | The list of recordings in the demo also named those of the private pages (invented texts, never published) | `check:publish`, `media.test.ts` |
 | Videos | Medium | Safari's engine loaded a video before a click. The page now gives it the address only after the click | `site.spec.ts` |
 | Cycle | High | The program did not start: a file for the page was used by the local program, and Node.js cannot read it | `media.test.ts`, `cycle.spec.ts` |
+| News | Medium | After another view was chosen, a part that had been opened passed its state on to a different part | `figures.spec.ts` |
 | Cycle | Medium | The column with the source was cut off when a source had a long name | looked at in the browser |
 
 ## Open

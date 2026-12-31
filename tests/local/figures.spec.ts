@@ -273,11 +273,21 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await expect(news).toHaveCount(0);
   await expect(page.locator('[data-none]')).toContainText('No headline found in the last 2 days');
   await expect(page.locator('[data-moves]')).toContainText('on 24 December');
+  await page.evaluate(() => scrollTo(0, 500));
   await page.getByRole('button', { name: '3 minutes' }).click();
+  // The page starts at the top, directly with the companies
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.getByRole('button', { name: '3 minutes' })).toBeFocused();
+  await expect(page.locator('#view h2').first()).toHaveText('My companies with news in the last 7 days');
   await expect(page.locator('[data-with-news]')).toHaveCount(1);
   await expect(page.locator('[data-with-news="XBBB"]')).toContainText('Blue Quay opens a port');
   await expect(page.locator('[data-with-news="XBBB"]')).toContainText('24 December 2026');
-  await page.getByRole('button', { name: 'Full article' }).click();
+  await page.getByRole('button', { name: 'The most important first' }).click();
+  await expect(page.locator('[data-moves]')).toBeVisible();
+  await expect(page.locator('[data-with-news]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'All headlines' }).click();
+  await expect(page.locator('#view h2').first()).toHaveText('All headlines');
+  await expect(page.locator('[data-length]')).toHaveText('All headlines: 3 headlines, 3 from the last 7 days.');
   const every = page.locator('[data-all] [data-news]');
   await expect(every).toHaveCount(3);
   await page.getByRole('button', { name: 'XBBB', exact: true }).click();
@@ -300,6 +310,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
   await page.locator('[data-news-short="XBBB"][data-kind="short"]').press('Tab');
   const shorts = () => page.evaluate(async () => (await (await fetch('/api/page')).json()).data.news.shorts.XBBB);
   await expect.poll(shorts).toEqual({ short: ['Blue'], others: [] });
+  await page.getByRole('button', { name: '3 minutes' }).click();
   const also = page.locator('[data-with-news="XBBB"] [data-also]');
   await expect(also).toContainText('Also mentioned in: 1 headline');
   await expect(also.getByText('Port fees rise')).toBeHidden();

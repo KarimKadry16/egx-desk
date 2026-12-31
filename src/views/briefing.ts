@@ -107,12 +107,23 @@ export const none = (n: NewsPage, days = 0, who = '') => {
     : `No headline found${days ? ` in the last ${days} days` : ''}${who}. ${but}`;
 };
 
-/** Which length is chosen and what it contains */
-export const LENGTHS = {
-  '30': '30 seconds: only the most important',
-  '3': '3 minutes: the most important, and your companies with news',
-  full: 'Full article: the most important, your companies with news, and all headlines',
-} as const;
+/** The third view: there is no full article, so it has its own name */
+export const ALL_HEADLINES = 'All headlines';
+const count = (n: number, one: string, many: string) => `${n || 'no'} ${n === 1 ? one : many}`;
+const headlines = (n: number) => count(n, 'headline', 'headlines');
+
+/** What the chosen view shows, and how much */
+export function shown({ data, state }: Context, list: NewsHeadline[], week: number, whose: string) {
+  const n = data.news!;
+  if (state.read === '30')
+    return `30 seconds: ${headlines(important(n.items, n.today).length)} of today and yesterday, the most important first.`;
+  if (state.read === '3') {
+    const news = recent(n.items, n.today, RULES.longDays);
+    const with_ = state.watch.filter((t) => news.some((x) => x.about.includes(t))).length;
+    return `3 minutes: ${count(with_, 'company', 'companies')} with news in the last ${RULES.longDays} days.`;
+  }
+  return `${ALL_HEADLINES}: ${headlines(list.length)}${whose}${list.length ? `, ${week || 'none'} from the last ${RULES.longDays} days` : ''}.`;
+}
 
 /** 30 seconds. The first page already shows the index and the notices above. */
 export function short(c: Context, first = false) {
@@ -186,7 +197,17 @@ export function long(c: Context) {
         const m = lastMove(t, data.DAILY[t]);
         return html`<section class="panel" style="margin-top:14px" data-with-news="${t}">
           <h3><a href="#s-${t}">${s?.n ?? t} (${t})</a></h3>
-          <p style="margin-top:8px">
+          ${named.length ? named.slice(0, RULES.perCompany).map((x) => headline(x, t)) : html`<p class="dim">No headline names this company.</p>`}
+          ${named.length > RULES.perCompany ? html`<p class="small dim">${named.length - RULES.perCompany} more in “${ALL_HEADLINES}”.</p>` : ''}
+          ${
+            also.length
+              ? html`<details data-also id="also-${t}" style="margin-top:12px">
+                  <summary>Also mentioned in: ${also.length} ${also.length === 1 ? 'headline' : 'headlines'}</summary>
+                  ${also.map((x) => headline(x, t))}
+                </details>`
+              : ''
+          }
+          <p style="margin-top:14px">
             ${m ? html`The share ${sentence(m)}.` : `Price move: – ${data.DAILY[t]?.stop ?? 'No two closing prices are stored yet.'}`}
           </p>
           <dl class="facts" style="margin:12px 0">
@@ -198,16 +219,6 @@ export function long(c: Context) {
                 </div>`,
             )}
           </dl>
-          ${named.length ? named.slice(0, RULES.perCompany).map((x) => headline(x, t)) : html`<p class="dim">No headline names this company.</p>`}
-          ${named.length > RULES.perCompany ? html`<p class="small dim">${named.length - RULES.perCompany} more in “Full article”.</p>` : ''}
-          ${
-            also.length
-              ? html`<details data-also style="margin-top:12px">
-                  <summary>Also mentioned in: ${also.length} ${also.length === 1 ? 'headline' : 'headlines'}</summary>
-                  ${also.map((x) => headline(x, t))}
-                </details>`
-              : ''
-          }
         </section>`;
       })}
     ${quiet.length ? html`<p class="dim" style="margin-top:14px">${none(n, RULES.longDays, ` for ${quiet.join(', ')}`)}</p>` : ''}

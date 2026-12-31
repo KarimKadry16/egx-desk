@@ -255,12 +255,13 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
     },
     {
       id: 'news',
-      title: 'News in three lengths',
+      title: 'News in three views',
       chapter: 'Start',
       pages: ['news'],
-      what: 'Headlines about your companies and the Egyptian market, with a link to the article. All three lengths begin with “The most important first”.',
+      what: 'Headlines about your companies and the Egyptian market, with a link to the article. Each of the three buttons shows something else.',
       steps: [
-        'Choose a length. **“30 seconds”:** index, three largest price moves, new notices, up to five headlines of today and yesterday. **“3 minutes”:** also each company with news in the last seven days, and its figures. **“Full article”:** also all headlines, with filters.',
+        'Choose a view. **“30 seconds”:** index, three largest price moves, new notices, up to five headlines of today and yesterday. **“3 minutes”:** each company with news in the last seven days, with its headlines, price move and figures. **“All headlines”:** every headline, with filters.',
+        'Read the sentence below the buttons: it says what is shown and how much.',
         'Read headline, date and source. Click the source to read the article there.',
         'Press “Look for news now” to look again.',
         'To correct the name of a company, open “Sources and names”. Separate several names with commas, also in Arabic.',

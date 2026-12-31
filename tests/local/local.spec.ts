@@ -69,7 +69,9 @@ test('load prices, decide about a split, change the watchlist', async ({ page },
       await page.goto('/#' + tab);
       await expect(page.locator('main h1')).toBeVisible();
       if (['news', 'analyse', 'watchlist'].includes(tab))
-        await page.getByRole('button', { name: 'Full article', exact: true }).click();
+        await page
+          .getByRole('button', { name: tab === 'news' ? 'All headlines' : 'Full article', exact: true })
+          .click();
       const text = await page.locator('body').innerText();
       expect(text).not.toMatch(/NaN|undefined|Infinity|\[object/); // "Finance" contains "nan"
       expect(text).not.toMatch(/\bnull\b|\bdemo\b|sample (compan|holding)/i);

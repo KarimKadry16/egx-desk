@@ -87,6 +87,7 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
       await expect(phone.locator('main h1')).toBeVisible();
       if (await phone.getByRole('button', { name: 'Full article', exact: true }).isVisible())
         await phone.getByRole('button', { name: 'Full article', exact: true }).click();
+      if (tab === 'news') await phone.getByRole('button', { name: 'All headlines', exact: true }).click();
       await phone.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
       expect(await wide(phone), tab).toBeLessThanOrEqual(0);
       const left = await phone.evaluate(() => ({

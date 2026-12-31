@@ -91,6 +91,13 @@ export function listen({ data, state }: Context, render: Render) {
       state.read = d.read as ReadLength;
       state.save('read');
       render(true);
+      // On the page with real headlines each length begins with something else, so it starts at the top
+      if (data.news && location.hash === '#news') {
+        scrollTo(0, 0);
+        [...document.querySelectorAll<HTMLElement>(`[data-read="${d.read}"][aria-pressed]`)]
+          .find((x) => x.offsetParent)
+          ?.focus({ preventScroll: true });
+      }
     } else if (d.f) {
       state.news = d.f;
       render(true);
