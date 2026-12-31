@@ -33,7 +33,6 @@ function owned({ state }: Context): Mine[] {
 const watched = ({ state }: Context): Mine[] => state.watch.map((t) => ({ t, s: state.get(t) }));
 const names = (list: Found['yes'], show = true) =>
   list.map((x) => (x.text && show ? `${x.t} (${x.text})` : x.t)).join(', ');
-const plural = (n: number, one: string, more: string) => (n === 1 ? one : more);
 
 /** "2 of 5 companies have …: XAAA, XBBB." and below it what is missing */
 function count(x: Found, one: string, more: string, which = 'companies'): [main: string, below: string[]] {
@@ -49,7 +48,11 @@ function count(x: Found, one: string, more: string, which = 'companies'): [main:
   const gaps = why.length ? [`Not counted: ${why.join('; ')}.`] : [];
   if (!known) return ['No figure yet.', gaps];
   const n = x.yes.length;
-  return [`${n || 'None'} of ${known} ${which} ${plural(n, one, more)}${n ? `: ${names(x.yes)}` : ''}.`, gaps];
+  const who = known === 1 ? which.replace('companies', 'company') : which;
+  return [
+    `${n || 'None'} of ${known} ${who} ${n === 1 || known === 1 ? one : more}${n ? `: ${names(x.yes)}` : ''}.`,
+    gaps,
+  ];
 }
 const months = (x: number) => `${f(x, 1)} ${x === 1 ? 'month' : 'months'}`;
 

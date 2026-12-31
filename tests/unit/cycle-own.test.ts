@@ -176,6 +176,15 @@ describe('the page', () => {
     for (const phase of ['Recovery', 'Upswing', 'Downturn', 'Recession'])
       expect(words(open(own).text(phase))).not.toMatch(/NaN|undefined|\[object/);
   });
+  it('counts one company in correct words', () => {
+    const more = (d: Data) => {
+      delete d.STOCKS.XAAA!.missing;
+      Object.assign(d.STOCKS.XAAA!, { de: 0.4, dps: 1, eps: 0.5 });
+    };
+    const x = words(open(own, more).text());
+    expect(x).toContain('None of 1 company has more debt than 1 times its equity.');
+    expect(x).toContain('1 of 1 company pays more than its profit or its free cash flow: XAAA (above earnings).');
+  });
   it('invents nothing without entries', () => {
     const x = words(open({}).text());
     expect(x).toContain('Not entered yet: cash reserve, monthly expenses, target in months.');
