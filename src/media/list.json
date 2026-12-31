@@ -16,10 +16,10 @@
   }
  },
  "both/metals": {
-  "look": "e4d40d075f532510",
+  "look": "310f7a1a40f08a35",
   "seconds": 38,
   "files": {
-   "both/metals.webm": "6aa101ea143321b2d94c996d5db0d5bfacf3b013d14d64e8dbbed4afd825db0a",
+   "both/metals.webm": "d392af6126a30c0797c9b88138d81667652fde16bb620e471a65b613919d8d9c",
    "both/metals.webp": "6fb381433ce5118d021f5ed074d26b12d86b5f8fab00515d73ef99ba498e42e0"
   }
  },
@@ -112,11 +112,11 @@
   }
  },
  "own/splits": {
-  "look": "a00466ff3730d3f5",
+  "look": "29353bc700db8c4a",
   "seconds": 32,
   "files": {
-   "own/splits.webm": "8d0f5b0420292c0af3475a8951ed68634ad42a6f8e59b9f88178411c322a8a3c",
-   "own/splits.webp": "5390a82b9b54e5f3bd846e145be2cf90a9bea4281ccda32ad8085440df677b0c"
+   "own/splits.webm": "1c3ae503fdaac5e5e71b8166cdf86e0ebbdc8314822db107841acc6300e76184",
+   "own/splits.webp": "8da1e1a822d560944f2777a35f4ac40b553ec3ab3964ea05de57079bcb3d5cf9"
   }
  },
  "own/compare": {
@@ -150,10 +150,10 @@
   }
  },
  "own/year": {
-  "look": "0f5808dec17cdce3",
+  "look": "60aa1f0dce9901fd",
   "text": "The warning “Old figures” says which year is used, that the company moved the end of its year, and when the next full year is over. The signal below says “Uncertain”.",
   "files": {
-   "own/year.webp": "46bfb65f95178b2e81486e6c71507db40783d633160649d272c09afd5e3365ae"
+   "own/year.webp": "8eaffed51d9068a559fe2e302ce5d617320117351317080c524a5b6f7f62a970"
   }
  },
  "own/opinions": {
@@ -192,10 +192,10 @@
   }
  },
  "own/privacy": {
-  "look": "50460be9748076c3",
+  "look": "5246b6a4150ce8c3",
   "text": "The green bar at the top of a private copy says: “Private: real data, only on this computer”. The companies in this picture are invented.",
   "files": {
-   "own/privacy.webp": "8a77c089d321687585849871464b0f705dad3d056f2c7c4b2b8e5e83c554de2c"
+   "own/privacy.webp": "091b638dd0cedf55b72ed21202039e7990f793d2e7d0d15db18a262b148c97dc"
   }
  },
  "demo/privacy": {
