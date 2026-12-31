@@ -228,11 +228,19 @@
   }
  },
  "both/cycle": {
-  "look": "ecd0a4f9555b8fc3",
+  "look": "9a10e56ca90e1cac",
   "seconds": 42,
   "files": {
-   "both/cycle.webm": "0ac290c84b940b6ef3a5129a41b3d6faca242dd3653ca1f7dcb247d4114f0dbd",
+   "both/cycle.webm": "86fcd4a7286c0970b0920943d67bdc56726e33dd8ab8828cc58a780398cf6bdf",
    "both/cycle.webp": "ff6eccff2bdd4f037de9bdeb364b807df4ba588280de8c033cbcde35f31bc0b0"
+  }
+ },
+ "own/reserve": {
+  "look": "f7f214811761b7d3",
+  "seconds": 39,
+  "files": {
+   "own/reserve.webm": "6b41ba536d6d92856d90e73a0eca7db35773b7ef074409928e260d79c52758a3",
+   "own/reserve.webp": "0416cc938ca9f45376233c2477883e445f2f113aa66853fdcf4b083811e10aad"
   }
  }
 }
