@@ -7,6 +7,7 @@ import { html, type Html } from './ui/html';
 import { loadTradingView } from './ui/tradingview';
 import { available, topicOf } from './handbook';
 import type { Topic } from './handbook/types';
+import type { Video } from './handbook/videos';
 import { listen } from './events';
 import { remember } from './leave';
 import { listenMetals } from './metals';
@@ -14,7 +15,7 @@ import { listenTrades } from './trades';
 import { analyse } from './views/analyse';
 import { COMPARE, compare } from './views/compare';
 import { groups } from './views/groups';
-import { handbook, meaning, results, type Back } from './views/handbook';
+import { handbook, meaning, play, results, type Back } from './views/handbook';
 import { ideas } from './views/ideas';
 import { chartPoints, markets } from './views/markets';
 import { news } from './views/news';
@@ -102,8 +103,8 @@ export type Render = (keep?: boolean) => void;
 
 type Local = { files: Files; panel: () => Html; indexCheck: Context['indexCheck']; tabs: Tab[] };
 
-/** `topics`: the Handbook of this copy */
-export function start(data: Data, topics: Topic[], local?: Local) {
+/** `topics` and `videos`: the Handbook of this copy */
+export function start(data: Data, topics: Topic[], videos: Map<string, Video>, local?: Local) {
   const context: Context = {
     data,
     state: createState(data, local?.files),
@@ -122,7 +123,7 @@ export function start(data: Data, topics: Topic[], local?: Local) {
   let back: Back | undefined;
   let putBack: (() => void) | undefined;
   let shown: { hash: string; tab: Tab } | undefined;
-  const guide: Tab = { id: 'handbook', title: 'Handbook', view: () => handbook(book, topic, question, back) };
+  const guide: Tab = { id: 'handbook', title: 'Handbook', view: () => handbook(book, topic, question, back, videos) };
   const tabs = [...pages, guide];
   const details = () => [...document.querySelectorAll<HTMLDetailsElement>('#view details')];
 
@@ -171,6 +172,8 @@ export function start(data: Data, topics: Topic[], local?: Local) {
   document.addEventListener('click', (e) => {
     const word = (e.target as Element).closest<HTMLElement>('[data-word]');
     if (word) meaning(word);
+    const film = (e.target as Element).closest<HTMLElement>('[data-film]');
+    if (film) play(film);
   });
   // Tables also become wide when a closed part is opened or the window gets smaller
   document.addEventListener('toggle', scrollable, true);

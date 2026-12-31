@@ -96,8 +96,8 @@ describe('opinions of analysts', () => {
   });
   it('from before a merger are marked and not adjusted', () => {
     const shares = [
-      { date: '2026-11-24', shares: 100 },
-      { date: '2026-11-25', shares: 190, reason: 'merger with an invented company' },
+      { date: '2026-11-20', shares: 100 },
+      { date: '2026-11-21', shares: 160, reason: 'merger with an invented company' },
     ];
     const old = rating({ date: '2026-11-20' });
     const fresh = rating({ house: 'Second House', target: 45 });

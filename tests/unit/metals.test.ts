@@ -263,7 +263,7 @@ describe('on the page', () => {
     expect(w.store.settings()!.metals).toEqual([coin({ what: 'g21' })]);
   });
   it('shows value, gain, real gain and the total with its exchange rate', () => {
-    const trades = { XAAA: { buy: [{ d: '2026-01-05', n: 100, p: 10 }], div: [] } };
+    const trades = { XAAA: { buy: [{ d: '2026-01-07', n: 100, p: 10 }], div: [] } };
     const { c, text } = open({ trades, metals: [coin({ making: 20 })] });
     const t = text();
     expect(t).toContain('Value at world price: €500.00.');
@@ -317,7 +317,7 @@ describe('on the page', () => {
 describe('the iPhone gets nothing about it', () => {
   const phones: Iphone[] = [];
   afterEach(() => phones.splice(0).forEach((p) => p.stop()));
-  const trades = { XAAA: { buy: [{ d: '2026-01-05', n: 100, p: 10 }], div: [] } };
+  const trades = { XAAA: { buy: [{ d: '2026-01-07', n: 100, p: 10 }], div: [] } };
   const secret = coin({ g: 43.21, paid: 7654.32, making: 123.45 });
 
   it('what it receives is letter by letter the same with and without entries', () => {

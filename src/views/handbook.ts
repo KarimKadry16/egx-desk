@@ -1,6 +1,7 @@
 // The page "Handbook": contents, search, one topic at a time
 import { CHAPTERS, pieces, search } from '../handbook';
 import type { Topic, Word } from '../handbook/types';
+import type { Video } from '../handbook/videos';
 import { WORDS } from '../handbook/words';
 import { html, type Html } from '../ui/html';
 
@@ -60,7 +61,44 @@ const contents = (topics: Topic[], now?: Topic) =>
       : '';
   });
 
-function card(x: Topic, topics: Topic[]) {
+/**
+ * The address stands in the button, not in the video: some browsers would load it before a click.
+ * Without the video, and if it does not play, the steps below say the same.
+ */
+const film = (x: Topic, v: Extract<Video, { file: string }>) =>
+  html`<figure class="film">
+    <div>
+      <video muted playsinline width="720" height="540" poster="${v.still}" aria-label="Video: ${x.title}"></video>
+      <button class="go" data-film="${v.file}">▶ Play the video</button>
+    </div>
+    <figcaption class="small dim" role="status">
+      Video, ${v.seconds} seconds, without sound. Everything in it is invented. The steps below say the same.
+    </figcaption>
+  </figure>`;
+
+const picture = (v: Extract<Video, { text: string }>) =>
+  html`<figure class="film">
+    <img src="${v.still}" width="720" height="540" alt="${v.text}" />
+    <figcaption class="small dim">Example picture. Everything in it is invented.</figcaption>
+  </figure>`;
+
+/** A click on “Play the video” */
+export function play(button: HTMLElement) {
+  const box = button.closest('.film')!;
+  const video = box.querySelector('video')!;
+  video.onerror = () => {
+    box.querySelector('figcaption')!.textContent =
+      'The video does not play in this browser. The steps below say the same.';
+  };
+  video.src = button.dataset.film!;
+  video.controls = true;
+  button.remove();
+  video.focus();
+  // A refusal is not an error: the controls are there
+  video.play().catch(() => undefined);
+}
+
+function card(x: Topic, topics: Topic[], video?: Video) {
   // Each word of the glossary is marked once. In the glossary itself nothing is marked.
   const seen: Seen = x.id === 'words' ? null : new Set();
   const i = topics.indexOf(x);
@@ -69,6 +107,7 @@ function card(x: Topic, topics: Topic[]) {
     <h2>${x.title}</h2>
     <h3>What it shows</h3>
     <p>${write(x.what, seen)}</p>
+    ${!video ? '' : 'file' in video ? film(x, video) : picture(video)}
     <h3>Step by step</h3>
     <ol>
       ${x.steps.map((s) => html`<li>${write(s, seen)}</li>`)}
@@ -89,7 +128,13 @@ function card(x: Topic, topics: Topic[]) {
   </article>`;
 }
 
-export function handbook(topics: Topic[], id: string, question: string, back?: Back) {
+export function handbook(
+  topics: Topic[],
+  id: string,
+  question: string,
+  back?: Back,
+  videos: Map<string, Video> = new Map(),
+) {
   const now = topics.find((x) => x.id === id);
   return html`<div class="top">
       <h1>Handbook</h1>
@@ -114,7 +159,7 @@ export function handbook(topics: Topic[], id: string, question: string, back?: B
         ? html`<p class="hb-all"><a href="#handbook">All topics</a></p>
             <div class="hb">
               <div role="navigation" class="hb-list" aria-label="Topics">${contents(topics, now)}</div>
-              ${card(now, topics)}
+              ${card(now, topics, videos.get(now.id))}
             </div>`
         : html`<div role="navigation" class="hb-start" aria-label="Topics">${contents(topics)}</div>`
     }`;

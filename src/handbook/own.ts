@@ -308,7 +308,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
         'Wait for the next full year. A notice tells you when the report is expected.',
       ],
       read: [
-        'Example: Amber Mills ended its year in June and now ends it in December. Between them is a period of only six months. It is never used as a year, because half a year of profit would make the P/E look twice as high.',
+        'Example: Amber Mills ended its year in March and now ends it in September. Between them is a period of only six months. It is never used as a year, because half a year of profit would make the P/E look twice as high.',
         'The last full year stays in use and is marked as old.',
       ],
       not: [
@@ -328,7 +328,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
         'If only the price jumped and the move was real, press “Real price move: use the prices”.',
       ],
       read: [
-        'At a split of 2 for 1 you have twice as many shares at half the price. Your wealth is the same. After your answer, older prices are divided by 2, so that they can be compared.',
+        'At a split of 5 for 1 you have five times as many shares, each at a fifth of the price. Your wealth is the same. After your answer, older prices are divided by 5, so that they can be compared.',
       ],
       not: [
         'Until you decide, there are no levels, no price move and no gain for this company.',

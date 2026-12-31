@@ -172,7 +172,11 @@
 - New page "Handbook" in every copy: contents, one page for each topic, search while typing, glossary. Without internet, without new libraries. 13 topics in the demo, 26 on the Mac, 24 in the Windows copy.
 - Each copy shows only the topics whose pages it has. The public demo does not contain the private texts.
 - A small "?" beside the title of each page and beside important parts opens the topic. "Back" returns to the same place, also with a form that is only half filled in.
-- Videos and pictures follow later.
+- **Videos:** silent, with captions, in the topic itself. They load only after a click, and the steps in the text say the same. 17 videos. While something is explained, the pointer stands beside the caption and covers nothing.
+- **Pictures:** 12 topics have one picture with a description instead. "Today's prices" (a table of TradingView) and the glossary have only text.
+- **Made by a script** (`recording/`), only at GitHub: public code, invented companies, no internet. The script refuses to record on a computer with private files, and stops at any other company or outside address.
+- **Every pull request plays all steps** (workflow "Videos"). A button that has gone stops it. If a page looks different, its video is recorded again and handed over as the file "videos", which belongs into `src/media/`. Try the steps here without recording: `node recording/record.ts check FOLDER`, after building `dist/` and `dist-test/`.
+- **Only these files are accepted:** each video and picture must have the checksum written by the recording, at most 10 MB together. The demo contains no video of a private page. The Mac, the Windows copy and the iPhone get videos in parts, as Safari needs it.
 
 ## Gold, silver, oil, and today's prices
 
@@ -225,4 +229,4 @@ The texts are now in the program: `src/handbook/`. They are kept only there, so 
 
 Each of these gets its own plan first.
 
-- **Videos and pictures for the Handbook**, next. 18 silent videos of 20 to 40 seconds with captions, one picture for most other topics, at most 10 MB in all. Recorded by a script at GitHub from the public code, with invented companies and without internet. A video is made again only if its page has changed.
+- **Three more videos for the Handbook** after the Windows test: "Start and key", and the two about the file with company figures.

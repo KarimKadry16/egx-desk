@@ -3,6 +3,7 @@ import '@fontsource-variable/cairo/wght.css';
 import type { NoticeSettings, Page } from '../local/types';
 import { browserSettings, compare, isSettled, saver, settle } from './own-settings';
 import { ownTopics } from './handbook/own';
+import { videosOf } from './handbook/videos';
 import { start } from './page';
 import type { Context, Settings } from './state';
 import { html } from './ui/html';
@@ -17,6 +18,9 @@ import { welcome } from './views/welcome';
 import './styles.css';
 import './own.css';
 
+const videos = videosOf(
+  import.meta.glob<string>(['./media/both/*', './media/own/*'], { eager: true, query: '?url', import: 'default' }),
+);
 const NOTE = 'egx-note';
 /** How often the page asks the program for news */
 const CHECK = 60e3;
@@ -176,7 +180,7 @@ async function run() {
   let sharing: ShareState = { chosen: new Set(), messages: [] };
   iphoneOn(onText(iphone));
   const topics = ownTopics(pack ? 'windows' : 'mac').filter((x) => page.data.METALS || x.id !== 'metals');
-  const show = start(page.data, topics, {
+  const show = start(page.data, topics, videos, {
     files: { saveWatch: (tickers) => (phone ? undefined : void step('watchlist', { tickers })), saved, save },
     panel: () =>
       html`${noticeBox(page.notices, !pack)}${panel(page.status, messages, parts, waiting(), openRatings())}`,

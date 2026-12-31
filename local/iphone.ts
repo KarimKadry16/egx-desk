@@ -9,6 +9,7 @@ import { extname } from 'node:path';
 import { promisify } from 'node:util';
 import { makeCertificate } from './certificate.ts';
 import { readNetwork, sameNetwork, type Network } from './network.ts';
+import { partOf } from './parts.ts';
 import { signInPage } from './sign-in.ts';
 import type { Store } from './store.ts';
 import type { IphoneStatus } from './types.ts';
@@ -26,7 +27,13 @@ const COOKIE = '__Host-egx';
 
 const TYPES: Record<string, string> = {
   ...{ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' },
-  ...{ '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' },
+  ...{
+    '.svg': 'image/svg+xml',
+    '.woff2': 'font/woff2',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.webm': 'video/webm',
+  },
 };
 const derive = promisify<string, string, number, Buffer>(scrypt as never);
 const secret = async (password: string, salt: string) => (await derive(password.normalize('NFC'), salt, 32)) as Buffer;
@@ -295,6 +302,10 @@ export class Iphone {
     }
     const name = path === '/' ? '/index.html' : path;
     const file = this.content.files.get(name);
+    if (file && name.endsWith('.webm')) {
+      const { code, body, more } = partOf(req.headers.range, file);
+      return send(code, body, TYPES['.webm'], more);
+    }
     return file ? send(200, file, TYPES[extname(name)] ?? 'application/octet-stream') : send(404);
   }
   private askPassword(

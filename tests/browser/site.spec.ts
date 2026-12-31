@@ -1,5 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+type Recorded = Record<string, { seconds?: number; text?: string }>;
+/** The videos and pictures of the Handbook that belong into the demo */
+const recorded = Object.entries(JSON.parse(readFileSync('src/media/list.json', 'utf8')) as Recorded)
+  .filter(([name]) => !name.startsWith('own/'))
+  .map(([name, x]) => ({ id: name.split('/')[1]!, ...x }));
 
 // Every test fails on a console error or on any request to another website
 const test = base.extend<{ clean: void }>({
@@ -295,6 +302,47 @@ test('Handbook: all topics open, fit the screen and are accessible', async ({ pa
   await expect(page.locator('.meaning')).toHaveCount(0);
   await page.goto('/#h-gems');
   await expect(page.locator('.hb-start')).toBeVisible();
+});
+
+test('Handbook: a video loads only after a click, plays, and has a picture', async ({ page }) => {
+  const loaded: string[] = [];
+  page.on('request', (r) => r.url().includes('.webm') && loaded.push(r.url()));
+  const videos = recorded.filter((x) => !x.text);
+  expect(videos.length).toBeGreaterThan(8);
+  test.setTimeout(90_000);
+  for (const { id } of videos) {
+    await page.goto('/#h-' + id);
+    const video = page.locator('#topic video');
+    await expect(video).toHaveAttribute('aria-label', /^Video: /);
+    const still = await video.evaluate((v: HTMLVideoElement) => {
+      const i = new Image();
+      i.src = v.poster;
+      return i.decode().then(() => i.naturalWidth);
+    });
+    expect(still).toBeGreaterThanOrEqual(720);
+    expect(loaded).toEqual([]);
+    await page.getByRole('button', { name: 'Play the video' }).click();
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.3);
+    expect(loaded.length).toBeGreaterThan(0);
+    const seconds = await video.evaluate((v: HTMLVideoElement) => v.duration);
+    await expect(page.locator('.film figcaption')).toContainText(`Video, ${Math.round(seconds)} seconds`);
+    await video.evaluate((v: HTMLVideoElement) => v.pause());
+    loaded.length = 0;
+  }
+  // A video that cannot be played says so
+  await page.route('**/*.webm', (r) => r.fulfill({ contentType: 'video/webm', body: 'no video' }));
+  await page.goto('/#h-planner');
+  await page.getByRole('button', { name: 'Play the video' }).click();
+  await expect(page.locator('.film figcaption')).toContainText('does not play in this browser');
+});
+
+test('Handbook: a topic without a video has a picture with a description', async ({ page }) => {
+  for (const { id, text } of recorded.filter((x) => x.text)) {
+    await page.goto('/#h-' + id);
+    const picture = page.locator('#topic .film img');
+    await expect(picture).toHaveAttribute('alt', text!);
+    await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1080);
+  }
 });
 
 test('Handbook: search while typing', async ({ page }) => {

@@ -779,6 +779,31 @@ button:disabled {
 #topic .note h3 {
   margin-top: 0;
 }
+.film {
+  margin: 14px 0 18px;
+  max-width: 720px;
+}
+.film > div {
+  position: relative;
+}
+#view .film button {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  box-shadow: 0 0 0 6px #0b0908;
+}
+.film video,
+.film img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.film figcaption {
+  margin-top: 6px;
+}
 #hb-search {
   max-width: 480px;
   display: block;

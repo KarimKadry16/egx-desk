@@ -1,6 +1,7 @@
 // What may be in the ZIP for Windows. Kept separate so that it can be tested.
 import { createHash } from 'node:crypto';
 import { findProblems } from './guard-rules.mjs';
+import { builtMediaProblems } from './media-rules.mjs';
 
 export const sha256 = (x) => createHash('sha256').update(x).digest('hex');
 /** Files of the program that are copied from the repository without a change */
@@ -12,18 +13,19 @@ const MADE = [
   /^program\/licences\/(Node\.js|Cairo font)\.txt$/,
   /^program\/page\/(index\.html|favicon\.svg)$/,
   /^program\/page\/assets\/(index-[\w-]+\.(js|css)|cairo-[a-z-]+-wght-normal-[\w-]+\.woff2)$/,
+  /^program\/page\/assets\/[a-z-]+-[\w-]+\.(webm|webp)$/,
 ];
 const NEEDED = ['EGX Desk.cmd', 'Guide.pdf', 'program/node.exe', 'program/licences/Node.js.txt'];
-const BINARY = /\.(exe|pdf|png|woff2)$/;
+const BINARY = /\.(exe|pdf|png|woff2|webm|webp)$/;
 
 /**
  * @param {Map<string, Buffer>} files
- * @param {{ source: Map<string, Buffer>, node: string, secrets?: string[] }} known
+ * @param {{ source: Map<string, Buffer>, node: string, secrets?: string[], media?: object }} known
  * @returns {string[]}
  * files: path in the ZIP to its content; source: path in the repository to its content;
- * node: checksum of node.exe from the checked download; secrets: words from private/ and .env of this computer
+ * media: the list of the recordings (src/media/list.json); node: checksum of node.exe from the checked download; secrets: words from private/ and .env of this computer
  */
-export function packageProblems(files, { source, node, secrets = [] }) {
+export function packageProblems(files, { source, node, secrets = [], media = {} }) {
   const out = [];
   for (const need of [...NEEDED, 'program/local/windows.ts', 'program/page/index.html'])
     if (!files.has(need)) out.push(`missing: ${need}`);
@@ -37,6 +39,8 @@ export function packageProblems(files, { source, node, secrets = [] }) {
       if (content.includes(word) || path.includes(word)) out.push(`private content in: ${path}`);
     if (!BINARY.test(path)) out.push(...findProblems(path, content.toString('utf8'), null, ''));
   }
+  const recorded = new Map([...files].filter(([path]) => /\.(webm|webp)$/.test(path)));
+  out.push(...builtMediaProblems(recorded, media, ['both', 'own']));
   const exe = files.get('program/node.exe');
   if (exe && sha256(exe) !== node) out.push('node.exe is not the one from the official download');
   const info = files.get('program/package.json');

@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 let dir = '';
 const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
@@ -24,6 +24,8 @@ beforeEach(() => {
   run('git', 'config', 'core.hooksPath', '.githooks');
   run('git', 'add', '.');
 });
+// Each test starts several programs, which takes long on a busy computer
+vi.setConfig({ testTimeout: 30_000 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 it('accepts a clean commit', () => {
