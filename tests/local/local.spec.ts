@@ -49,7 +49,8 @@ test('load prices, decide about a split, change the watchlist', async ({ page },
   await expect(page.locator('main h1')).toHaveText('Welcome');
   await page.getByRole('button', { name: 'Load new prices (up to 5 requests)' }).click();
 
-  await expect(page.locator('#own')).toContainText('New prices for XAAA, XBBB, XCCC, EGX30.');
+  // Several requests with pauses between them: slow on a busy computer
+  await expect(page.locator('#own')).toContainText('New prices for XAAA, XBBB, XCCC, EGX30.', { timeout: 20_000 });
   await expect(page.locator('#own')).toContainText('6 of 20 free requests used today');
   await expect(page.locator('#own')).toContainText('a share split of 2 for 1');
   await page.goto('/#s-XBBB');
