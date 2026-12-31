@@ -166,7 +166,9 @@ export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>)
     for (const [t, file] of Object.entries(files)) {
       if (kind === 'check' && t === 'XAAA') continue;
       for (const f of file.figures)
-        w.store.saveCheck(t, figureId(f), { answer: 'correct', seal: seal(file, f), at: '' }, '2026-12-24');
+        // One figure is not confirmed, to show how the page names it
+        if (!(kind === 'cycle' && t === 'XBBB' && f.key === 'debt'))
+          w.store.saveCheck(t, figureId(f), { answer: 'correct', seal: seal(file, f), at: '' }, '2026-12-24');
     }
     for (const [name, picture] of pictures) save(w.store.picture('XAAA', name), picture);
     w.setGrowth(

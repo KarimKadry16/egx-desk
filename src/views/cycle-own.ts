@@ -152,8 +152,8 @@ function sectorTable(c: Context, good: boolean): Html {
               <thead>
                 <tr>
                   <th class="name">Sector</th>
-                  <th>Part of my shares</th>
-                  <th class="name">Usually reacts</th>
+                  <th style="white-space:normal">Part of my shares</th>
+                  <th class="name" style="white-space:normal">Usually reacts</th>
                 </tr>
               </thead>
               <tbody>
