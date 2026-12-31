@@ -123,7 +123,7 @@
 
 - New page "My portfolio": several purchases for each company with date, shares and price, and received dividends. They are stored in `private/local/settings.json` under `trades`. An old entry stays as it was and counts as one purchase with "date missing".
 - Price gain, gain with dividends and real gain for each purchase, each company and the whole portfolio. Formula: cost and dividends are multiplied by newest index / index of their month; real gain = worth today + dividends - cost.
-- Consumer price index: free data of the International Monetary Fund (Egypt, all items), one request a day, only after purchases were entered. The request says nothing about the owner. Every month can be marked "Correct" or "Wrong"; a wrong month is not used.
+- Consumer price index: free data of the International Monetary Fund (Egypt, all items), one request a day (also for the price pressure of the economic cycle). The request says nothing about the owner. Every month can be marked "Correct" or "Wrong"; a wrong month is not used.
 - The page says up to which month inflation is included and names the missing months. Missing months are never estimated.
 - Confirmed splits and free shares are applied to purchases before that day. While a split is not decided, no gain is shown.
 - EGX Desk adds no fees itself: they are included if the entered price contains them. Tax is not included. The page says so.
@@ -135,6 +135,19 @@
 - Open gains (shares still owned) and realised gains (sold shares) are two separate parts and are never added. The realised gain is received after fees minus paid, also with dividends and after inflation. It needs no price of today.
 - More shares sold than owned on that day are refused, also when a purchase is changed or removed later.
 - A dividend that arrives after everything was sold belongs to the shares sold last.
+
+## Economic cycle
+
+- A box on "Overview" and the page "Economic cycle": phase, latest growth, price pressure, certainty, the wave with "Today", growth by quarter, the reason, what speaks against it, questions to check for each phase, and sectors. No forecast, no advice, no language model.
+- The rule is in `src/calc/cycle.ts` and gets its figures and limits from outside. Now = average growth of the last two quarters, before = the two before, usual = median of up to 20 earlier quarters (at least 8). Above or below usual, rising or falling, gives the phase. A change of less than 0.1 points keeps the phase of the quarter before. Close to both limits, missing or older than 7 months: "unclear".
+- Price pressure is a separate line. High: inflation of 20% or more, or 8 points more than a year before. Raised: 10% or 3 points.
+- Certainty is low close to a limit (0.3 points), with high price pressure, with missing figures, or if two figures speak against the phase.
+- Recession: smaller than one year before, two quarters in a row.
+- Private copies load the output of Egypt from the International Monetary Fund, one small request a week, no EODHD request. Newer growth rates, interest rate decisions and unemployment are entered by hand with their source. If entered and loaded growth differ by more than 0.3 points, they are not joined, and the page says so.
+- Reminders: a quarter that is missing for more than 100 days after its end, and an interest rate older than 60 days.
+- Every new result is saved in `private/local/cycle.json` with date and version of the rule, never changed, and compared after two more quarters.
+- The page says that the past uses figures corrected later, so the rule would have been worse at the time.
+- The demo shows an invented country with invented figures, clearly marked.
 
 ## iPhone at home (local mode on a Mac only)
 

@@ -1,3 +1,4 @@
+import type { Entries, SavedCycle } from '../src/calc/cycle.ts';
 import type { PriceEvent, Row } from '../src/calc/prices.ts';
 import type { Settings } from '../src/state.ts';
 import type { Analyst, Data, DayValue, NewsHeadline, SharesCount, Source, Stock } from '../src/data/types.ts';
@@ -96,6 +97,21 @@ export interface NewsFile {
   /** `from`: since when the headlines of this source are complete */
   sources: Record<string, { tried: string; ok?: string; from?: string; error?: string; left: number }>;
 }
+/** private/local/cycle.json: output of the country by quarter, figures entered by the owner, and saved results */
+export interface CycleFile extends Entries {
+  output: Record<string, number>;
+  tried?: string;
+  ok?: string;
+  error?: string;
+  /** the prepared figures the owner has confirmed. They are not offered again. */
+  confirmed?: string;
+  saved: SavedCycle[];
+}
+/** private/local/cycle-proposed.json: prepared figures, not checked by the program */
+export type CycleProposed = Record<
+  'growth' | 'jobs' | 'rate',
+  { q?: string; d?: string; v?: number; by?: number; source?: string; url?: string }[] | undefined
+>;
 /** private/local/cpi.json: consumer price index by month, and what the owner has compared */
 export interface CpiFile {
   months: Record<string, number>;

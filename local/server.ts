@@ -11,6 +11,7 @@ import { ratingId, ratingProblem, ratingSeal } from './analysts.ts';
 import { checkSplits, decide, loadNeeds } from './load.ts';
 import { cairo } from './calendar.ts';
 import { Cpi } from './cpi.ts';
+import { Cycle } from './cycle.ts';
 import { saveKey } from './key.ts';
 import { actGems, gemId, gemSeal, noteGems, partProblem } from './gems.ts';
 import { Iphone } from './iphone.ts';
@@ -45,6 +46,7 @@ type Options = {
   news?: News;
   cpi?: Cpi;
   cpiEuro?: Cpi;
+  cycle?: Cycle;
   markets?: Markets;
   iphone?: Iphone;
   /** start at login. Without it the page says that it is not possible. */
@@ -73,6 +75,7 @@ export function localServer({
   news = new News(store, now),
   cpi = new Cpi(store, now),
   cpiEuro = new Cpi(store, now, undefined, 'AT'),
+  cycle = new Cycle(store, now),
   markets = new Markets(store, api, auto, now),
   iphone = new Iphone(store, { now }),
   login = new Login(),
@@ -263,6 +266,7 @@ export function localServer({
         '/api/notices',
         '/api/news',
         '/api/cpi',
+        '/api/cycle',
         '/api/iphone',
         '/api/gems',
         '/api/markets',
@@ -326,6 +330,7 @@ export function localServer({
         const body = JSON.parse(text || '{}');
         return send(200, JSON.stringify({ messages: [await (body?.land === 'AT' ? cpiEuro : cpi).act(body)] }));
       }
+      if (path === '/api/cycle') return send(200, JSON.stringify({ messages: [cycle.act(JSON.parse(text || '{}'))] }));
       if (path === '/api/iphone')
         return send(200, JSON.stringify({ messages: [await iphone.act(JSON.parse(text || '{}'))] }));
       if (auto.busy)

@@ -10,6 +10,7 @@ import { html, link, safeUrl } from '../../src/ui/html';
 import { analyse } from '../../src/views/analyse';
 import { groups } from '../../src/views/groups';
 import { ideas } from '../../src/views/ideas';
+import { cycle } from '../../src/views/cycle';
 import { markets } from '../../src/views/markets';
 import { myPortfolio } from '../../src/views/my-portfolio';
 import { news } from '../../src/views/news';
@@ -28,7 +29,7 @@ beforeEach(() => saved.clear());
 
 const copy = () => structuredClone(demo) as unknown as Data;
 const open = (data = copy()): Context => ({ data, state: createState(data) });
-const VIEWS = { overview, myPortfolio, news, analyse, watchlist, groups, ideas, planner, summary, markets };
+const VIEWS = { overview, myPortfolio, news, analyse, watchlist, groups, ideas, planner, summary, markets, cycle };
 /** Every tab in every reading length, and every chart */
 function everything(c: Context) {
   const out: string[] = [];

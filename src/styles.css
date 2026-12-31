@@ -547,6 +547,116 @@ select {
   font-size: 14.5px;
   margin: 18px 0;
 }
+.cycle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 24px;
+  align-items: center;
+  border-color: var(--edge);
+}
+.cycle svg {
+  width: 100%;
+  display: block;
+}
+#cycle-box {
+  margin: 18px 0;
+}
+#cycle-box h2 {
+  font-size: clamp(28px, 4vw, 38px);
+  margin: 2px 0 8px;
+}
+.cycle .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 14px 0;
+}
+.cycle .facts b {
+  font-size: 22px;
+}
+a.go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+#cycle-phases button[aria-pressed='true'] {
+  background: var(--sel);
+  border-color: var(--gold);
+  color: var(--gold);
+  font-weight: 700;
+}
+#cycle-phases [aria-live] {
+  min-height: 190px;
+}
+#cycle-bars svg {
+  display: block;
+}
+#cycle-bars text {
+  text-anchor: middle;
+  font-size: 12px;
+  fill: var(--dim);
+}
+#cycle-bars .n {
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.key i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 7px;
+}
+.key .dash {
+  width: 18px;
+  height: 0;
+  border-top: 2px dashed #d8cfc4;
+  vertical-align: 4px;
+}
+:is(#cycle-why, #cycle-prices, #cycle-sectors, #cycle-proposed, #cycle-phases) :is(h2, h3) {
+  margin-bottom: 8px;
+}
+#cycle-why details {
+  margin-top: 12px;
+}
+.ask > div {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ask > div:first-child {
+  padding-top: 0;
+}
+.ask > div:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.ask p {
+  margin: 2px 0 0;
+}
+@media (max-width: 700px) {
+  .cycle {
+    grid-template-columns: 1fr;
+  }
+  #cycle-phases [aria-live] {
+    min-height: 0;
+  }
+}
 .sec {
   margin: 30px 0 0;
 }

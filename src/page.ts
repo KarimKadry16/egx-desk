@@ -14,6 +14,7 @@ import { listenMetals } from './metals';
 import { listenTrades } from './trades';
 import { analyse } from './views/analyse';
 import { COMPARE, compare } from './views/compare';
+import { cycle } from './views/cycle';
 import { groups } from './views/groups';
 import { handbook, meaning, play, results, type Back } from './views/handbook';
 import { ideas } from './views/ideas';
@@ -40,6 +41,7 @@ const TABS: Tab[] = [
   { id: 'planner', title: 'Portfolio planner', view: planner },
   { id: 'summary', title: 'Summary table', view: summary },
   { id: 'markets', title: 'Gold, silver, oil', view: markets },
+  { id: 'cycle', title: 'Economic cycle', view: cycle },
 ];
 const at = (id: string) => document.getElementById(id)!;
 
@@ -71,6 +73,9 @@ function charts(context: Context) {
   }
   document.querySelectorAll<HTMLElement>('[data-tv]').forEach(loadTradingView);
   fillToday(context);
+  // The newest quarters are on the right
+  const quarters = document.getElementById('cycle-bars');
+  if (quarters) quarters.scrollLeft = quarters.scrollWidth;
 }
 
 /** A small “?” beside the title of the page and beside parts with `data-help`, if this copy has the topic */
@@ -174,6 +179,12 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
     if (word) meaning(word);
     const film = (e.target as Element).closest<HTMLElement>('[data-film]');
     if (film) play(film);
+    const phase = (e.target as Element).closest<HTMLElement>('[data-phase]')?.dataset.phase;
+    if (phase) {
+      context.state.phase = phase;
+      render(true);
+      document.querySelector<HTMLElement>(`[data-phase="${phase}"]`)?.focus({ preventScroll: true });
+    }
   });
   // Tables also become wide when a closed part is opened or the window gets smaller
   document.addEventListener('toggle', scrollable, true);

@@ -1,3 +1,4 @@
+import type { CyclePage } from '../calc/cycle';
 import type { Piece } from '../calc/metals';
 import type { PriceEvent } from '../calc/prices';
 import type { Trades } from '../calc/real';
@@ -311,6 +312,7 @@ export interface Data {
   TRADES?: Trades;
   METALS?: Piece[];
   markets: Markets;
+  cycle: CyclePage;
   BRIEF: { a: Section; b: Section[]; c: Section[]; l: Source[] };
   META: Meta;
 }

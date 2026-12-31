@@ -25,6 +25,7 @@ export default defineConfig({
       url: 'http://localhost:4203',
       reuseExistingServer: false,
     },
+    { command: 'node tests/local/serve-cycle.ts 4207', url: 'http://localhost:4207', reuseExistingServer: false },
     { command: 'node tests/local/serve-gems.ts 4196', url: 'http://localhost:4196', reuseExistingServer: false },
   ],
 });

@@ -7,6 +7,8 @@ const settings = (page: Page) => page.evaluate(async () => (await (await fetch('
 
 // One story, because every step changes the stored files
 test('settings move into a file, figures are checked, ratings are entered', async ({ page, browser }, info) => {
+  // 33 pages are looked at, each with the check for accessibility
+  test.setTimeout(180_000);
   const bad: string[] = [];
   page.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
   page.on('pageerror', (e) => bad.push(String(e)));
@@ -387,6 +389,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
       'watchlist',
       'summary',
       'markets',
+      'cycle',
       'groups',
       'ideas',
       'planner',

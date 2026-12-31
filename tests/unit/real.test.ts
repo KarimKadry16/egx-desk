@@ -263,10 +263,7 @@ describe('the price index', () => {
     return { w, asked, source, cpi };
   }
   const trades = { XAAA: { buy: [{ d: '2026-01-07', n: 70, p: 12.5 }], div: [] } };
-  it('is loaded once a day, only when it is needed, and tells the source nothing', async () => {
-    const none = setup();
-    await none.cpi.tick();
-    expect(none.asked).toEqual([]);
+  it('is loaded once a day, and tells the source nothing', async () => {
     const { w, asked, cpi } = setup({ trades });
     await cpi.tick();
     await cpi.tick();

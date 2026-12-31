@@ -167,7 +167,6 @@ describe('the price index of Austria', () => {
       w,
       asked,
       cpi: new Cpi(w.store, () => w.clock.now, get, 'AT'),
-      egypt: new Cpi(w.store, () => w.clock.now, get),
     };
   }
   it('is loaded once a day and only for purchases in euros; the request tells nothing', async () => {
@@ -176,9 +175,7 @@ describe('the price index of Austria', () => {
       await s.cpi.tick();
       expect(s.asked).toEqual([]);
     }
-    const { w, asked, cpi, egypt } = setup([coin({ paid: 7654 })]);
-    await egypt.tick();
-    expect(asked).toEqual([]);
+    const { w, asked, cpi } = setup([coin({ paid: 7654 })]);
     await cpi.tick();
     await cpi.tick();
     expect(asked).toHaveLength(1);

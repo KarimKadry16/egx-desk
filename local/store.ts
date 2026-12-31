@@ -22,6 +22,8 @@ import type {
   CompanyFigures,
   CompanyFile,
   CpiFile,
+  CycleFile,
+  CycleProposed,
   GemFile,
   GemHistory,
   GemLimits,
@@ -252,6 +254,18 @@ export class Store {
     change(f);
     this.write(CPI[land], f);
   }
+
+  /** economic cycle */
+  cycle = (): CycleFile => ({
+    ...{ output: {}, growth: {}, jobs: {}, rates: [], saved: [] },
+    ...this.read<Partial<CycleFile>>('cycle.json', {}),
+  });
+  changeCycle(change: (f: CycleFile) => void) {
+    const f = this.cycle();
+    change(f);
+    this.write('cycle.json', f);
+  }
+  cycleProposed = () => this.read<Partial<CycleProposed>>('cycle-proposed.json', {});
 
   /** world prices of gold, silver and oil, and two exchange rates */
   markets = (): Partial<Record<MarketId, MarketFile>> => this.read('markets.json', {});

@@ -125,13 +125,10 @@ export class Cpi {
   }
   private age = () => +this.now() - (Date.parse(this.store.cpi(this.land).tried ?? '') || 0);
   async tick() {
-    // Only for owners who have entered something that needs this index
+    // Egypt: always, for the economic cycle. Austria: only if something was paid in euros.
     const s = this.store.settings();
     const metals = Array.isArray(s?.metals) ? s.metals : [];
-    const needed =
-      this.land === 'AT'
-        ? metals.some((x) => x?.cur === 'EUR')
-        : Object.keys(s?.trades ?? {}).length || metals.some((x) => x?.cur === 'EGP');
+    const needed = this.land === 'AT' ? metals.some((x) => x?.cur === 'EUR') : true;
     if (needed && this.age() > (this.store.cpi(this.land).error ? 4 : 24) * HOUR) await this.load();
   }
   start() {
