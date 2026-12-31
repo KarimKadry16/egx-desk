@@ -21,8 +21,8 @@ const COMMON = [
 ];
 // The browser tests check that every page of the menu really has its “?”
 const PAGES = {
-  mac: [...COMMON, 'figures', 'share', 'gems', 'iphone'],
-  windows: [...COMMON, 'figures', 'welcome'],
+  mac: [...COMMON, 'figures', 'share', 'gems', 'iphone', 'backup'],
+  windows: [...COMMON, 'figures', 'welcome', 'backup'],
   demo: COMMON,
 };
 const COPIES = {

@@ -186,6 +186,8 @@ export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>)
     XBBB: { buy: [{ d: '2025-06-15', n: 100, p: 10 }], div: [] },
   };
   if (kind !== 'portfolio') w.store.changeSettings({ trades }, '2026-12-24');
+  // Otherwise the first page would ask for one in every video
+  w.store.noteBackup({ last: w.clock.now.toISOString() });
   if (kind === 'metals')
     w.store.changeCpi((f) => Object.assign(f, { months: months(100, 103), approved: '2026-12-20' }), 'AT');
   if (kind === 'gems') gems(w, pictures);

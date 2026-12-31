@@ -11,7 +11,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { parseEnv } from 'node:util';
 import type { Settings } from '../src/state.ts';
 import type { Certificate } from './certificate.ts';
@@ -42,6 +42,8 @@ import type {
 export const TICKER = /^[A-Z0-9]{2,8}$/;
 export const INDEX = 'EGX30';
 export const LIMIT = 20;
+/** Not in a backup, see backupFiles() */
+const LEFT_OUT = /^(local\/(iphone(\/|$|\.json$)|backup\.json$|backup\/before-restore-)|(.*\/)?reports(\/|$))/;
 export type Land = 'EG' | 'AT';
 const CPI: Record<Land, string> = { EG: 'cpi.json', AT: 'cpi-austria.json' };
 const WATCHLIST_START =
@@ -97,10 +99,9 @@ export class Store {
 
   watchlist(): string[] {
     const path = join(this.dir, 'watchlist.md');
-    if (!existsSync(path)) return [];
-    const found = [...readFileSync(path, 'utf8').matchAll(/^\s*[-*]\s*([A-Z0-9]{2,8})\b/gm)].map((m) => m[1]!);
-    return [...new Set(found)];
+    return existsSync(path) ? this.tickersIn(readFileSync(path, 'utf8')) : [];
   }
+  tickersIn = (text: string) => [...new Set([...text.matchAll(/^\s*[-*]\s*([A-Z0-9]{2,8})\b/gm)].map((m) => m[1]!))];
   saveWatchlist(list: string[]) {
     const path = join(this.dir, 'watchlist.md');
     const old = existsSync(path) ? readFileSync(path, 'utf8') : WATCHLIST_START;
@@ -282,6 +283,78 @@ export class Store {
     key: readFileSync(this.path('iphone/key.pem'), 'utf8'),
   });
   certificateForPhone = () => readFileSync(this.path('iphone/EGX-Desk.cer'));
+
+  /** when the last backup was made, and when one was put back */
+  backupNote = () => this.read<{ last?: string; restored?: string }>('backup.json', {});
+  noteBackup = (x: { last?: string; restored?: string }) => this.write('backup.json', { ...this.backupNote(), ...x });
+
+  /**
+   * Everything in the private folder, except: the key, the access of the iPhone, hidden files,
+   * the companies' reports (large, and public anyway) and what was replaced by an earlier backup.
+   */
+  backupFiles(): Map<string, Buffer> {
+    const out = new Map<string, Buffer>();
+    const key = this.key();
+    const walk = (folder: string) => {
+      for (const f of readdirSync(join(this.dir, folder), { withFileTypes: true })) {
+        const path = folder + f.name;
+        if (f.name.startsWith('.') || f.name.endsWith('.new') || LEFT_OUT.test(path)) continue;
+        if (f.isDirectory()) walk(path + '/');
+        else if (f.isFile() && join(this.dir, path) !== this.env) {
+          const x = readFileSync(join(this.dir, path));
+          if (key && x.includes(key)) throw new Error(`The file ${path} contains your EODHD key. No backup was made.`);
+          // A damaged file must not get into a backup
+          if (/^local\/[^/]+\.json$/.test(path)) this.read(path.slice(6), null);
+          out.set(path, x);
+        }
+      }
+    };
+    walk('');
+    return out;
+  }
+  private inBackup = (path: string) => !LEFT_OUT.test(path) && join(this.dir, path) !== this.env;
+  /** Files of a backup that are missing here or have another content */
+  differentFiles = (files: Map<string, Buffer>) =>
+    [...files.keys()].filter((path) => {
+      const here = join(this.dir, path);
+      return this.inBackup(path) && !(existsSync(here) && readFileSync(here).equals(files.get(path)!));
+    });
+  /**
+   * Puts the files of a backup back. What is replaced is kept in a folder of its own. Newer files stay.
+   * First everything is written beside the old files, so that a full disk changes nothing.
+   */
+  restoreFiles(files: Map<string, Buffer>, now: Date): { changed: number; kept: string } {
+    const all = new Map(files);
+    // Requests already used today stay counted
+    const old = all.get('local/requests.json');
+    if (old) {
+      const list = [...(JSON.parse(old.toString()) as RequestEntry[]), ...this.requests()];
+      const one = new Map(list.map((x) => [`${x.at} ${x.name}`, x]));
+      const sorted = [...one.values()].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+      all.set('local/requests.json', Buffer.from(JSON.stringify(sorted.slice(-2000), null, 1) + '\n'));
+    }
+    const list = this.differentFiles(all);
+    const stamp = now.toISOString().slice(0, 19).replace(/[T:]/g, '-');
+    const kept = join('local', 'backup', 'before-restore-' + stamp);
+    const written: string[] = [];
+    try {
+      for (const path of list) {
+        const here = join(this.dir, path);
+        mkdirSync(dirname(here), { recursive: true });
+        written.push(here + '.new');
+        writeFileSync(here + '.new', all.get(path)!);
+        if (!existsSync(here)) continue;
+        const copy = join(this.dir, kept, path);
+        mkdirSync(dirname(copy), { recursive: true });
+        writeFileSync(copy, readFileSync(here));
+      }
+    } catch (e) {
+      for (const x of written) rmSync(x, { force: true });
+      throw e;
+    }
+    for (const path of list) renameSync(join(this.dir, path) + '.new', join(this.dir, path));
+    return { changed: list.length, kept: existsSync(join(this.dir, kept)) ? join(this.dir, kept) : '' };
+  }
 
   requests = () => this.read<RequestEntry[]>('requests.json', []);
   saveRequests = (list: RequestEntry[]) => this.write('requests.json', list.slice(-2000));

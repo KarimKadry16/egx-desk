@@ -1,6 +1,7 @@
 // Start of the page in local mode: the data comes from the program on this computer
 import '@fontsource-variable/cairo/wght.css';
 import type { NoticeSettings, Page } from '../local/types';
+import { listenBackup } from './backup';
 import { browserSettings, compare, isSettled, saver, settle } from './own-settings';
 import { ownTopics } from './handbook/own';
 import { videosOf } from './handbook/videos';
@@ -13,6 +14,7 @@ import { indexCheck } from './views/index-check';
 import { iphonePage, onText } from './views/iphone';
 import { panel } from './views/my-prices';
 import { noticeBox } from './views/notices';
+import { backupDue, backupPage } from './views/backup';
 import { companyFigures, sharePage, type FriendNote, type ShareState } from './views/share';
 import { welcome } from './views/welcome';
 import './styles.css';
@@ -22,13 +24,17 @@ const videos = videosOf(
   import.meta.glob<string>(['./media/both/*', './media/own/*'], { eager: true, query: '?url', import: 'default' }),
 );
 const NOTE = 'egx-note';
+const PUT_BACK = 'egx-put-back';
 /** How often the page asks the program for news */
 const CHECK = 60e3;
 const VERSION = document.querySelector<HTMLMetaElement>('meta[name=version]')!.content;
-const post = (path: string, body: unknown, keepalive = false) =>
+/** Changes when a backup was put back. Then a page from before must not save its old entries. */
+let dataFrom = '';
+const post = (path: string, body: unknown, keepalive = false, more: Record<string, string> = {}) =>
   fetch('/api/' + path, {
-    ...{ method: 'POST', headers: { 'content-type': 'application/json', 'x-egx-version': VERSION } },
-    ...{ body: JSON.stringify(body), keepalive },
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-egx-version': VERSION, 'x-egx-data': dataFrom, ...more },
+    ...{ body: body instanceof Blob ? body : JSON.stringify(body), keepalive },
   });
 
 /** Sends a step to the program, then shows the page again with the result */
@@ -137,8 +143,11 @@ async function run() {
   }
   if (page.version !== VERSION)
     return restart('The page and the running program are from different versions and do not fit together.');
+  dataFrom = page.backup?.restored ?? '';
   const messages: string[] = JSON.parse(sessionStorage.getItem(NOTE) ?? '[]');
   sessionStorage.removeItem(NOTE);
+  const putBack = sessionStorage.getItem(PUT_BACK) ?? '';
+  sessionStorage.removeItem(PUT_BACK);
 
   const phone = page.phone === true;
   if (phone) onlyLooking();
@@ -183,7 +192,7 @@ async function run() {
   const show = start(page.data, topics, videos, {
     files: { saveWatch: (tickers) => (phone ? undefined : void step('watchlist', { tickers })), saved, save },
     panel: () =>
-      html`${noticeBox(page.notices, !pack)}${panel(page.status, messages, parts, waiting(), openRatings())}`,
+      html`${backupDue(page.backup)}${noticeBox(page.notices, !pack)}${panel(page.status, messages, parts, waiting(), openRatings())}`,
     indexCheck,
     tabs: [
       ...(pack ? [{ id: 'welcome', title: 'Start and key', view: () => welcome(page, page.pack!, messages) }] : []),
@@ -197,6 +206,15 @@ async function run() {
         ? [{ id: 'gems', title: 'Hidden gems', view: (c: Context) => gems(page.gems!, gemsMessage, c) }]
         : []),
       ...(iphone ? [{ id: 'iphone', title: 'iPhone at home', view: () => iphonePage(iphone!, iphoneMessage) }] : []),
+      ...(page.backup
+        ? [
+            {
+              id: 'backup',
+              title: 'Backup and start',
+              view: () => backupPage(page.backup!, page.login!, !pack, putBack),
+            },
+          ]
+        : []),
     ],
   });
 
@@ -204,7 +222,18 @@ async function run() {
   // The time of the last access changes often: it redraws only the page that shows it, the line on top is always new
   const seen = (p: Page) => {
     const last = location.hash === '#iphone' ? p.iphone?.last : '';
-    return JSON.stringify([p.data, p.status, p.notices, p.gems, p.pack, p.shared, p.share, { ...p.iphone, last }]);
+    return JSON.stringify([
+      p.data,
+      p.status,
+      p.notices,
+      p.gems,
+      p.pack,
+      p.shared,
+      p.share,
+      { ...p.iphone, last },
+      p.backup,
+      p.login,
+    ]);
   };
   let shown = seen(page);
   let silent = 0;
@@ -225,11 +254,14 @@ async function run() {
     }
     silent = 0;
     if (fresh.version !== VERSION) return bar('EGX Desk was updated. Please reload this page.');
+    if ((fresh.backup?.restored ?? '') !== dataFrom) return bar('A backup was put back. Please reload this page.');
     bar(fresh.status.auto.old);
     iphoneOn(onText(fresh.iphone));
     // Not while the owner is typing
     const typed = [
-      ...document.querySelectorAll<HTMLInputElement>('form:is([data-new], [data-iphone-form], [data-pack-form]) input'),
+      ...document.querySelectorAll<HTMLInputElement>(
+        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form]) input',
+      ),
     ].some((x) => x.value !== x.defaultValue);
     if (seen(fresh) === shown || typed || document.activeElement?.matches('input, select, textarea')) return;
     take(fresh);
@@ -244,6 +276,8 @@ async function run() {
     if (fresh.pack) page.pack = fresh.pack;
     page.shared = fresh.shared;
     page.share = fresh.share;
+    page.backup = fresh.backup;
+    page.login = fresh.login;
     iphone = fresh.iphone;
     iphoneOn(onText(iphone));
     Object.assign(page.data, fresh.data);
@@ -253,6 +287,16 @@ async function run() {
     show(true);
     parts().forEach((d) => (d.open = open.get(d.id) ?? d.open));
   };
+  listenBackup({
+    post: (path, body, more) => post(path, body, false, more),
+    refresh: async () => take(await (await fetch('/api/page')).json()),
+    restored: (text) => {
+      sessionStorage.setItem(PUT_BACK, text);
+      // The files count now, not what this browser had saved long ago
+      settle();
+      location.reload();
+    },
+  });
   /** After an answer the same button stays at the same place of the screen, wherever it moved on the page */
   const stay = (top: number, button: string) => {
     const b = document.querySelector<HTMLElement>(button);

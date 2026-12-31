@@ -13,14 +13,15 @@ const PORT = '4197';
 const HOME = `http://localhost:${PORT}/`;
 let running: ChildProcess | undefined;
 
+const environment = (data: string, log: string) => ({
+  ...{ SystemRoot: process.env.SystemRoot, PATH: WINDOWS ? `${process.env.SystemRoot}\\System32` : process.env.PATH },
+  ...{ LOCALAPPDATA: data, APPDATA: join(data, 'Roaming'), EGX_DESK_PORT: PORT, EGX_TEST_LOG: log },
+  EGX_TEST_NEWER: 'windows-99.0.0',
+  NODE_OPTIONS: `--import=${pathToFileURL(join(import.meta.dirname, 'provider.mjs'))}`,
+});
 /** Starts the program like a double-click, on a computer that has no Node.js of its own */
 function start(folder: string, data: string, log: string) {
-  const env = {
-    ...{ SystemRoot: process.env.SystemRoot, PATH: WINDOWS ? `${process.env.SystemRoot}\\System32` : process.env.PATH },
-    ...{ LOCALAPPDATA: data, EGX_DESK_PORT: PORT, EGX_TEST_LOG: log },
-    EGX_TEST_NEWER: 'windows-99.0.0',
-    NODE_OPTIONS: `--import=${pathToFileURL(join(import.meta.dirname, 'provider.mjs'))}`,
-  };
+  const env = environment(data, log);
   const child = WINDOWS
     ? spawn('cmd.exe', ['/d', '/s', '/c', `""${join(folder, 'EGX Desk.cmd')}" --no-open"`], {
         ...{ env, windowsVerbatimArguments: true, stdio: ['ignore', 'pipe', 'pipe'] },
@@ -227,6 +228,52 @@ test('first start, key, companies, prices, and an update that keeps everything',
     await expect(page.locator('#topic')).toHaveAttribute('data-topic', t.slice(3));
     const words = await page.locator('body').innerText();
     expect(words, t).not.toMatch(/\bMac\b|iPhone|\.env|private\/|Hidden gems|Check figures|Share figures/);
+  }
+
+  // A backup without the key, and what is in it
+  await page.addInitScript(() => delete (window as { showSaveFilePicker?: unknown }).showSaveFilePicker);
+  await page.goto(`${HOME}#backup`);
+  await page.reload();
+  const make = page.locator('[data-backup-form=make]');
+  await make.locator('[name=password]').fill('an invented password');
+  await make.locator('[name=again]').fill('an invented password');
+  const saving = page.waitForEvent('download');
+  await make.getByRole('button').click();
+  const backup = await (await saving).path();
+  await expect(make.getByRole('status')).toContainText('Backup made:');
+  expect(readFileSync(backup).includes(KEY)).toBe(false);
+  const look = page.locator('[data-backup-form=look]');
+  await look.locator('[name=file]').setInputFiles(backup);
+  await look.locator('[name=password]').fill('an invented password');
+  await look.getByRole('button', { name: 'Show what is in it' }).click();
+  await expect(page.locator('#restore-result')).toContainText('the backup is fine');
+  await page.screenshot({ path: info.outputPath('backup.png'), fullPage: true });
+
+  // Start at sign-in: Windows opens every file in this folder. Here the test does it.
+  if (WINDOWS) {
+    const startup = join(data, 'Roaming', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
+    expect(existsSync(startup)).toBe(false);
+    await page.locator('[data-login=on]').click();
+    await expect(page.locator('#login')).toContainText('Switched on.');
+    expect(readdirSync(startup)).toEqual(['EGX Desk.cmd']);
+    await stop();
+    await expect.poll(() => page.request.get(HOME).catch(() => 'stopped')).toBe('stopped');
+    const env = { ...environment(data, log), ComSpec: process.env.ComSpec };
+    spawn('cmd.exe', ['/d', '/s', '/c', `""${join(startup, 'EGX Desk.cmd')}""`], {
+      ...{ env, windowsVerbatimArguments: true, stdio: 'ignore' },
+    });
+    await expect
+      .poll(async () => (await page.request.get(HOME).catch(() => undefined))?.status(), { timeout: 40_000 })
+      .toBe(200);
+    const find = `(Get-NetTCPConnection -LocalPort ${PORT} -State Listen).OwningProcess`;
+    const shell = `${process.env.SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`;
+    const id = String(execFileSync(shell, ['-NoProfile', '-Command', find])).trim();
+    execFileSync('taskkill', ['/T', '/F', '/PID', id]);
+    await opened(page, start(folder, data, log));
+    await page.goto(`${HOME}#backup`);
+    await page.locator('[data-login=off]').click();
+    await expect(page.locator('#login')).toContainText('Switched off.');
+    expect(readdirSync(startup)).toEqual([]);
   }
 
   // Nothing is written into the program folder

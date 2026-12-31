@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, relative, sep } from 'node:path';
 import { Auto, goodTime, loadAndNote } from './auto.ts';
+import { BACKUP_MAX, BackupError, backupStatus, contents, makeBackup, unpack } from './backup.ts';
 import { compose, forPhone } from './compose.ts';
 import type { Eodhd } from './eodhd.ts';
 import { ratingId, ratingProblem, ratingSeal } from './analysts.ts';
@@ -13,6 +14,7 @@ import { Cpi } from './cpi.ts';
 import { saveKey } from './key.ts';
 import { actGems, gemId, gemSeal, noteGems, partProblem } from './gems.ts';
 import { Iphone } from './iphone.ts';
+import { Login } from './login.ts';
 import { Markets } from './markets.ts';
 import { News } from './news.ts';
 import { goodSettings } from './notices.ts';
@@ -45,6 +47,8 @@ type Options = {
   cpiEuro?: Cpi;
   markets?: Markets;
   iphone?: Iphone;
+  /** start at login. Without it the page says that it is not possible. */
+  login?: Login;
   /** the copy for another person on Windows */
   pack?: () => Omit<Pack, 'folder' | 'names'>;
 };
@@ -71,6 +75,7 @@ export function localServer({
   cpiEuro = new Cpi(store, now, undefined, 'AT'),
   markets = new Markets(store, api, auto, now),
   iphone = new Iphone(store, { now }),
+  login = new Login(),
   pack,
 }: Options) {
   const files = readPages(pages);
@@ -81,6 +86,7 @@ export function localServer({
       .match(/name="version" content="([^"]*)"/)?.[1] ?? '';
   const all = () => compose(store, api, now(), auto.status());
   const page = (more: Partial<Page>) => JSON.stringify({ version, ...more, ...all() });
+  const safety = () => ({ backup: backupStatus(store, now()), login: login.status() });
   iphone.offer({
     files,
     page: () => JSON.stringify({ version, phone: true, ...forPhone(all()) }),
@@ -193,6 +199,28 @@ export function localServer({
       return { messages: ['Not saved: the figures have changed since you looked. Please show the contents again.'] };
     return { messages: [], saved: store.saveShareFile(file.created, text) };
   }
+  /** Puts a backup back, or only shows what is in it */
+  async function restore(req: IncomingMessage): Promise<object> {
+    const parts: Buffer[] = [];
+    let size = 0;
+    for await (const x of req) {
+      if ((size += x.length) > BACKUP_MAX) return { messages: ['This file is too large. Nothing was changed.'] };
+      parts.push(x as Buffer);
+    }
+    try {
+      const found = await unpack(Buffer.concat(parts), decodeURIComponent(String(req.headers['x-egx-password'] ?? '')));
+      const shown = contents(found, store);
+      if (req.headers['x-egx-step'] !== 'restore') return { messages: [], contents: shown };
+      if (auto.busy) return { messages: ['Still working on the last step. Please try again in a moment.'] };
+      const at = now();
+      const { changed, kept } = store.restoreFiles(found.files, at);
+      store.noteBackup({ last: found.made, restored: at.toISOString() });
+      return { messages: [], restored: { changed, kept } };
+    } catch (e) {
+      const text = e instanceof BackupError ? e.message : 'This backup could not be read or written.';
+      return { messages: [`${text} Nothing was changed.`] };
+    }
+  }
   function received(body: any, day: string): string[] {
     if (typeof body?.remove !== 'string') return takeFile(store, body?.text, day);
     const all = store.shared();
@@ -220,8 +248,8 @@ export function localServer({
       return send(
         200,
         pack
-          ? page({ pack: { ...pack(), folder: store.dir, names: store.symbols() } })
-          : page({ iphone: iphone.status(), share: choices(store) }),
+          ? page({ ...safety(), pack: { ...pack(), folder: store.dir, names: store.symbols() } })
+          : page({ ...safety(), iphone: iphone.status(), share: choices(store) }),
       );
     if (
       [
@@ -238,15 +266,24 @@ export function localServer({
         '/api/iphone',
         '/api/gems',
         '/api/markets',
+        '/api/backup',
+        '/api/restore',
+        '/api/login',
         ...(pack ? ['/api/key', '/api/shared', '/api/growth'] : ['/api/share']),
       ].includes(path)
     ) {
       const own = hosts.some((h) => req.headers.origin === 'http://' + h);
-      if (req.method !== 'POST' || !own || req.headers['content-type'] !== 'application/json') return send(403, '{}');
+      const type = path === '/api/restore' ? 'application/x-egx-backup' : 'application/json';
+      if (req.method !== 'POST' || !own || req.headers['content-type'] !== type) return send(403, '{}');
       // A page that was still open when a newer version was started
       const other = req.headers['x-egx-version'];
       if (other !== undefined && other !== version)
         return send(409, JSON.stringify({ messages: ['EGX Desk was updated. Please reload this page.'] }));
+      // A page that was open while a backup was put back still has the old entries
+      const data = req.headers['x-egx-data'];
+      if (data !== undefined && data !== (store.backupNote().restored ?? ''))
+        return send(409, JSON.stringify({ messages: ['A backup was put back. Please reload this page.'] }));
+      if (path === '/api/restore') return send(200, JSON.stringify(await restore(req)));
       let text = '';
       // A letter must not be cut in two between two parts
       req.setEncoding('utf8');
@@ -255,6 +292,23 @@ export function localServer({
       if (path === '/api/settings' || path === '/api/check') {
         const ok = keep(path, JSON.parse(text || '{}'));
         return send(ok ? 200 : 400, JSON.stringify({ messages: [ok ? 'Saved.' : 'Not saved.'] }));
+      }
+      if (path === '/api/login')
+        return send(200, JSON.stringify({ messages: [login.set(JSON.parse(text || '{}').on === true)] }));
+      if (path === '/api/backup') {
+        const body = JSON.parse(text || '{}');
+        if (body.saved === true) {
+          store.noteBackup({ last: now().toISOString() });
+          return send(200, JSON.stringify({ messages: ['Saved.'] }));
+        }
+        try {
+          const x = await makeBackup(store, body.password, now());
+          const more = { 'x-egx-name': x.name, 'x-egx-checksum': x.checksum, 'x-egx-files': x.count };
+          return send(200, x.file, 'application/x-egx-backup', more);
+        } catch (e) {
+          if (!(e instanceof BackupError)) throw e;
+          return send(200, JSON.stringify({ messages: [e.message] }));
+        }
       }
       if (path === '/api/share') return send(200, JSON.stringify(share(JSON.parse(text || '{}'))));
       if (path === '/api/shared' || path === '/api/growth') {

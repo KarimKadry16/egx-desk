@@ -417,6 +417,48 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
       ],
     },
     {
+      id: 'backup',
+      title: 'Backup, and putting it back',
+      chapter: 'Privacy and help',
+      pages: ['backup'],
+      what: 'One locked file with everything you entered: companies, purchases, dividends, settings, checked figures and prices.',
+      steps: [
+        'Open “Backup and start”, choose a password with at least 12 characters, type it twice and press “Make the backup”.',
+        'Write the password down and keep it away from the file.',
+        'Chrome and Edge ask for the place. Other browsers save the file in the folder for downloads. Move it from there to another disk or a USB stick.',
+        '**To put it back:** choose the file under “Put a backup back”, enter its password and press “Show what is in it”.',
+        'Compare the date and the number of purchases, then press “Put this backup back”.',
+        'On a new computer install EGX Desk first, then do the same there. Enter your EODHD key again.',
+      ],
+      read: [
+        'After 30 days the first page reminds you.',
+        'A good test: open your new file with “Show what is in it”. “There is nothing to put back, and the backup is fine.” means that it is complete.',
+        'What is replaced is kept in a folder of its own, so a mistake can be undone.',
+      ],
+      not: [
+        'Nobody can open the file without the password, and EGX Desk cannot find it out.',
+        mac
+          ? 'Your EODHD key, the access of “iPhone at home” and the original reports of the companies are not in the file.'
+          : 'Your EODHD key is not in the file.',
+        'A backup on the same computer does not help if this computer breaks.',
+      ],
+    },
+    {
+      id: 'autostart',
+      title: 'Start by itself',
+      chapter: 'Privacy and help',
+      pages: ['backup'],
+      what: `Starts EGX Desk when you sign in to this ${computer}, so that no evening with new prices is missed. It is off until you switch it on.`,
+      steps: [
+        'Open “Backup and start”, go to “Start by itself” and press “Switch on”.',
+        ...some(mac, 'If the Mac shows a message about a new background item, this is EGX Desk.'),
+        'At the next sign-in the small text window and the page open by themselves. Keep the window open.',
+        'To stop this, press “Switch off”.',
+      ],
+      read: ['If you moved the program to another folder, the page says so. Then press “Use this folder”.'],
+      not: [`It does not wake a sleeping ${computer}. While it sleeps, no prices are loaded.`],
+    },
+    {
       id: 'privacy',
       title: 'Privacy',
       chapter: 'Privacy and help',
