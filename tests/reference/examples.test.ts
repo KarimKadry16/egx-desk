@@ -14,17 +14,17 @@ const DAY = /20\d\d-\d\d-\d\d/g;
 /** The last or first day of a quarter belongs to every company */
 const common = (d: string) => /-(03-31|06-30|09-30|12-31|01-01|04-01|07-01|10-01)$/.test(d);
 
+// Even a skipped group is prepared by the test program. So nothing is read here, only inside the tests.
 describe.skipIf(!existsSync(join(from, 'figures.json')))('the examples', () => {
-  const figures = Object.values(read('figures') as Record<string, CompanyFigures>);
-  const events = Object.values(read('companies') as Record<string, { events?: PriceEvent[] }>).flatMap(
-    (x) => x.events ?? [],
-  );
+  const figures = () => Object.values(read('figures') as Record<string, CompanyFigures>);
+  const events = () =>
+    Object.values(read('companies') as Record<string, { events?: PriceEvent[] }>).flatMap((x) => x.events ?? []);
   const folders = ['recording', 'src/handbook', 'tests/local'];
   const files = folders.flatMap((f) => readdirSync(join(root, f)).map((x) => `${f}/${x}`));
   const text = (f: string) => readFileSync(join(root, f), 'utf8');
 
   it('have no day on which something happened at a real company', () => {
-    const own = [figures.map((x) => [x.reports, x.yearEnd, x.figures.map((f) => f.day)]), events];
+    const own = [figures().map((x) => [x.reports, x.yearEnd, x.figures.map((f) => f.day)]), events()];
     const trades = JSON.stringify(read('settings').trades ?? {});
     const ratings = JSON.stringify(read('analysts')).match(/"date":\s*"[^"]*"/g) ?? [];
     const real = new Set((JSON.stringify(own) + trades + ratings.join()).match(DAY));
@@ -36,11 +36,12 @@ describe.skipIf(!existsSync(join(from, 'figures.json')))('the examples', () => {
   });
   it('have no real change of a financial year and no real split', () => {
     const recorded = text('recording/own.ts');
-    for (const { yearEnd: y } of figures) {
+    for (const { yearEnd: y } of figures()) {
       if (y) expect(recorded.includes(y.last), 'the same last year').toBe(false);
     }
     const shown = [...recorded.matchAll(/ratio: ([\d.]+)/g)].map((x) => +x[1]!);
     expect(shown.length).toBeGreaterThan(0);
-    for (const e of events) if ('ratio' in e && e.ratio) expect(shown.includes(e.ratio), 'the same split').toBe(false);
+    for (const e of events())
+      if ('ratio' in e && e.ratio) expect(shown.includes(e.ratio), 'the same split').toBe(false);
   });
 });
