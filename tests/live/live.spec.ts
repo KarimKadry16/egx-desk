@@ -30,7 +30,10 @@ test('all tabs work, show the demo notice and cause no errors', async ({ page, b
     await expect(page.locator('.demo')).toBeInViewport();
     await expect(page.locator('.demo')).toContainText('Demo data');
     expect((await page.locator('main').innerText()).length).toBeGreaterThan(200);
-    expect(await page.locator('main').innerText()).toMatch(/\bX[A-Z]{3}\b|Growth|Demo World Prices/);
+    if (tab === 'handbook') {
+      await expect(page.locator('#topic')).toHaveAttribute('data-topic', 'first');
+      await expect(page.locator('#topic video')).toBeVisible();
+    } else expect(await page.locator('main').innerText()).toMatch(/\bX[A-Z]{3}\b|Growth|Demo World Prices/);
   }
   expect(
     await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px "Cairo Variable"', 'Abc'))),
