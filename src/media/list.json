@@ -96,11 +96,11 @@
   }
  },
  "own/news": {
-  "look": "4d2316ab7617c4e6",
-  "seconds": 39,
+  "look": "06bb8fac9bce5829",
+  "seconds": 37,
   "files": {
-   "own/news.webm": "e64a1d0f59f6af73a57a7e3b73dbe63ac00a150c5a81e9d1f0857911d620bb1b",
-   "own/news.webp": "868e418ad6c4a81584d502bb49cfb56e2bac91c4448f1d5aa0a583608b852229"
+   "own/news.webm": "a30356decc7346250538d2f137de84d434bed2aa4a368b2601b728979c8e4330",
+   "own/news.webp": "ad0cd399eb02b4c805a8bdd0f2290a5c99a0bbb977094d9e16aca21467fb076c"
   }
  },
  "own/check": {
