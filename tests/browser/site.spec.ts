@@ -177,7 +177,12 @@ test('my portfolio: invented purchases, gold in euros, and changes that stay', a
   await page.goto('/#portfolio');
   await expect(page.locator('[data-total="real"] b')).toHaveText(/%$/);
   await expect(page.locator('[data-metal-total="real"] b')).toHaveText(/%$/);
-  await expect(page.locator('#all-total [data-part]')).toHaveCount(3);
+  // One total for each currency, never one of both
+  await expect(page.locator('#all-total [data-sum]')).toHaveCount(2);
+  await expect(page.locator('[data-sum=EUR] [data-part]')).toHaveCount(2);
+  await expect(page.locator('[data-sum=EUR]')).not.toContainText('EGP');
+  await expect(page.locator('[data-sold=XFRT] td').nth(1)).toHaveText('80');
+  await expect(page.locator('[data-gain=XFRT] td').nth(1)).toHaveText('50');
   await expect(page.locator('main')).toContainText('The price indexes in this demo are invented too.');
   await page.locator('#piece-0 summary').click();
   await page.fill('#piece-0-g', '25');
@@ -286,7 +291,7 @@ test('Handbook: every page has a “?” that opens its topic, and the way back'
 test('Handbook: all topics open, fit the screen and are accessible', async ({ page }) => {
   await page.goto('/#h-all');
   const topics = await page.locator('.hb-start a').evaluateAll((l) => l.map((a) => a.getAttribute('href')!));
-  expect(topics.length).toBe(15);
+  expect(topics.length).toBe(16);
   for (const t of topics) {
     await page.goto('/' + t);
     await expect(page.locator('#topic')).toHaveAttribute('data-topic', t.slice(3));
@@ -316,13 +321,13 @@ test('Handbook: the menu opens the first topic, with all topics beside it or beh
   const all = page.getByRole('link', { name: 'All topics' });
   if (page.viewportSize()!.width > 900) {
     await expect(all).toBeHidden();
-    await expect(list.locator('a')).toHaveCount(15);
+    await expect(list.locator('a')).toHaveCount(16);
     await expect(list.locator('[aria-current]')).toHaveText('The first page');
     await list.getByRole('link', { name: 'News in three lengths' }).click();
   } else {
     await expect(list).toBeHidden();
     await all.click();
-    await expect(page.locator('.hb-start a')).toHaveCount(15);
+    await expect(page.locator('.hb-start a')).toHaveCount(16);
     await expect(topic).toHaveCount(0);
     await page.locator('.hb-start').getByRole('link', { name: 'News in three lengths' }).click();
   }

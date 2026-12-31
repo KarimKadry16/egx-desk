@@ -4,7 +4,7 @@ import { compose, forPhone } from '../../local/compose.ts';
 import { Cpi, cpiSeal, readAustria } from '../../local/cpi.ts';
 import { Iphone } from '../../local/iphone.ts';
 import { localServer } from '../../local/server.ts';
-import { euroInPounds, inCurrency, isPiece, items, total, type Piece } from '../../src/calc/metals.ts';
+import { inCurrency, isPiece, items, totals, type Piece } from '../../src/calc/metals.ts';
 import { OUNCE } from '../../src/calc/markets.ts';
 import type { Data, Markets } from '../../src/data/types.ts';
 import { addPiece, setPiece } from '../../src/metals.ts';
@@ -61,20 +61,28 @@ describe('value and gain', () => {
     expect(b.value).toBe(a.value);
     expect(b.row).toMatchObject({ cost: 400, value: a.value });
   });
-  it('the gain in euros stays the same when only the Egyptian pound changes, and the total does not', () => {
-    const list = [coin(), coin({ what: 's925', g: 50, paid: 30 })];
+  it('one total for each currency: the euros stay the same when only the Egyptian pound changes', () => {
+    const list = [coin(), coin({ what: 's925', g: 50, paid: 30 }), coin({ cur: 'EGP', paid: 20_000 })];
     const at = (pound: number) => {
-      const m = market({ pound: price(pound) });
-      const x = items(list, m, INDEX);
-      return { euro: inCurrency(x, 'EUR'), total: total(100_000, x, m) };
+      const x = items(list, market({ pound: price(pound) }), INDEX);
+      return { euro: inCurrency(x, 'EUR'), all: totals(100_000, x) };
     };
     const [before, after] = [at(40), at(80)];
-    expect(after.euro.value).toBe(before.euro.value);
     expect(after.euro.all).toEqual(before.euro.all);
-    // Shares of EGP 100,000 are €2,083.33 at 48 pounds for a euro, and half of that at 96
-    expect(before.total.eur! - before.total.gold.eur - before.total.silver.eur).toBeCloseTo(100_000 / 48, 6);
-    expect(after.total.eur!).toBeLessThan(before.total.eur!);
-    expect(after.total.egp!).toBeGreaterThan(before.total.egp!);
+    expect(before.all.map((x) => x.cur)).toEqual(['EGP', 'EUR']);
+    const [pounds, euros] = before.all;
+    // EGP 100,000 of shares and 10 g at EGP 2,400; 10 g gold at €50 and 46.25 g silver at €1
+    expect(pounds!.sum).toBeCloseTo(124_000, 6);
+    expect(euros!.sum).toBeCloseTo(546.25, 9);
+    expect(euros!.shares).toBe(0);
+    expect(after.all[1]).toEqual(euros);
+    expect(after.all[0]!.sum).toBeCloseTo(148_000, 6);
+    // Without anything in a currency there is no total for it, and what has no price is counted as missing
+    expect(totals(0, items([coin()], market(), INDEX)).map((x) => x.cur)).toEqual(['EUR']);
+    // Shares without a price are named, not forgotten
+    expect(totals(0, [], true)).toMatchObject([{ cur: 'EGP', sum: 0 }]);
+    const none = totals(5, items([coin({ cur: 'EGP' })], market({ pound: price(null) }), INDEX))[0]!;
+    expect(none).toMatchObject({ sum: 5, metals: [{ known: 0, missing: 1 }, { missing: 0 }] });
   });
   it('a purchase in pounds uses the pound and the index of Egypt, one in euros never does', () => {
     const p = one(coin({ cur: 'EGP', paid: 20_000 }));
@@ -100,20 +108,7 @@ describe('value and gain', () => {
     expect(x.all).toMatchObject({ cost: 400 });
     expect(x.all.value).toBeCloseTo(500, 9);
   });
-  it('one exchange rate, from the last common day, and never one that is too old', () => {
-    const m = market({
-      euro: {
-        ...price(1.2),
-        rows: [
-          ['2026-12-23', 1.1],
-          [DAY, 1.2],
-        ],
-      },
-      pound: price(40, '2026-12-23'),
-    });
-    expect(euroInPounds(m)).toMatchObject({ day: '2026-12-23', value: 44 });
-    expect(euroInPounds(market({ pound: price(null) }))).toBeUndefined();
-    expect(euroInPounds(market({ pound: price(40, '2026-12-01') }))).toBeUndefined();
+  it('never uses an exchange rate that is too old', () => {
     expect(one(coin(), market({ euro: price(1.2, '2026-12-10') })).value).toBeUndefined();
   });
   it('refuses damaged entries', () => {
@@ -262,18 +257,20 @@ describe('on the page', () => {
     expect(setPiece(c, 0, 'making', '')).toBe('');
     expect(w.store.settings()!.metals).toEqual([coin({ what: 'g21' })]);
   });
-  it('shows value, gain, real gain and the total with its exchange rate', () => {
+  it('shows value, gain, real gain and one total for each currency', () => {
     const trades = { XAAA: { buy: [{ d: '2026-01-07', n: 100, p: 10 }], div: [] } };
     const { c, text } = open({ trades, metals: [coin({ making: 20 })] });
     const t = text();
     expect(t).toContain('Value at world price: €500.00.');
     expect(t).toContain('Paid €400.00, of this making charges €20.00: these are not part of the value.');
     expect(t).toMatch(/Gain \+25\.0% \(\+€100\.00\), real gain \+20\.2% ?\. Prices in Austria rose by 4\.0%/);
-    expect(t).toContain('one euro was EGP 48.00 (1.2000 dollars × 40.00 pounds)');
-    expect(t).toContain('This total also changes when the exchange rate changes');
+    expect(t).toContain('Pounds and euros are never added.');
     expect(t).toContain('A dealer usually pays less');
     const shares = 100 * c.data.STOCKS.XAAA!.p;
-    expect(t).toContain(`€${Math.round(shares / 48 + 500).toLocaleString('en-GB')}`);
+    expect(t).toMatch(new RegExp(`Egyptian pounds EGP ${Math.round(shares).toLocaleString('en-GB')} .*Euros €500 `));
+    // Not one number that mixes both
+    expect(t).not.toContain(Math.round(shares / 48 + 500).toLocaleString('en-GB'));
+    expect(t).not.toContain(Math.round(shares + 500 * 48).toLocaleString('en-GB'));
     expect(t).not.toMatch(/NaN|undefined|Infinity|\[object/);
   });
   it('waits for the check of the Austrian figures and says so', () => {
@@ -292,10 +289,11 @@ describe('on the page', () => {
       { trades, metals: [coin(), coin({ what: 's925' })] },
       (d) => (d.markets = market({ gold: price(null) })),
     ).text();
-    expect(none).toContain('Left out of the total: Gold (no price).');
+    expect(none).toContain('Left out of this total: Gold (no price).');
     expect(none).toContain('No value today. Not loaded yet.');
     const rate = open({ trades, metals: [coin()] }, (d) => (d.markets = market({ pound: price(null) }))).text();
-    expect(rate).toContain('No total, because an exchange rate is missing. Not loaded yet.');
+    // The rate of the pound does not matter for gold bought in euros
+    expect(rate).toContain('Euros €500 Only gold.');
     expect(rate).toContain('Value at world price: €500.00.');
     const old = open({ metals: [coin()] }, (d) => (d.markets.gold.old = 'Invented reason.')).text();
     expect(old).toContain('Not the newest price: Invented reason.');

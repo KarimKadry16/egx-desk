@@ -11,7 +11,8 @@ export const backupDue = (x: BackupStatus | undefined) =>
   x?.due
     ? html`<p class="note" id="backup-due">
         <b>${x.last ? `Your last backup is ${x.days} days old.` : 'You have no backup of your data yet.'}</b>
-        If this computer breaks, everything you entered since then is lost. <a href="#backup">Make a backup</a>
+        If this computer breaks, everything you entered${x.last ? ' since then' : ''} is lost.
+        <a href="#backup">Make a backup</a>
       </p>`
     : '';
 
@@ -95,7 +96,7 @@ const line = (name: string, value: string | number) => html`<div><span>${name}</
 export const restoreView = (x: BackupContents) =>
   html`<h3 style="margin:18px 0 6px">Backup of ${day(x.made)}</h3>
     <div class="facts">
-      ${line('Companies on the watchlist', x.companies)}${line('Purchases', x.purchases)}${line('Dividends', x.dividends)}${line('Newest prices', x.prices ? dayText(x.prices) : '–')}
+      ${line('Companies on the watchlist', x.companies)}${line('Purchases', x.purchases)}${line('Dividends', x.dividends)}${line('Sales', x.sales)}${line('Newest prices', x.prices ? dayText(x.prices) : '–')}
     </div>
     ${
       x.different

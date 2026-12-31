@@ -15,7 +15,7 @@ export const NOW = '2026-12-26T14:00:00Z';
 /** A Friday: the day on which the prices of "Hidden gems" are loaded */
 export const FRIDAY = '2027-01-01T09:00:00Z';
 const LAST = '2026-12-24';
-export type Kind = 'portfolio' | 'full' | 'check' | 'split' | 'gems' | 'metals' | 'late' | 'year' | 'iphone';
+export type Kind = 'portfolio' | 'sales' | 'full' | 'check' | 'split' | 'gems' | 'metals' | 'late' | 'year' | 'iphone';
 
 /** Per share in EGP; `shares` in million. Amber Mills and Blue Quay are the companies of the examples in the Handbook. */
 type Company = { name: string; sector: string; price: number; eps: number; before: number; equity: number };
@@ -135,13 +135,15 @@ export const GEM_PAGE: [year: string, profit: string, loans: string][] = [
 /** `pictures`: name to picture, drawn before the first recording */
 export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>) {
   const now = kind === 'gems' ? FRIDAY : NOW;
-  const few = kind === 'portfolio' || kind === 'metals';
+  const few = ['portfolio', 'sales', 'metals'].includes(kind);
+  // Exactly EGP 12.50 on the last day, for examples that can be calculated in the head
+  const flat = kind === 'portfolio' || kind === 'sales';
   const tickers = few || kind === 'split' ? ['XAAA', 'XBBB'] : Object.keys(COMPANIES);
   const w = world(tickers, now);
   w.store.saveSymbols(Object.fromEntries(Object.entries(COMPANIES).map(([t, x]) => [t, x.name])));
   const end = kind === 'late' ? '2026-12-21' : kind === 'gems' ? '2026-12-31' : LAST;
   for (const t of tickers) {
-    const rows = prices(COMPANIES[t]!.price, end, t === 'XBBB' && kind !== 'portfolio' ? 6.1 : 0);
+    const rows = prices(COMPANIES[t]!.price, end, t === 'XBBB' && !flat ? 6.1 : 0);
     if (kind === 'split' && t === 'XBBB')
       rows.forEach(
         (r, i) => r[0] < '2026-10-13' && (rows[i] = [r[0], r[1] * 5, r[2] * 5, r[3] * 5, r[4] * 5, r[5] / 5]),
@@ -179,7 +181,7 @@ export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>)
     );
     opinions(w);
   }
-  if (kind !== 'portfolio' && kind !== 'gems') news(w);
+  if (!flat && kind !== 'gems') news(w);
   markets(w);
   const trades = {
     XAAA: { buy: [{ d: '2025-06-15', n: 50, p: 30 }], div: [{ d: '2026-05-17', a: 120 }] },

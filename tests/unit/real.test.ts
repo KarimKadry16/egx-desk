@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { compose } from '../../local/compose.ts';
 import { Cpi, cpiSeal, readIndex } from '../../local/cpi.ts';
-import { entries, gains, isDay, newest, owned, purchases, type Trades } from '../../src/calc/real.ts';
+import { entries, gains, isDay, match, newest, owned, purchases, type Trades } from '../../src/calc/real.ts';
 import type { Row } from '../../src/calc/prices.ts';
 import type { Settings } from '../../src/state.ts';
 import { createState, type Context } from '../../src/state.ts';
@@ -112,12 +112,12 @@ describe('gains of purchases', () => {
   });
   it('an old entry counts as one purchase without a date; damaged ones are left out', () => {
     const hold = { XAAA: [50, 12], XBBB: [0, 0], XCCC: [5, 0] };
-    expect(entries({}, hold, 'XAAA')).toEqual({ buy: [{ n: 50, p: 12 }], div: [] });
+    expect(entries({}, hold, 'XAAA')).toEqual({ buy: [{ n: 50, p: 12 }], div: [], sell: [] });
     expect(entries({}, hold, 'XBBB').buy).toEqual([]);
     expect(entries({}, hold, 'constructor').buy).toEqual([]);
     expect(entries({ XAAA: { buy: [], div: [] } }, hold, 'XAAA').buy).toEqual([]);
     const bad = { XAAA: { buy: [{ d: '2026-02-30', n: 1, p: 1 }, { n: -1, p: 1 }, null], div: [{ a: 1 }] } };
-    expect(entries(bad as unknown as Trades, hold, 'XAAA')).toEqual({ buy: [], div: [] });
+    expect(entries(bad as unknown as Trades, hold, 'XAAA')).toEqual({ buy: [], div: [], sell: [] });
     const trades = {
       XAAA: {
         buy: [
@@ -130,6 +130,94 @@ describe('gains of purchases', () => {
     // 20 + 20 shares for 400 + 500
     expect(owned(trades, hold, () => SPLIT)).toEqual({ XAAA: [40, 22.5], XCCC: [5, 0] });
     expect([isDay('2026-02-29'), isDay('2024-02-29'), isDay('0002-01-01x')]).toEqual([false, true, false]);
+  });
+});
+
+describe('sales', () => {
+  const buy = [
+    { d: '2026-06-10', n: 100, p: 12 },
+    { d: '2026-01-15', n: 100, p: 10 },
+  ];
+  const run = (e: Parameters<typeof purchases>[0], price = 15, splits: typeof SPLIT = []) =>
+    purchases(e, price, splits, INDEX);
+  it('the oldest shares go first; open and realised gains are separate and complete', () => {
+    // 100 of January at 10 and 20 of June at 12 are sold for 120 × 14 - 80 = 1,600
+    const x = run({ buy, div: [], sell: [{ d: '2026-10-05', n: 120, p: 14, fee: 80 }] });
+    expect(x.short).toBe(0);
+    expect(x.rows.map((r) => [r.i, r.shares, r.cost, r.value])).toEqual([[0, 80, 960, 1200]]);
+    expect(x.sold.map((r) => [r.i, r.shares, r.cost])).toEqual([
+      [1, 100, 1000],
+      [0, 20, 240],
+    ]);
+    const done = gains(x.sold);
+    expect(done.value).toBeCloseTo(1600, 9);
+    expect(done.price!.amount).toBeCloseTo(360, 9);
+    expect(done.cost + gains(x.rows).cost).toBeCloseTo(2200, 9);
+    expect(gains(x.rows).price!.pct).toBeCloseTo(25, 9);
+    // In money of October: 1,000 × 1.2 and 240 × 120 / 110
+    expect(done.real!.amount).toBeCloseTo(1600 - 1200 - (240 * 120) / 110, 9);
+  });
+  it('after inflation: the money received counts from the month of the sale', () => {
+    const at = (d: string) => run({ buy: [buy[1]!], div: [], sell: [{ d, n: 100, p: 11 }] }, 99).sold[0]!;
+    // 1,100 in June are 1,200 in October: exactly the 1,200 that the 1,000 of January are
+    expect(at('2026-06-20').real).toMatchObject({ cost: 1200, value: 1200 });
+    expect(at('2026-06-20').months).toEqual(['2026-01', '2026-10', '2026-06']);
+    // After the newest month nothing is estimated; a missing month gives no real gain
+    expect(at('2026-12-01').real!.value).toBe(1100);
+    expect(at('2026-07-01')).toMatchObject({ why: 'index' });
+    expect(at('2026-07-01').real).toBeUndefined();
+  });
+  it('dividends go to the shares held on that day, and after a full sale to the ones sold last', () => {
+    const sell = [{ d: '2026-07-01', n: 100, p: 14 }];
+    const x = run({
+      buy,
+      sell,
+      div: [
+        { d: '2026-06-20', a: 100 },
+        { d: '2026-08-01', a: 30 },
+        { d: '2025-01-01', a: 7 },
+      ],
+    });
+    expect([x.sold[0]!.div, x.rows[0]!.div, x.unassigned]).toEqual([50, 80, 7]);
+    const all = run({ buy: [buy[1]!], sell, div: [{ d: '2026-07-20', a: 60 }] });
+    expect([all.rows.length, all.sold[0]!.div, all.unassigned]).toEqual([0, 60, 0]);
+  });
+  it('splits: shares of the day become shares of today, before and after', () => {
+    const one = [{ d: '2026-01-15', n: 100, p: 10 }]; // 200 today
+    const before = run({ buy: one, div: [], sell: [{ d: '2026-07-19', n: 50, p: 12 }] }, 6, SPLIT);
+    expect([before.rows[0]!.shares, before.sold[0]!.shares, before.sold[0]!.value]).toEqual([100, 100, 600]);
+    const after = run({ buy: one, div: [], sell: [{ d: '2026-07-20', n: 50, p: 6 }] }, 6, SPLIT);
+    expect([after.rows[0]!.shares, after.sold[0]!.cost]).toEqual([150, 250]);
+    // One free share for three: 133.33 on paper, 133 in the account
+    const third = [{ ...SPLIT[0]!, ratio: 4 / 3 }];
+    const x = run({ buy: one, div: [], sell: [{ d: '2026-08-02', n: 133, p: 9 }] }, 9, third);
+    expect([x.rows.length, x.short, Math.round(x.sold[0]!.cost)]).toEqual([0, 0, 1000]);
+    // but whole shares are never lost
+    expect(run({ buy: one, div: [], sell: [{ d: '2026-08-02', n: 99, p: 9 }] }).rows[0]!.shares).toBe(1);
+  });
+  it('more than owned on that day is noticed; a purchase without date is the oldest', () => {
+    expect(match({ buy, sell: [{ d: '2026-03-01', n: 150, p: 1 }] }).short).toBe(50);
+    expect(match({ buy: [], sell: [{ d: '2026-03-01', n: 5, p: 1 }] }).short).toBe(5);
+    const x = match({ buy: [...buy, { n: 30, p: 5 }], sell: [{ d: '2026-02-01', n: 40, p: 1 }] });
+    expect(x).toMatchObject({ left: [100, 90, 0], short: 0 });
+    // The order of entering does not matter
+    const sell = [
+      { d: '2026-07-01', n: 100, p: 1 },
+      { d: '2026-02-01', n: 100, p: 1 },
+    ];
+    expect(match({ buy, sell })).toMatchObject({ left: [0, 0], short: 0 });
+  });
+  it('the other pages see only what is left; damaged sales are left out', () => {
+    const trades = { XAAA: { buy, div: [], sell: [{ d: '2026-10-05', n: 120, p: 14 }] } };
+    expect(owned(trades, {}, () => [])).toEqual({ XAAA: [80, 12] });
+    expect(owned({ XAAA: { ...trades.XAAA, sell: [{ d: '2026-10-05', n: 200, p: 1 }] } }, {}, () => [])).toEqual({});
+    const bad = [
+      null,
+      { d: 'x', n: 1, p: 1 },
+      { d: '2026-10-05', n: 1, p: 1, fee: 2 },
+      { d: '2026-10-05', n: 1, p: 1, fee: 'x' },
+    ];
+    expect(entries({ XAAA: { buy, div: [], sell: bad as never } }, {}, 'XAAA').sell).toEqual([]);
   });
 });
 
@@ -280,6 +368,41 @@ describe('the page My portfolio', () => {
     expect(overview(c).text).not.toContain('data-h=');
     expect(groups(c).text).not.toContain('NaN');
   });
+  it('a sale: entered, shown apart from the open gains, and never more than owned', () => {
+    const { make, saved } = setup({ trades: { XAAA: { buy: [{ d: '2026-01-07', n: 100, p: 10 }], div: [] } } });
+    let c = make();
+    const enter = (x: Record<string, string>) => add(c, 'sell', (k) => ({ t: 'XAAA', ...x })[k] ?? '');
+    expect(enter({ n: '40', p: '13' })).toContain('date');
+    expect(enter({ d: '2026-12-27', n: '40', p: '13' })).toContain('future');
+    expect(enter({ d: '2026-12-01', n: '40', p: '13', fee: '-1' })).toContain('fees');
+    expect(enter({ d: '2026-12-01', n: '40', p: '13', fee: '600' })).toContain('fees');
+    expect(enter({ d: '2026-12-01', n: '101', p: '13' })).toContain('1 too few shares');
+    expect(enter({ d: '2026-01-06', n: '1', p: '13' })).toContain('too few shares');
+    expect(saved.trades!.XAAA).not.toHaveProperty('sell');
+    expect(enter({ d: '2026-12-01', n: '40', p: '13', fee: '20' })).toBe('');
+    c = make();
+    expect(saved.trades!.XAAA!.sell).toEqual([{ d: '2026-12-01', n: 40, p: 13, fee: 20 }]);
+    const b = book(c);
+    expect(b.done.price).toEqual({ amount: 100, pct: 25 });
+    expect(b.all.cost).toBe(600);
+    expect(c.state.holdings()).toEqual({ XAAA: [60, 10] });
+    const text = plain(myPortfolio(c));
+    expect(text).toContain('Paid EGP 400, received EGP 500 after fees and taxes of EGP 20');
+    expect(text).toContain('Sold: 40. Still yours: 60.');
+    // Neither lowering nor removing the purchase may leave a sale without shares
+    expect(setField(c, 'XAAA', 0, 'n', '39')).toContain('too few shares');
+    expect(setField(c, 'XAAA', 0, 'd', '2026-12-10')).toContain('too few shares');
+    expect(change(c, 'XAAA', (e) => e.buy.splice(0, 1))).toContain('too few shares');
+    expect(saved.trades!.XAAA!.buy).toHaveLength(1);
+    // Everything sold: no price of today is needed, and no open gain is left
+    expect(enter({ d: '2026-12-02', n: '60', p: '12' })).toBe('');
+    const last = book(make());
+    expect([last.rows.length, last.sold.length]).toEqual([0, 2]);
+    expect(plain(myPortfolio(make()))).toContain('All sold.');
+    expect(myPortfolio(make()).text).not.toMatch(/id="totals"|NaN|undefined|Infinity/);
+    expect(change(c, 'XAAA', (e) => e.sell.splice(0, 2))).toBe('');
+    expect(saved.trades!.XAAA).not.toHaveProperty('sell');
+  });
   it('refuses incomplete and future entries', () => {
     const { make, saved } = setup({ hold: { XAAA: [50, 12] } });
     const c = make();
@@ -299,10 +422,10 @@ describe('the page My portfolio', () => {
       ['p', ''],
       ['x', '1'],
     ] as const)
-      expect(setField(c, 'XAAA', 0, k, v)).toBe(false);
-    expect(setField(c, 'XAAA', 5, 'n', '1')).toBe(false);
+      expect(setField(c, 'XAAA', 0, k, v)).not.toBe('');
+    expect(setField(c, 'XAAA', 5, 'n', '1')).not.toBe('');
     expect(saved.trades).toBeUndefined();
-    expect(setField(c, 'XAAA', 0, 'd', '2026-01-07')).toBe(true);
+    expect(setField(c, 'XAAA', 0, 'd', '2026-01-07')).toBe('');
     change(c, 'XAAA', (e) => e.buy.splice(0, 1));
     // Removed means removed: the old entry does not come back
     expect(book(make()).list).toEqual([]);

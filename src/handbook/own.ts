@@ -401,7 +401,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
       steps: [
         'Under “Add a purchase” enter company, date, number of shares and price as they were on that day.',
         'Under “Add a dividend” enter the whole amount you received and the date.',
-        'If you sold shares, lower the number of that purchase.',
+        'If you sold shares, use “Add a sale”. Do not change the purchase.',
         'Under “Price index to check” compare “in a year” of each month with the annual urban inflation of CAPMAS for the same month. Press “Correct” or “Wrong”. A difference of 0.1 comes from rounding.',
       ],
       read: [
@@ -413,7 +413,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
       not: [
         'The newest months of inflation are missing, because the price index is published some weeks later. They are never estimated. Until they arrive, the real gain looks a little too high.',
         'EGX Desk adds no fees itself. They are included if the price you entered already contains them.',
-        'Tax and sales are not included, and gains are not per year.',
+        'Tax is not included, and gains are not per year.',
       ],
     },
     {

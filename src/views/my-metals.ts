@@ -1,4 +1,4 @@
-// "My gold and silver" and the total with the shares, both on "My portfolio". Never on the iPhone.
+// "My gold and silver" and the totals with the shares, both on "My portfolio". Never on the iPhone.
 import {
   CURRENCIES,
   inCurrency,
@@ -6,7 +6,7 @@ import {
   KINDS,
   PURITY,
   purity,
-  total,
+  totals,
   type Currency,
   type Item,
   type Metal,
@@ -21,7 +21,7 @@ import { monthText } from './inflation';
 const LAND = { EUR: 'Austria', EGP: 'Egypt' } as const;
 const IN = { EUR: 'in euros', EGP: 'in Egyptian pounds' } as const;
 /** Euros with cents, pounds without piastres */
-const sum = (x: number, cur: Currency) => (cur === 'EUR' ? '€' + f(x) : 'EGP ' + f(x, 0));
+const sum = (x: number, cur: Currency, digits = cur === 'EUR' ? 2 : 0) => (cur === 'EUR' ? '€' : 'EGP ') + f(x, digits);
 const signed = (x: number, cur: Currency) => (x > 0 ? '+' : x < 0 ? '-' : '') + sum(Math.abs(x), cur);
 
 /** The iPhone does not get this part of the data */
@@ -30,57 +30,58 @@ export const metalItems = (c: Context, index: Record<Currency, Index>) =>
   hasMetals(c) ? items(c.state.metals, c.data.markets, index) : [];
 
 const NAMES: Record<Metal, string> = { gold: 'Gold', silver: 'Silver' };
-/** Shares and metals together, in both currencies, with the exchange rate */
+/** One total for each currency. Pounds and euros are never added. */
 export function totalPanel({ data }: Context, shares: number, list: Item[], left: string[]) {
   if (!list.length) return '';
   const m = data.markets;
-  const x = total(shares, list, m);
-  const missing = (['gold', 'silver'] as const).flatMap((id) =>
-    x[id].count > x[id].known ? [`${NAMES[id]} (${m[id].rows.length ? 'no exchange rate' : 'no price'})`] : [],
-  );
-  const out = [...(left.length ? [`shares of ${left.join(', ')}`] : []), ...missing];
-  const line = (name: string, eur: number, id: string) =>
-    html`<tr data-part="${id}">
-      <td class="name">${name}</td>
-      <td>${x.eur ? f((eur / x.eur) * 100, 1) + '%' : '–'}</td>
-      <td>${f(eur, 0)}</td>
-      <td>${f(eur * x.rate!.value, 0)}</td>
-    </tr>`;
-  const body = x.rate
-    ? html`<p style="font-size:26px;font-weight:700;margin:8px 0" data-sum>
-          €${f(x.eur, 0)} <span class="dim" style="font-size:18px">or EGP ${f(x.egp, 0)}</span>
-        </p>
-        <table>
-          <thead>
-            <tr>
-              <th class="name">Part</th>
-              <th>Of all</th>
-              <th>Euros</th>
-              <th>Pounds</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${line('Shares', shares / x.rate.value, 'shares')}
-            ${(['gold', 'silver'] as const).map((id) => (x[id].known ? line(NAMES[id], x[id].eur, id) : ''))}
-          </tbody>
-        </table>
-        <p style="margin:12px 0 0" data-rate>
-          Exchange rate of ${dayText(x.rate.day)}: one euro was EGP ${f(x.rate.value)} (${f(x.rate.euro[1], 4)} dollars
-          × ${f(x.rate.pound[1])} pounds). ${link(...m.euro.source)}, ${link(...m.pound.source)}.
-          ${(m.pound.old ?? m.euro.old) ? html`<span style="color:var(--mid)">Not the newest rate: ${m.pound.old ?? m.euro.old}</span>` : ''}
-        </p>
-        <p style="margin:8px 0 0">
-          <b>This total also changes when the exchange rate changes,</b> even if no share and no gold price has moved.
-        </p>`
-    : html`<p data-sum>
-        No total, because an exchange rate is missing.
-        ${m.pound.missing ?? m.euro.missing ?? 'The two rates are from different days.'} Your shares are worth EGP
-        ${f(shares, 0)}. Gold and silver are shown further down.
-      </p>`;
+  const box = ({ cur, shares, metals, sum: all }: ReturnType<typeof totals>[number]) => {
+    const known = [
+      ...(shares ? [{ id: 'shares', name: 'Shares', value: shares }] : []),
+      ...metals.filter((x) => x.known).map((x) => ({ ...x, name: NAMES[x.id] })),
+    ];
+    const missing = [
+      ...(cur === 'EGP' && left.length ? [`shares of ${left.join(', ')}`] : []),
+      ...metals
+        .filter((x) => x.missing)
+        .map((x) => `${NAMES[x.id]} (${m[x.id].rows.length ? 'no exchange rate' : 'no price'})`),
+    ];
+    return html`<div data-sum="${cur}">
+      <h3 style="margin:12px 0 0">${CURRENCIES[cur]}</h3>
+      <p style="font-size:26px;font-weight:700;margin:4px 0 8px">${known.length ? sum(all, cur, 0) : '–'}</p>
+      ${
+        known.length > 1
+          ? html`<table>
+              <thead>
+                <tr>
+                  <th class="name">Part</th>
+                  <th>Of all</th>
+                  <th>${CURRENCIES[cur]}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${known.map(
+                  (x) =>
+                    html`<tr data-part="${x.id}">
+                      <td class="name">${x.name}</td>
+                      <td>${f((x.value / all) * 100, 1)}%</td>
+                      <td>${f(x.value, 0)}</td>
+                    </tr>`,
+                )}
+              </tbody>
+            </table>`
+          : known.length
+            ? html`<p class="dim">Only ${known[0]!.name.toLowerCase()}.</p>`
+            : ''
+      }
+      ${missing.length ? html`<p style="color:var(--mid);margin:8px 0 0" data-left>Left out of this total: ${missing.join('; ')}.</p>` : ''}
+    </div>`;
+  };
   return html`<section class="panel" id="all-total">
-    <h2>Shares, gold and silver together</h2>
-    ${body}
-    ${out.length ? html`<p style="color:var(--mid);margin:8px 0 0" data-left>Left out of the total: ${out.join('; ')}.</p>` : ''}
+    <h2>Total in each currency</h2>
+    <p class="dim">
+      Pounds and euros are never added. Gold and silver count in the currency you paid in, at the world price.
+    </p>
+    <div class="two">${totals(shares, list, left.length > 0).map(box)}</div>
   </section>`;
 }
 

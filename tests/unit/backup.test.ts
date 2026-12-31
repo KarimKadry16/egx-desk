@@ -1,3 +1,4 @@
+import { backupDue } from '../../src/views/backup.ts';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -64,7 +65,7 @@ describe('backup', () => {
     const to = new Store(place(), 'no file');
     const found = await unpack(file, PASSWORD);
     expect(contents(found, to)).toEqual({
-      ...{ made: NOW.toISOString(), files: 5, companies: 2, purchases: 1, dividends: 1 },
+      ...{ made: NOW.toISOString(), files: 5, companies: 2, purchases: 1, dividends: 1, sales: 0 },
       ...{ prices: '2026-12-29', different: 5 },
     });
     expect(to.restoreFiles(found.files, NOW)).toEqual({ changed: 5, kept: '' });
@@ -171,4 +172,13 @@ describe('start at sign-in', () => {
       '@echo off\r\nchcp 65001 >nul\r\nstart "EGX Desk" /min "C:\\100%% مجلد\\EGX Desk.cmd"\r\n',
     );
   });
+});
+
+it('the reminder says “since then” only when there is an older backup', () => {
+  const text = (x: object) =>
+    String((backupDue({ due: true, ...x } as never) as { text: string }).text)
+      .replace(/<[^>]*>/g, '')
+      .replace(/\s+/g, ' ');
+  expect(text({})).toContain('everything you entered is lost.');
+  expect(text({ last: '2026-11-01T10:00:00Z', days: 60 })).toContain('everything you entered since then is lost.');
 });

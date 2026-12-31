@@ -32,7 +32,9 @@ test('a backup is made, and put back on an empty computer and on the same one', 
   // A browser that cannot ask for the place, like Safari
   await page.addInitScript(() => delete (window as { showSaveFilePicker?: unknown }).showSaveFilePicker);
   await page.goto(OLD + '/');
-  await expect(page.locator('#backup-due')).toContainText('You have no backup of your data yet.');
+  await expect(page.locator('#backup-due')).toContainText(
+    'You have no backup of your data yet. If this computer breaks, everything you entered is lost.',
+  );
   await page.locator('#backup-due a').click();
   await expect(page.locator('main h1')).toHaveText('Backup and start');
 
@@ -66,6 +68,7 @@ test('a backup is made, and put back on an empty computer and on the same one', 
     'Companies on the watchlist2',
     'Purchases1',
     'Dividends1',
+    'Sales0',
     /Newest prices27 Dec/,
   ]);
   await expect(other.locator('#links a[href="#s-XAAA"]')).toHaveCount(0);

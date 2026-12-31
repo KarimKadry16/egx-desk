@@ -98,8 +98,8 @@ export const demoTopics: Topic[] = [
     pages: ['portfolio'],
     what: 'Invented purchases: price gain, gain with dividends, and real gain after inflation.',
     steps: [
-      'Read the three gains at the top, then the table with one line for each company.',
-      'Open a company under “Purchases and dividends” and change a number. All gains change at once.',
+      'Read the three gains of the shares still owned, then the table with one line for each company.',
+      'Open a company under “Purchases, dividends and sales” and change a number. All gains change at once.',
       'Under “Add a purchase” and “Add a dividend” enter your own examples.',
     ],
     read: [

@@ -89,6 +89,31 @@ const VIDEOS: Scene[] = [
     },
   },
   {
+    ...{ id: 'sales', copy: 'both', site: 'own', kind: 'sales', hash: 'portfolio' },
+    hide: '#metals, #austria-check, #index-check',
+    async play(s, page) {
+      const form = page.locator('form[data-new="sell"]');
+      const field = (name: string) => form.locator(`[name=${name}]`);
+      await s.say('You sold some of your shares. Leave the purchase as it is.', 3);
+      await s.say('1. Enter the sale as it was on that day.', 0.8);
+      await s.show(form);
+      await s.choose(field('t'), 'XBBB');
+      await s.type(field('d'), '2026-12-20');
+      await s.type(field('n'), '40');
+      await s.type(field('p'), '13');
+      await s.say('2. Enter all fees and taxes that were taken off.', 0.8);
+      await s.type(field('fee'), '20');
+      await s.click(form.locator('button'), 0.5, page.locator('[data-sold=XBBB]'));
+      const high = { frame: true, top: 170 };
+      const tile = page.locator('[data-sold-total=price]');
+      await s.explain('40 shares cost EGP 400. You received EGP 500 after fees: a gain of 25%.', tile, 5, high);
+      const line = page.locator('[data-gain=XBBB]');
+      await s.explain('The other 60 shares stay in the table of the shares you still own.', line, 4, high);
+      await s.explain('The two gains are never added. The oldest shares count as sold first.', undefined, 4);
+      await s.say('This is no tax calculation and no advice.', 3);
+    },
+  },
+  {
     ...{ id: 'metals', copy: 'both', site: 'own', kind: 'metals', hash: 'portfolio' },
     async play(s, page) {
       const form = page.locator('form[data-new="metal"]');
