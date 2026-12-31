@@ -84,6 +84,8 @@ describe('My gold', () => {
     expect(x).toContain('EGP 25,000');
     expect(x).toContain('Fine silver: 99.90 g');
     expect(x).toContain('Worth €99.90 on 23 December 2026.');
+    const gift = box([piece({ what: 's999', paid: undefined })]);
+    expect(gift).toContain('No gain, because price or date of purchase is missing. 1 piece without a purchase price');
     expect(box([piece({ what: 's999' })])).toMatch(/^ ?My silver/);
   });
   it('without price or exchange rate: the grams and the reason, nothing estimated', () => {

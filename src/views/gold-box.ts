@@ -47,8 +47,9 @@ function group(c: Context, x: ReturnType<typeof inCurrency>, hide: boolean, last
     return html`<p style="margin:4px 0 0" data-gold="silver-${cur}">
       ${
         known.length
-          ? html`Worth <b>${money(x.value)}</b> on ${dayText(day!)}. Gain ${gain(all.price, none)}, after inflation
-              ${real}. ${unpaid ? `${pieces(unpaid)} without a purchase price: not in the gain.` : ''}`
+          ? html`Worth <b>${money(x.value)}</b> on ${dayText(day!)}.
+              ${all.price ? html`Gain ${gain(all.price, none)}, after inflation ${real}.` : 'No gain, because price or date of purchase is missing.'}
+              ${unpaid ? `${pieces(unpaid)} without a purchase price: not in the gain.` : ''}`
           : html`– <span class="small" style="color:var(--mid)">${why}</span>`
       }
     </p>`;
