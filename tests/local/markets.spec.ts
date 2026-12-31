@@ -105,7 +105,10 @@ test('today’s prices: only after a click, with the whole list, never counted, 
 
   // The list changes, and the table with it
   await page.goto('/#watchlist');
+  // The page loads again when the list is saved
+  const again = page.waitForEvent('load');
   await page.click('[data-rm="XBBB"]');
+  await again;
   await expect(page.locator('#a-XBBB')).toHaveCount(0);
   await page.goto('/#overview');
   await page.getByRole('button', { name: 'Show today’s prices' }).click();
