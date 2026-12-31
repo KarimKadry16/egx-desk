@@ -8,19 +8,19 @@
   }
  },
  "both/portfolio": {
-  "look": "6109f2237a3f766c",
+  "look": "f7be98efa5eed162",
   "seconds": 40,
   "files": {
-   "both/portfolio.webm": "2e522a9af922cf03aa1eab9f6d2d3cd7a9661fab9e95039234f8b10b97e02f60",
-   "both/portfolio.webp": "4b6a44cd2bd78a2d09c9fd9a864065072e5cf8bb04dd783ef7c2a3288236eb2f"
+   "both/portfolio.webm": "7cff8eb986ce729ec728bd933a998e50f181afd68a172606bd68e5d0c0b974fd",
+   "both/portfolio.webp": "4083d5ae9b8fa760a6df55661a66958399ade5653c3907b3420c9c1f154cd76e"
   }
  },
  "both/metals": {
-  "look": "310f7a1a40f08a35",
+  "look": "a18c2c37e8b77732",
   "seconds": 38,
   "files": {
-   "both/metals.webm": "d392af6126a30c0797c9b88138d81667652fde16bb620e471a65b613919d8d9c",
-   "both/metals.webp": "6fb381433ce5118d021f5ed074d26b12d86b5f8fab00515d73ef99ba498e42e0"
+   "both/metals.webm": "3e233219c719f5d2849be53d4a5c97b5c8ccdb10037745c1ceba0480b785fe1d",
+   "both/metals.webp": "53da880efd865f50195aada57e4f6dcaf6c85f237562fa6721ebcd6e1e8c0230"
   }
  },
  "both/markets": {
@@ -192,10 +192,10 @@
   }
  },
  "own/privacy": {
-  "look": "5246b6a4150ce8c3",
+  "look": "693ec403776c3078",
   "text": "The green bar at the top of a private copy says: “Private: real data, only on this computer”. The companies in this picture are invented.",
   "files": {
-   "own/privacy.webp": "091b638dd0cedf55b72ed21202039e7990f793d2e7d0d15db18a262b148c97dc"
+   "own/privacy.webp": "ba78454ac603fc43de74f1ca6fa17eda1b1d8b56b0ee766b66dcf15876d6b1c6"
   }
  },
  "demo/privacy": {
@@ -217,6 +217,14 @@
   "text": "The page “iPhone at home” on the Mac: switched on, with the address for Safari.",
   "files": {
    "own/iphone.webp": "80a638259296377be144b7df7a3f998f7c64ac0187f7fe6d55dfd5642715f0d6"
+  }
+ },
+ "both/sales": {
+  "look": "445f79e73fde0d3b",
+  "seconds": 34,
+  "files": {
+   "both/sales.webm": "4717a4928cd818e49e9497104bd51c00fd2860a036ba09b647484396117023ba",
+   "both/sales.webp": "67af0ec7116c4b3873331fa48a8bc3c12e754f16f4f989d0803d4d4bee0332f9"
   }
  }
 }
