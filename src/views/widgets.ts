@@ -27,11 +27,15 @@ const READS = [
   ['3', '3 minutes'],
   ['full', 'Full article'],
 ] as const;
-export const readButtons = (state: State) =>
-  READS.map(([k, l]) => html`<button data-read="${k}" aria-pressed="${state.read === k}">${l}</button>`);
+/** `full`: another name for the third one, where there is no full article */
+export const readButtons = (state: State, full?: string) =>
+  READS.map(
+    ([k, l]) =>
+      html`<button data-read="${k}" aria-pressed="${state.read === k}">${k === 'full' && full ? full : l}</button>`,
+  );
 /** Reading length on small screens; on wide screens it is in the menu */
-export const readChoice = (state: State) =>
-  html`<div class="seg" aria-label="Reading length">${readButtons(state)}</div>`;
+export const readChoice = (state: State, full?: string) =>
+  html`<div class="seg" aria-label="Reading length">${readButtons(state, full)}</div>`;
 
 export const sources = (l: Source[]) =>
   html`<p class="small dim">

@@ -3,7 +3,7 @@ import { age } from '../calc/briefing';
 import type { Context } from '../state';
 import { dayText } from '../ui/format';
 import { html, joinHtml, link } from '../ui/html';
-import { headline, LENGTHS, long, none, problems, short } from './briefing';
+import { ALL_HEADLINES, headline, long, none, problems, short, shown } from './briefing';
 import { readChoice } from './widgets';
 
 const DAYS = 7;
@@ -16,11 +16,12 @@ export function ownNews(c: Context) {
   const list = n.items.filter(
     (x) => chosen === 'All' || (chosen === 'Market' ? x.market || !x.about.length : x.about.includes(chosen)),
   );
+  const whose = chosen === 'All' ? '' : chosen === 'Market' ? ' about the market' : ` about ${chosen}`;
   const recent = list.filter((x) => age(x, n.today) < DAYS);
   const top = recent.slice(0, SHOWN);
   const rest = [...recent.slice(SHOWN), ...list.filter((x) => age(x, n.today) >= DAYS)];
   const all = html`<section data-all>
-    <h2 style="margin-top:30px">All headlines</h2>
+    <h2 style="margin-top:22px">${ALL_HEADLINES}</h2>
     <div class="tags">
       ${names.map((t) => html`<button data-f="${t}" ${t === chosen ? html`class="go"` : ''} aria-pressed="${t === chosen}">${t}</button>`)}
     </div>
@@ -28,7 +29,7 @@ export function ownNews(c: Context) {
     ${top.length ? top.map((x) => headline(x)) : html`<p>${chosen === 'All' || !n.tried ? none(n, DAYS) : none(n, DAYS, chosen === 'Market' ? ' for the market' : ` for ${chosen}`)}</p>`}
     ${
       rest.length
-        ? html`<details style="margin-top:18px">
+        ? html`<details id="news-older" style="margin-top:18px">
             <summary>More and older headlines: ${rest.length}</summary>
             ${rest.slice(0, 200).map((x) => headline(x))}
           </details>`
@@ -41,12 +42,13 @@ export function ownNews(c: Context) {
         Headlines about your companies and the Egyptian market, in the language of the source. The article itself is
         only on the page of the source. ${n.tried ? `Last look: ${n.tried}.` : ''}
       </p>
+      <p class="row"><button data-news-load>Look for news now</button></p>
     </div>
-    ${readChoice(state)}
-    <p data-length style="margin:0 0 12px"><b>${LENGTHS[state.read]}</b></p>
+    ${readChoice(state, ALL_HEADLINES)}
+    <p data-length style="margin:0 0 8px"><b>${shown(c, list, recent.length, whose)}</b></p>
+    ${state.read === '30' ? '' : html`<p class="small" data-to-top style="margin:0 0 8px"><button class="link" data-read="30">The most important first</button></p>`}
     ${n.since ? html`<p class="small" data-since style="color:var(--mid)"><b>News collected only since ${dayText(n.since)}.</b> Older headlines may be missing.</p>` : ''}
-    <div class="row" style="margin-bottom:12px"><button data-news-load>Look for news now</button></div>
-    ${problems(n, true)}${short(c)}${state.read === '30' ? '' : long(c)}${state.read === 'full' ? all : ''}
+    ${problems(n, true)}${state.read === '30' ? short(c) : state.read === '3' ? long(c) : all}
     <details id="news-settings" style="margin-top:22px">
       <summary>Sources and names</summary>
       <section class="panel" id="news-sources" style="margin-top:14px">

@@ -108,11 +108,12 @@
 - A source that fails keeps its older headlines. The page names it, the reason and the last success. A block and `robots.txt` are respected.
 - A free language model was tested with 20 articles and failed: wrong names, wrong amounts. Decision of the owner: no language model.
 
-## Package 5, second part: three reading lengths by fixed rules (local mode only)
+## Package 5, second part: three views by fixed rules (local mode only)
 
 - **30 seconds** (News page and first page): index, the three largest price moves of the own companies, unread notices, and up to five headlines of today and yesterday (Cairo time). Without one: "No headline found in the last 2 days".
-- **3 minutes:** the same, and each company with news of the last seven days: headlines, price move, and profit, earnings per share, dividend and P/E. Only figures the owner has confirmed; otherwise a dash with the reason.
-- **Full article:** the same, and all headlines with the filters.
+- **3 minutes:** each company with news of the last seven days: headlines, price move, and profit, earnings per share, dividend and P/E. Only figures the owner has confirmed; otherwise a dash with the reason. Companies without news stand together in one line.
+- **All headlines:** every headline with the filters.
+- Each view starts with its own content. A sentence below the buttons says what is shown and how much. After a click the page starts at the top.
 - Order of headlines: own company in the headline, then market news; then more websites, then newer. One headline that names an own company only in the text follows at the end, if there are fewer than five others. A second headline about the same company is left out of the 30 seconds unless it brings in another company.
 - A headline that is a list of active, rising or falling shares never counts as naming a company. It stands under "Also mentioned in", a closed list below the headlines of each company.
 - A bank does not count if it is only named as the place where another company's dividend is paid.

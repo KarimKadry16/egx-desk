@@ -402,17 +402,17 @@ const VIDEOS: Scene[] = [
     async play(s, page) {
       const read = (n: string) => page.locator(`#view [data-read="${n}"]`).first();
       const head = (name: string) => page.getByRole('heading', { name }).first();
-      await s.say('Headlines about your companies and the market, in three lengths.', 3.5);
+      await s.say('Headlines about your companies and the market, in three views.', 3.5);
       await s.explain('“30 seconds” shows only the most important.', head('The most important first'), 4);
       await s.explain(
         'Each headline has its date and its source. A click opens the article there.',
         head('Most important headlines'),
         4.5,
       );
-      await s.say('“3 minutes” adds each company with news in the last seven days.', 0.6);
+      await s.say('“3 minutes” shows each company with news in the last seven days.', 0.6);
       await s.click(read('3'));
       await s.explain('For each company: its headlines, beside its own figures.', page.locator('[data-long]'), 4);
-      await s.say('“Full article” adds all headlines. Press a ticker to filter them.', 0.6);
+      await s.say('“All headlines” shows every headline. Press a ticker to filter them.', 0.6);
       await s.click(read('full'));
       await s.click(page.locator('[data-all] [data-f=XBBB]'));
       await s.explain('Now you see only this company.', page.locator('[data-all]'), 3);

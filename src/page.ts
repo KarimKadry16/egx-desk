@@ -19,6 +19,7 @@ import { groups } from './views/groups';
 import { handbook, meaning, play, results, type Back } from './views/handbook';
 import { ideas } from './views/ideas';
 import { chartPoints, markets } from './views/markets';
+import { ALL_HEADLINES } from './views/briefing';
 import { news } from './views/news';
 import { myPortfolio } from './views/my-portfolio';
 import { overview } from './views/overview';
@@ -49,7 +50,7 @@ function menu({ data, state }: Context, tabs: Tab[], tab: Tab) {
   at('links').innerHTML = html`${tabs.map(
     (x) =>
       html`<a href="#${x.id}" ${x === tab ? html`aria-current="page"` : ''}>${x.title}</a
-        >${x === tab && x.reading && !(x.id === 'overview' && data.news) ? html`<div class="sub">${readButtons(state)}</div>` : ''}`,
+        >${x === tab && x.reading && !(x.id === 'overview' && data.news) ? html`<div class="sub">${readButtons(state, x.id === 'news' && data.news ? ALL_HEADLINES : undefined)}</div>` : ''}`,
   )}`.text;
   at('wl').innerHTML =
     html`${state.watch.map((t) => html`<a href="#s-${t}" class="small">${state.get(t)?.n || t}</a>`)}`.text;
@@ -143,7 +144,9 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
     topic = hash.startsWith('h-') ? hash.slice(2) : '';
     const id = jump ? (context.state.watch.includes(jump) ? 'watchlist' : 'analyse') : topic ? guide.id : hash;
     const tab = tabs.find((x) => x.id === id) ?? tabs[0]!;
-    const open = details().map((d) => d.open);
+    // By name, because another view of the same page can have other parts
+    const name = (d: HTMLDetailsElement, i: number) => d.id || String(i);
+    const open = new Map(details().map((d, i) => [name(d, i), d.open]));
     if (tab === guide && shown && shown.tab !== guide) {
       back = { hash: shown.hash, title: shown.tab.title };
       putBack = remember();
@@ -154,7 +157,7 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
     shown = { hash, tab };
     if (!keep) closeToday();
     at('view').innerHTML = tab.view(context).text;
-    if (keep) details().forEach((d, i) => (d.open = !!open[i]));
+    if (keep) details().forEach((d, i) => (d.open = !!open.get(name(d, i))));
     helpLinks(book, tab.id);
     menu(context, tabs, tab);
     charts(context);
