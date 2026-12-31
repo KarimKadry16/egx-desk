@@ -174,6 +174,17 @@ test('holdings change the portfolio circle', async ({ page }) => {
   await expect.poll(() => ring.innerHTML()).not.toBe(before);
 });
 
+test('the ring and its table stay inside their panel at every width', async ({ page }) => {
+  await page.goto('/');
+  for (const width of [360, 640, 720, 768, 900, 1024, 1300]) {
+    await page.setViewportSize({ width, height: 800 });
+    const over = await page.locator('.ringbox').evaluate((x) => {
+      const panel = x.closest('.panel')!.getBoundingClientRect();
+      return Math.round(x.querySelector('.leg')!.getBoundingClientRect().right - panel.right);
+    });
+    expect(over, `${width} px`).toBeLessThan(0);
+  }
+});
 test('my portfolio: invented purchases, gold in euros, and changes that stay', async ({ page }) => {
   await page.goto('/#portfolio');
   await expect(page.locator('[data-total="real"] b')).toHaveText(/%$/);
