@@ -258,5 +258,13 @@
    "both/diary.webm": "f9422dfd590cd268cf8843b1fdb68689695a6ae325d701d79138a1c09c05efb6",
    "both/diary.webp": "82e4a1702bbf64385e5ec0c7e1c994eb82049c9ae7abd3a8af99d8efb0f94bf9"
   }
+ },
+ "both/technical": {
+  "look": "02be6bbe96d3db97",
+  "seconds": 40,
+  "files": {
+   "both/technical.webm": "79c3207eddfa219e81db2ec2c8a807127c870669b5ba578b6236a2faf5ff3eef",
+   "both/technical.webp": "2a2100e1cea3bfcf3d8e8e7398a6057f015ed863a68048f7ba408b9632d44be8"
+  }
  }
 }
