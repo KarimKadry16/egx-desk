@@ -3,6 +3,10 @@ import type { Word } from './types';
 
 export const WORDS: Word[] = [
   {
+    word: 'Average of 200 days',
+    text: 'The average of the last 200 closing prices. It shows the direction of a whole year and hardly moves in a day. If the price is above it, the share has risen compared with the past months.',
+  },
+  {
     word: 'Closing price',
     also: ['closing prices'],
     text: 'The official price of a share at the end of a trading day. In Egypt it is an average price, so it can differ from the last trade.',
@@ -100,6 +104,10 @@ export const WORDS: Word[] = [
     text: 'The profit of one year as a part of the equity. A profit of EGP 5 million on equity of EGP 25 million is 20%.',
   },
   {
+    word: 'RSI',
+    text: 'A number from 0 to 100 that compares the rises and falls of the last days. 70 or more: the price has risen fast. 30 or less: it has fallen fast. It says nothing about what the company is worth.',
+  },
+  {
     word: 'Split',
     also: ['splits'],
     text: 'One share becomes several, and the price falls in step. 100 shares at EGP 40 become 500 shares at EGP 8. You own as much as before.',
@@ -112,5 +120,13 @@ export const WORDS: Word[] = [
     word: 'Ticker',
     also: ['tickers'],
     text: 'The short name of a share at the exchange, only letters. In this Handbook XAAA stands for Amber Mills and XBBB for Blue Quay.',
+  },
+  {
+    word: 'Trading volume',
+    text: 'How many shares changed hands. If usually 100,000 shares are traded a day and now 50,000, the volume is low: few people took part in the newest price.',
+  },
+  {
+    word: 'Usual daily swing',
+    text: 'How far a price normally moves in one day. If it is 2% and the share costs EGP 50, a move of EGP 1 is an ordinary day.',
   },
 ];

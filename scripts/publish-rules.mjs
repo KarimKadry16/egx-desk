@@ -20,7 +20,9 @@ export function publishProblems(files, data) {
   if (data.META?.demo !== true) out.push('the data is not marked as demo');
   if (data.META?.tradingView !== false) out.push('TradingView must stay off in the demo');
   const tickers = [
-    ...['STOCKS', 'DAILY', 'YIELD2', 'RATE', 'HOLD', 'TRADES'].flatMap((k) => Object.keys(data[k] ?? {})),
+    ...['STOCKS', 'DAILY', 'YIELD2', 'RATE', 'HOLD', 'TRADES', 'DIARY', 'TECH'].flatMap((k) =>
+      Object.keys(data[k] ?? {}),
+    ),
     ...(data.ALL ?? []).map((c) => c.t),
     ...(data.DEFAULT ?? []),
     ...(data.ASKED ?? []),
@@ -48,4 +50,16 @@ export function publishProblems(files, data) {
   return [...new Set(out)];
 }
 // Capital-letter names that belong to the program
-const PROGRAM = new Set(['STOCKS', 'DAILY', 'RATE', 'ASKED', 'HOLD', 'INDEX', 'NEWS', 'BRIEF', 'META', 'DIARY']);
+const PROGRAM = new Set([
+  'STOCKS',
+  'DAILY',
+  'RATE',
+  'ASKED',
+  'HOLD',
+  'INDEX',
+  'NEWS',
+  'BRIEF',
+  'META',
+  'DIARY',
+  'TECH',
+]);

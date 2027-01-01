@@ -19,6 +19,7 @@ const COMMON = [
   'markets',
   'cycle',
   'portfolio',
+  'technical',
 ];
 const DIARY = 'diary';
 // The browser tests check that every page of the menu really has its “?”

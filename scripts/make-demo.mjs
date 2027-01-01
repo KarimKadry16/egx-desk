@@ -2,7 +2,9 @@
 // The random numbers are seeded, so each run gives exactly the same file.
 import { writeFileSync } from 'node:fs';
 import { EGYPT } from '../src/calc/cycle.ts';
+import { technical } from '../src/calc/technical.ts';
 
+const iso = (x) => new Date(x + ' UTC').toISOString().slice(0, 10);
 const round = (x, n = 2) => +x.toFixed(n);
 const LINK = 'https://example.com/';
 const src = (name) => [name + ' (invented source)', LINK];
@@ -298,6 +300,37 @@ Object.keys(STOCKS)
       lows = r.map((q) => q[2]);
     DAILY[t] = { u: LINK, w: [round(Math.min(...lows) * 0.7, 1), round(Math.max(...highs) * 1.15, 1)], r };
   });
+// More than two invented years before these days, with trading volume, only for the technical check.
+// XFRT is "newly listed", so that the page shows what is missing.
+const TECH = {};
+Object.keys(DAILY).forEach((t, k) => {
+  const rnd = random(4000 + k);
+  const year = (day) => iso(day + ' 2026');
+  const rows = DAILY[t].r.map(([day, h, l, c]) => [year(day), c, h, l, c, 1000 * Math.round(600 + rnd() * 500)]);
+  const pull = rows[0][4];
+  for (
+    let d = new Date('2026-11-26T00:00Z'), i = 0;
+    rows.length < (t === 'XFRT' ? 130 : 560);
+    d.setUTCDate(d.getUTCDate() - 1)
+  ) {
+    if (d.getUTCDay() > 4) continue;
+    i++;
+    const next = rows[0][4];
+    // Around a slow wave, so that the price stays near the one of today
+    const aim = pull * (0.82 + 0.18 * Math.cos(i / (38 + 9 * k)));
+    const c = round(next + (aim - next) * 0.06 + next * (rnd() - 0.5) * 0.045, 1);
+    const swing = [1 + rnd() * 0.015, 1 - rnd() * 0.015];
+    rows.unshift([
+      d.toISOString().slice(0, 10),
+      c,
+      round(c * swing[0], 1),
+      round(c * swing[1], 1),
+      c,
+      1000 * Math.round(600 + rnd() * 500),
+    ]);
+  }
+  TECH[t] = technical(rows);
+});
 for (const t in STOCKS) {
   const s = STOCKS[t];
   s.links = [src('Annual report of ' + s.n)];
@@ -618,11 +651,11 @@ const INDEX = [
   ['22 Dec 26', 10170],
   ['24 Dec 26', 10150],
 ];
-const iso = (x) => new Date(x + ' UTC').toISOString().slice(0, 10);
 
 const data = {
   STOCKS,
   DAILY,
+  TECH,
   ALL,
   YIELD2: { XPRT: 9.5, XCAR: 6.2 },
   RATE,

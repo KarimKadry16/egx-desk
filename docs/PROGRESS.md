@@ -154,6 +154,13 @@
 - More shares sold than owned on that day are refused, also when a purchase is changed or removed later.
 - A dividend that arrives after everything was sold belongs to the shares sold last.
 
+## Technical check (every copy)
+
+- Five facts for each company from the stored closing prices, adjusted for confirmed splits: trend against the average of 200 days (2%), nearest support and resistance (near: 3%), RSI of 14 days (70 and 30), volume of 5 days against the 60 days before, usual daily swing of 14 days. One simple sentence. Too few days: "not enough data".
+- Test with the past for five simple rules: the trade is at the next close, the result 20 trading days later, after a fee that the owner can change (0.5% for each purchase and each sale). Only what was known on that day is used, with a test for it. Cases of the same share within the 20 days count once. Fewer than 30 cases prove nothing. The page also says on how many days each rule was true.
+- Rules that buy are compared with the average change of the share over 20 trading days. Rules that sell are compared with keeping the share in exactly the same days.
+- The page says: first the company figures, then this check, never the only reason. No forecast, no advice, no requests.
+
 ## Investment diary (demo and the owner's Mac)
 
 - For each company: a date, why the share was bought, and what would make the owner sell. A change is a new note, and the older ones stay. A note is deleted only after a question.

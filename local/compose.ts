@@ -1,5 +1,6 @@
 // Turns the stored files into the data of the page
 import { priceEarnings, adjust, jumps, turnover, type Row } from '../src/calc/prices.ts';
+import { technical } from '../src/calc/technical.ts';
 import type { Company, Data, Point, Source } from '../src/data/types.ts';
 import { addDays, cairo, dueDay, fullLabel, label } from './calendar.ts';
 import { autoStatus } from './auto.ts';
@@ -66,6 +67,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
   const warnings: string[] = [];
   const questions: Question[] = [];
   const DAILY: Data['DAILY'] = {};
+  const TECH: NonNullable<Data['TECH']> = {};
   const STOCKS: Data['STOCKS'] = {};
   const files = watch.flatMap((t) => {
     const rows = store.prices(t)?.rows;
@@ -102,6 +104,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
       r: recent.map((r) => [label(r[0]), r[2], r[3], r[4]]),
       ...(stop ? { stop } : {}),
     };
+    TECH[t] = technical(adjusted, stop)!;
     const own = companyFigures({
       ...{
         file: allFigures[t],
@@ -208,6 +211,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
       ...{
         STOCKS,
         DAILY,
+        TECH,
         ALL,
         YIELD2: {},
         RATE: {},
