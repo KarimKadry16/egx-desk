@@ -191,6 +191,6 @@ export function world(watch: string[], now = '2026-12-27T14:00:00Z') {
   const setProfiles = (x: Record<string, ProfileFile>) =>
     writeFileSync(join(dir, 'local', 'profiles.json'), JSON.stringify(x));
   const setGems = (companies: Record<string, GemCompany>, left: { name: string; why: string }[] = []) =>
-    writeFileSync(join(dir, 'local', 'gems.json'), JSON.stringify({ read: '2026-12-30', companies, left }));
+    writeFileSync(join(dir, 'local', 'gems.json'), JSON.stringify({ read: '2026-12-31', companies, left }));
   return { dir, env, store, api, calls, answers, clock, setFigures, setGrowth, setAnalysts, setProfiles, setGems };
 }

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compose } from '../../local/compose.ts';
@@ -10,7 +10,8 @@ import { badDividend } from '../../src/calc/planner.ts';
 import { scores } from '../../src/calc/scores.ts';
 import { outlook, value } from '../../src/calc/valuation.ts';
 import type { Stock } from '../../src/data/types.ts';
-import { toLongRate } from '../../src/views/stock.ts';
+import { choices, makeFile } from '../../local/shared.ts';
+import { manual, toLongRate } from '../../src/views/stock.ts';
 import { basisNotes, signalNotes, valuePanel } from '../../src/views/own.ts';
 import { browserSettings, compare, saver } from '../../src/own-settings.ts';
 import { ASSUMPTIONS } from '../../src/settings.ts';
@@ -660,6 +661,29 @@ describe('settings in a file', () => {
   });
 });
 
+it('figures can be checked before a price is loaded, and one sentence says what is missing', () => {
+  const w = world(['XAAA']);
+  w.store.savePrices('XAAA', { loaded: '', rows: [['2026-12-24', 30, 30, 30, 30, 1]] });
+  const file = invented();
+  writeFileSync(join(w.dir, 'local', 'figures.json'), JSON.stringify({ XBBB: file }));
+  const page = () => compose(w.store, w.api, w.clock.now);
+  const text = (t: string, inList = false) =>
+    manual(t, inList, true, page().data)
+      .text.replace(/<[^>]*>/g, '')
+      .replace(/\s+/g, ' ');
+  expect(page().figures.map((x) => [x.t, x.items.length])).toEqual([['XBBB', file.figures.length]]);
+  expect(Object.keys(page().data.STOCKS)).toEqual(['XAAA']);
+  expect(text('XBBB')).toContain(
+    'The price of XBBB and your check of 6 figures are missing: for the price add it to the watchlist and press “Load new prices”, for the figures open “Check figures”.',
+  );
+  for (const [id, x] of Object.entries(all(file))) w.store.saveCheck('XBBB', id, x, '2026-12-27');
+  expect(text('XBBB', true)).toContain('Only the price of XBBB is missing: for the price press “Load new prices”.');
+  expect(text('XCCC')).toContain('The price and the company figures of XCCC are missing');
+  // Nobody else learns which company is only looked at
+  expect(choices(w.store)).toEqual([]);
+  expect(makeFile(w.store, ['XBBB'], '2026-12-27')).toBeUndefined();
+  expect(w.calls).toEqual([]);
+});
 it('compose shows checked figures and the reason for missing ones', () => {
   const w = world(['XAAA', 'XBBB']);
   for (const t of ['XAAA', 'XBBB']) w.store.savePrices(t, { loaded: '', rows: [['2026-12-24', 50, 51, 49, 50, 1e6]] });

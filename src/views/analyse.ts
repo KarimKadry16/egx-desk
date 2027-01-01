@@ -25,5 +25,5 @@ export function analyse(c: Context) {
       ${data.META.source} holds data for ${Object.keys(data.STOCKS).join(', ') || 'no company yet'}. For any other
       ticker you can enter the figures yourself.
     </p>
-    ${state.asked.map((t) => (state.get(t) ? stock(c, t) : manual(t, false, !data.META.demo)))}`;
+    ${state.asked.map((t) => (state.get(t) ? stock(c, t) : manual(t, false, !data.META.demo, data)))}`;
 }

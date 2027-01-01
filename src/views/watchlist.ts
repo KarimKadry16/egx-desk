@@ -27,5 +27,5 @@ export function watchlist(c: Context) {
     <p id="msg" class="small dim" role="status" style="margin-top:10px">
       ${own ? '' : 'Changes are saved in this browser.'}
     </p>
-    ${state.watch.length ? state.watch.map((t) => (state.get(t) ? stock(c, t, true) : manual(t, true, own))) : html`<p>Your watchlist is empty.</p>`}`;
+    ${state.watch.length ? state.watch.map((t) => (state.get(t) ? stock(c, t, true) : manual(t, true, own, data))) : html`<p>Your watchlist is empty.</p>`}`;
 }

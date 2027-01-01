@@ -311,7 +311,11 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
         'Type a ticker on “Watchlist” and press “Add company”. Example: XAAA.',
         'Click the company in the menu.',
         'Choose “30 seconds”, “3 minutes” or “Full article”.',
-        'On “Analyse stocks” you look at a company without adding it. If there is no data, enter the figures yourself and press “Calculate”.',
+        'On “Analyse stocks” you look at a company without adding it. If something is missing, one sentence says what it is and how you get it. You can also enter the figures yourself and press “Calculate”.',
+        ...some(
+          mac,
+          'Figures from the reports of a company can be ready before its price is loaded. Then you confirm them first, on “Check figures”.',
+        ),
       ],
       read: [
         'A dash means that a figure is missing. The reason is beside it.',

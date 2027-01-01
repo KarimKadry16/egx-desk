@@ -1,6 +1,6 @@
 import { outlook, value } from '../calc/valuation';
 import { priceEarnings } from '../calc/prices';
-import type { Stock } from '../data/types';
+import type { Data, Stock } from '../data/types';
 import type { Context, State } from '../state';
 import { f, pc } from '../ui/format';
 import { html } from '../ui/html';
@@ -253,15 +253,21 @@ export const FIELDS = [
 ] as const;
 
 /** `own`: local mode, where prices are loaded for the watchlist */
-export function manual(t: string, inList = false, own = false) {
+export function manual(t: string, inList = false, own = false, { noPrice, META }: Partial<Data> = {}) {
+  const open = noPrice?.[t];
+  const load = inList ? 'press “Load new prices”' : 'add it to the watchlist and press “Load new prices”';
+  const missing = META?.sender
+    ? `The price and the company figures of ${t} are missing: for the price ${load}, for the figures open a file on “Company figures”.`
+    : open === undefined
+      ? `The price and the company figures of ${t} are missing: for the price ${load}; the figures must first be read from its reports, then you confirm them on “Check figures”.`
+      : `${open ? `The price of ${t} and your check of ${open} ${open === 1 ? 'figure' : 'figures'} are` : `Only the price of ${t} is`} missing: for the price ${load}${open ? ', for the figures open “Check figures”' : ''}.`;
   return html`<article class="art">
     <div class="row" style="justify-content:space-between">
       <h2>${t}</h2>
       <button ${inList ? 'data-rm' : 'data-close'}="${t}">${inList ? 'Remove' : 'Close'}</button>
     </div>
     <p>
-      No data for this ticker yet.
-      ${own ? (inList ? 'Load new prices to fill it.' : 'Add it to the watchlist to load its prices.') : 'The finished dashboard fills it on the next agent run.'}
+      ${own ? html`<span data-missing>${missing}</span>` : 'No data for this ticker yet. The finished dashboard fills it on the next agent run.'}
       To see the analysis now, enter the figures in EGP.
     </p>
     <form class="man" data-t="${t}">

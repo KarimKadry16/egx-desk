@@ -51,6 +51,7 @@
 ## Package 3, second part: settings file and company figures
 
 - Holdings, purchase prices, limits, planner, filters, own figures and ratings are saved in `private/local/settings.json`. Settings from the browser are taken over once. If another browser has different ones, the page asks. `private/local/backup/` keeps one copy a day, 30 in all.
+- Figures can be read before a company is on the watchlist, to look at it first. They appear on "Check figures" like all others, need no price and no EODHD request, and are not offered under "Share figures". "Analyse stocks" says in one sentence what is missing for a company and how to get it.
 - The tab "Check figures" (local mode only) shows each figure beside a picture of its place in the company's report. Only figures the owner marks as correct are used. An answer counts only for exactly the figure that was shown.
 - Every figure has its document, page, period, date and currency. A figure found only in the press is shown as missing.
 - The calculations use the last full year. Newer results are shown beside it for information.
