@@ -149,6 +149,11 @@ it('limits: only known ones inside their range', () => {
     expect(goodLimits(x)).toBe(false);
 });
 
+const tried = (w: ReturnType<typeof world>, ...at: string[]) =>
+  w.store.changeAuto((a) => {
+    a.tries = at.map((x) => ({ at: x, day: '2026-12-31', auto: true, result: 'none' as const }));
+  });
+
 describe('stored on the computer', () => {
   const LAST = '2026-12-31';
   const rows = (price: number, split = '') =>
@@ -181,6 +186,73 @@ describe('stored on the computer', () => {
     early.store.savePrices('XAAA', { loaded: '', rows: rows(50).slice(0, -1) });
     expect(await early.act({ load: true })).toContain('Your own prices come first');
     expect([...thursday.calls, ...early.calls]).toEqual([]);
+  });
+  describe('the own prices of Thursday are late', () => {
+    const [ONE, TWO] = ['2027-01-01T06:00:00Z', '2027-01-01T07:30:00Z'];
+    function late() {
+      const w = ready();
+      w.store.saveSymbols({ XAAA: 'XAAA' });
+      w.store.savePrices('XAAA', { loaded: '', rows: rows(50).slice(0, -1) });
+      w.store.savePrices('EGX30', { loaded: '', rows: rows(9000).slice(0, -1) });
+      w.answers.set('eod/XGAA.EGX', { body: bars('2026-12-30', 80, 20) });
+      return w;
+    }
+    const used = (w: ReturnType<typeof late>, n: number) =>
+      w.store.saveRequests(Array.from({ length: n }, () => ({ day: '2027-01-01', at: '', name: 'x', status: 200 })));
+
+    it('after two tries on the same day the newest prices that exist are used, with their date', async () => {
+      const w = late();
+      tried(w, '2026-12-31T16:00:00Z', '2026-12-31T20:30:00Z', ONE);
+      expect(await w.act({ load: true })).toContain('Those of 31 Dec 2026 are not complete yet.');
+      expect(w.calls).toEqual([]);
+      tried(w, ONE, TWO);
+      expect(w.page().load.note).toContain('normally of 30 Dec 2026');
+      expect(await w.act({ load: true })).toBe('Prices loaded: 1 of 1.');
+      expect(w.page().cards[0]!.price!.day).toBe('30 Dec 2026');
+      // The same prices are not asked for again
+      expect(await w.act({ load: true })).toBe('All prices that are needed are loaded.');
+      expect(w.calls).toHaveLength(1);
+    });
+    it('a try that failed says nothing about the prices, and on a Sunday the rule does not hold', async () => {
+      const w = late();
+      tried(w, ONE, TWO);
+      w.store.changeAuto((a) => (a.tries[1]!.result = 'failed'));
+      expect(await w.act({ load: true })).toContain('Your own prices come first');
+      w.clock.now = new Date('2027-01-03T08:00:00Z');
+      tried(w, '2027-01-03T06:00:00Z', '2027-01-03T07:30:00Z');
+      expect(await w.act({ load: true })).toContain('only on Friday and Saturday');
+      expect(w.calls).toEqual([]);
+    });
+    it('keeps the requests for loading the own prices once', async () => {
+      const w = late();
+      tried(w, ONE, TWO);
+      used(w, 18); // one company and the index need the other two
+      expect(await w.act({ load: true })).toContain('Not enough free requests');
+      expect(w.calls).toEqual([]);
+      used(w, 17);
+      expect(await w.act({ load: true })).toBe('Prices loaded: 1 of 1.');
+    });
+    it('asks again once the own prices have arrived', async () => {
+      const w = late();
+      tried(w, ONE, TWO);
+      await w.act({ load: true });
+      w.store.savePrices('XAAA', { loaded: '', rows: rows(50) });
+      w.store.savePrices('EGX30', { loaded: '', rows: rows(9000) });
+      w.store.changeAuto((a) => (a.loaded = '2027-01-01T12:00:00Z'));
+      w.answers.set('eod/XGAA.EGX', { body: bars(LAST, 80, 20) });
+      expect(w.page().load).toMatchObject({ list: ['XGAA'], why: '', note: '' });
+      await w.act({ load: true });
+      expect(w.page().cards[0]!.price!.day).toBe('31 Dec 2026');
+    });
+    it('one own company without a trade on the last day does not block the weekend', () => {
+      const w = late();
+      w.store.savePrices('EGX30', { loaded: '', rows: rows(9000) });
+      w.store.saveWatchlist(['XAAA', 'XBBB']);
+      w.store.savePrices('XBBB', { loaded: '', rows: rows(50) });
+      tried(w, '2026-12-31T20:30:00Z');
+      w.store.changeAuto((a) => (a.tries[0]!.result = 'new'));
+      expect(w.page().load.why).toBe('');
+    });
   });
   it('a price jump after the day of the number of shares stops the price', () => {
     const w = ready();

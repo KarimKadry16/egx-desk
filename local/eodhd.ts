@@ -18,6 +18,12 @@ export class LoadError extends Error {
 }
 type Fetch = (url: string, options: RequestInit) => Promise<Response>;
 
+/** Requests of today. The provider counts by the day in Greenwich time. */
+export function usedToday(store: Store, now: Date) {
+  const day = now.toISOString().slice(0, 10);
+  return store.requests().filter((r) => r.day === day).length;
+}
+
 export class Eodhd {
   private store: Store;
   private fetch: Fetch;
@@ -28,11 +34,7 @@ export class Eodhd {
     this.now = now;
   }
 
-  /** The provider counts by the day in Greenwich time */
-  used() {
-    const day = this.now().toISOString().slice(0, 10);
-    return this.store.requests().filter((r) => r.day === day).length;
-  }
+  used = () => usedToday(this.store, this.now());
   left = () => Math.max(0, LIMIT - this.used());
 
   private async get(name: string, path: string, params: Record<string, string> = {}): Promise<unknown> {

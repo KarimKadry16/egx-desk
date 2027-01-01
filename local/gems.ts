@@ -1,10 +1,11 @@
 // "Hidden gems": fixed rules for companies outside the watchlist. No language model, no advice.
 // The figures come from private/local/gems.json, read from the companies' own yearly reports.
 import { jumps, turnover } from '../src/calc/prices.ts';
-import { cairo, dueDay, fullLabel } from './calendar.ts';
-import type { Eodhd } from './eodhd.ts';
-import { loadOne, loadProblem, waiting } from './load.ts';
-import type { Store } from './store.ts';
+import { ownFirst } from './auto.ts';
+import { cairo, fullLabel } from './calendar.ts';
+import { usedToday, type Eodhd } from './eodhd.ts';
+import { loadOne, loadProblem } from './load.ts';
+import { LIMIT, type Store } from './store.ts';
 import type { Answer, GemCard, GemCompany, GemGroup, GemLimits, GemPart, GemRule, GemsPage, GemYear } from './types.ts';
 
 export const YEARS = 5;
@@ -331,25 +332,42 @@ export function gemsPage(store: Store, now: Date): GemsPage | undefined {
   };
 }
 
-/** Prices are only loaded on Friday and Saturday, after the owner's own prices, one request for each company */
+/**
+ * Prices are only loaded on Friday and Saturday, after the owner's own prices, one request for each company.
+ * If the own ones are late, the newest day that exists is enough.
+ */
 function loadState(store: Store, now: Date, cards: GemCard[]) {
-  const due = dueDay(now);
+  const today = cairo(now).day;
+  const left = Math.max(0, LIMIT - usedToday(store, now));
+  const own = ownFirst(store, left, now);
+  // Already asked for today, and the own prices did not get newer since: another request would bring the same
+  const asked = (t: string) => {
+    const loaded = store.prices(t)?.loaded;
+    return !!loaded && cairo(new Date(loaded)).day === today && loaded >= (store.auto().loaded ?? '');
+  };
+  const day = own.ready ? own.day : own.due;
   const list = cards
     .filter((c) => c.group !== 'no')
     .map((c) => c.t)
-    .filter((t) => (store.prices(t)?.rows.at(-1)?.[0] ?? '') < due);
-  const weekday = new Date(cairo(now).day).getUTCDay();
-  const own = waiting(store, now);
+    .filter((t) => (store.prices(t)?.rows.at(-1)?.[0] ?? '') < day && !asked(t));
+  const weekday = new Date(today).getUTCDay();
+  const room = Math.max(0, left - own.keep);
   const why = !list.length
     ? 'All prices that are needed are loaded.'
     : ![5, 6].includes(weekday)
       ? 'Prices are loaded only on Friday and Saturday, after your own.'
-      : own.shares.length || own.index
-        ? 'Your own prices come first. They are not complete yet.'
+      : !own.ready
+        ? `Your own prices come first. Those of ${fullLabel(own.due)} are not complete yet. If two tries on the same day find nothing newer, you can load here anyway.`
         : !store.key()
           ? store.noKey('No EODHD key found in the file .env.')
-          : '';
-  return { list, why };
+          : !room
+            ? 'Not enough free requests are left today. Your own prices come first.'
+            : '';
+  const late = own.day < own.due && own.ready;
+  const note = late
+    ? `Your own prices of ${fullLabel(own.due)} have not arrived yet. So the newest prices that exist are used here, normally of ${fullLabel(own.day)}. Each company shows the day of its price.`
+    : '';
+  return { list, why, room, note };
 }
 
 /** Writes down when a company changes its group, so that the owner can see it later */
@@ -372,13 +390,13 @@ export async function actGems(store: Store, api: Eodhd, now: Date, body: any): P
     return body.reset === true ? 'The limits are as at the start.' : 'Saved.';
   }
   if (body?.load !== true) return 'Not saved.';
-  const { list, why } = gemsPage(store, now)!.load;
+  const { list, why, room } = gemsPage(store, now)!.load;
   if (why) return why;
   const done: string[] = [];
   const failed: string[] = [];
-  for (const t of list) {
-    if (!api.left()) {
-      failed.push('No free requests are left today.');
+  for (const [i, t] of list.entries()) {
+    if (i >= room || !api.left()) {
+      failed.push('No more free requests are left for this today.');
       break;
     }
     try {

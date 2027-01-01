@@ -164,7 +164,7 @@ function card(c: GemCard, deposit: number): Html {
 export function gems(page: GemsPage, message: string, { state }: Context) {
   const of = (g: GemGroup) => page.cards.filter((c) => c.group === g);
   const deposit = state.plan.dep;
-  const { list, why } = page.load;
+  const { list, why, note } = page.load;
   return html`<div class="top">
       <h1>Hidden gems</h1>
       <p class="dim">
@@ -190,9 +190,10 @@ export function gems(page: GemsPage, message: string, { state }: Context) {
     <section class="panel" id="gems-prices">
       <h2>Price and trading value</h2>
       <p>
-        ${list.length ? `${list.length} ${list.length === 1 ? 'company has' : 'companies have'} no price from the last trading day. Each needs one of your 20 free requests.` : ''}
+        ${list.length ? `${list.length} ${list.length === 1 ? 'company has' : 'companies have'} no new price yet. Each needs one of your 20 free requests.` : ''}
         ${why}
       </p>
+      ${note ? html`<p data-late style="color:var(--mid)">${note}</p>` : ''}
       ${why ? '' : html`<button class="go" data-gems="load">Load ${list.length} ${list.length === 1 ? 'price' : 'prices'}</button>`}
       <p role="status" id="gems-message" style="margin:10px 0 0;color:var(--gold)">${message}</p>
     </section>

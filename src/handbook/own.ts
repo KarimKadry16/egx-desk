@@ -59,7 +59,7 @@ const MAC: Topic[] = [
       'Open “All rules and figures” of a company.',
       'Open “Check the figures” and compare every framed figure with the list above the picture.',
       'Press “Correct” only if all figures of the page are right. One wrong figure makes the whole page “Wrong”.',
-      'On Friday or Saturday load the prices under “Price and trading value”, after your own prices are complete.',
+      'On Friday or Saturday load the prices under “Price and trading value”, after your own prices are complete. If these are late, two tries on the same day without newer ones are enough.',
       'Under “Change the limits” you can make the rules stricter or less strict. “What changed” shows which company moved to another group, and why.',
     ],
     read: [
@@ -202,7 +202,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
       pages: [],
       what: 'The part “My prices” says up to which day prices are stored, how many of the 20 free requests of today are used, and when the next try is.',
       steps: [
-        'Leave EGX Desk running in the evening. After each trading day it looks for new prices by itself, normally from 18:00 Cairo time on.',
+        'Leave EGX Desk running in the evening. After each trading day it looks for new prices by itself, normally from 18:00 Cairo time on. What is missing is tried again the next morning, on Saturday also in the evening.',
         'If something is missing, press “Load new prices”.',
         'If not enough requests are left, wait until the time shown there.',
         '“Switch automatic loading off” stops the automatic loading.',

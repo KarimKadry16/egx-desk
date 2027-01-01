@@ -318,7 +318,8 @@ export interface GemsPage {
   left: GemFile['left'];
   history: (GemHistory[number] & { name: string })[];
   /** companies without a new price, and why they cannot be loaded now */
-  load: { list: string[]; why: string };
+  /** `room`: requests that are free for this. `note`: the own prices are late, so older ones are used. */
+  load: { list: string[]; why: string; room: number; note: string };
 }
 export type Page = {
   /** hidden gems, if there is a file with companies */
