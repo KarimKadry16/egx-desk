@@ -102,6 +102,7 @@
 | Prices | Medium | “Hidden gems” would have asked for the same prices again and again if a company had none of the last trading day | `gems.test.ts` |
 | Prices | Low | After two tries on a Friday the page named Sunday as the next try, although the program already tried again on Saturday morning | `auto.test.ts` |
 | World prices | Medium | It was not known whether the free EODHD plan includes gold, silver, pounds and Brent. Tested on 1 January 2027: all four are included | first real test |
+| Gold and silver | Medium | A piece with a purchase price but without a date was left out of the normal gain, although only the gain after inflation needs the date | now counted; both pages say how many pieces are missing after inflation and why |
 
 ## Open
 
