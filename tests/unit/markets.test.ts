@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Auto } from '../../local/auto.ts';
 import { addDays, atCairo, cairo } from '../../local/calendar.ts';
 import { compose } from '../../local/compose.ts';
+import { actGems } from '../../local/gems.ts';
 import { cleanRows, marketDue, Markets, marketsPage, readBrent, readEuro } from '../../local/markets.ts';
 import { gram, marketFacts, monthsBefore, OUNCE, valueOn } from '../../src/calc/markets';
 import type { DayValue } from '../../src/data/types';
@@ -165,6 +166,38 @@ describe('own shares and the index always come first', () => {
     await w.run('2027-01-05T06:00:00Z', '2027-01-05T10:00:00Z');
     expect(w.asked()).toHaveLength(4);
   });
+  it.each(['never', 'on Saturday evening'])(
+    'eight companies, the prices of Thursday arrive %s: Hidden gems and the first test still run, at most 20 requests',
+    async (arrive) => {
+      const shares = Array.from({ length: 8 }, (_, i) => 'XA' + String.fromCharCode(65 + i) + 'A');
+      const gems = ['XGAA', 'XGBB', 'XGCC', 'XGDD'];
+      const w = start(shares, '2026-12-30T17:00:00Z');
+      w.setGems(Object.fromEntries(gems.map((t) => [t, gem()])));
+      const give = (day: string) => {
+        deliver(w, day, '2026-12-31');
+        for (const t of gems) w.answers.set(`eod/${t}.EGX`, { body: bars(day, 80, 20) });
+      };
+      give('2026-12-30');
+      await w.run('2026-12-30T17:00:00Z', '2027-01-02T07:00:00Z'); // one try on Saturday
+      expect(await actGems(w.store, w.api, w.clock.now, { load: true })).toContain('Your own prices come first');
+      expect(w.asked()).toEqual([]);
+      expect(w.page().load!.why).toContain('waits for your own prices of 31 Dec 2026');
+      await w.run('2027-01-02T07:30:00Z', '2027-01-02T09:00:00Z');
+      expect(w.asked()).toEqual([]); // Hidden gems first
+      expect(await actGems(w.store, w.api, w.clock.now, { load: true })).toBe('Prices loaded: 4 of 4.');
+      await w.run('2027-01-02T09:30:00Z', '2027-01-02T12:00:00Z');
+      expect(w.asked()).toHaveLength(4);
+      // Enough is left for loading all own prices on the last try
+      await w.run('2027-01-02T12:30:00Z', '2027-01-02T21:30:00Z', 30, (_, time) => {
+        if (arrive !== 'never' && time === '19:00') give('2026-12-31');
+      });
+      const day = arrive === 'never' ? '2026-12-30' : '2026-12-31';
+      for (const t of [...shares, 'EGX30']) expect(w.store.prices(t)!.rows.at(-1)![0]).toBe(day);
+      expect(w.api.used()).toBeLessThanOrEqual(20);
+      expect(w.asked()).toHaveLength(4);
+    },
+    30_000,
+  );
   it('a price that failed on the day of the test does not hold up the others', async () => {
     const w = start(['XAAA'], FRIDAY);
     w.setGems({});

@@ -98,6 +98,9 @@
 | Overview | Medium | At a medium width the table beside the ring ran out of its panel. It now goes below the ring | `site.spec.ts` |
 | Cycle | Medium | In the chart the dashed line ran through some numbers. They now stand on the other side of the line | `cycle.spec.ts` |
 | Cycle | Medium | With only the interest rate of December 2025, the comparison with one year before would have been wrong from February 2027 on. The decision in between is now prepared too | read in the source |
+| Prices | Medium | If the prices of Thursday came late, “Hidden gems” and the first test of the world prices had to wait a whole week. After two tries on the same Friday or Saturday without newer prices they now run with the newest ones that exist | `gems.test.ts`, `markets.test.ts` |
+| Prices | Medium | “Hidden gems” would have asked for the same prices again and again if a company had none of the last trading day | `gems.test.ts` |
+| Prices | Low | After two tries on a Friday the page named Sunday as the next try, although the program already tried again on Saturday morning | `auto.test.ts` |
 
 ## Open
 

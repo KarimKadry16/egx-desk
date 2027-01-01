@@ -104,6 +104,34 @@ describe('automatic loading', () => {
     expect(await run(['2027-01-01', '00:00'], ['2027-01-03', '17:55'])).toEqual([]);
     // Plays through three whole days: needs more than the usual 5 seconds on a busy computer
   }, 30_000);
+  it('tries the last trading day again on Friday morning, and on Saturday in the morning and in the evening', async () => {
+    const { w, run, last } = await start();
+    deliver(w, '2026-12-30');
+    await run(['2026-12-30', '18:00'], ['2026-12-30', '18:00']);
+    const shown: Record<string, string | undefined> = {};
+    const asked = await run(['2026-12-31', '17:00'], ['2027-01-03', '17:45'], (time, day) => {
+      if (time === '12:00') shown[day] = autoStatus(w.store, w.api.left(), w.clock.now).next;
+    });
+    expect(asked).toEqual([
+      ...['31 18:00 1', '31 19:30 1', '31 21:00 1', '31 22:30 1', '01 08:00 1', '01 09:30 1'],
+      ...['02 08:00 1', '02 09:30 1', '02 18:00 1', '02 19:30 1', '03 08:00 1', '03 09:30 1'],
+    ]);
+    expect(shown).toMatchObject({
+      '2027-01-01': '2 Jan 2027, 08:00 Cairo time',
+      '2027-01-02': '2 Jan 2027, 18:00 Cairo time',
+    });
+    expect(last('XAAA')).toBe('2026-12-30');
+  }, 30_000);
+  it('prices that arrive on Saturday afternoon are there on Saturday evening', async () => {
+    const { w, run, last } = await start();
+    deliver(w, '2026-12-30');
+    await run(['2026-12-30', '18:00'], ['2026-12-30', '18:00']);
+    const asked = await run(['2027-01-02', '07:00'], ['2027-01-02', '23:45'], (time) => {
+      if (time === '15:00') deliver(w, '2026-12-31');
+    });
+    expect(asked).toEqual(['02 07:00 1', '02 08:30 1', '02 18:00 4']);
+    expect([...SHARES, 'EGX30'].map(last)).toEqual(Array(4).fill('2026-12-31'));
+  });
   it('a company without a trade on that day holds nobody up and is asked again only that evening', async () => {
     const { w, run, last } = await start();
     deliver(w, MONDAY, ['XAAA', 'XBBB']);

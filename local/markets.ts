@@ -3,11 +3,11 @@
 // European Central Bank (euro) and U.S. Energy Information Administration (Brent, only if EODHD has none):
 // free official files without a key. The requests are the same for everybody.
 import type { DayValue, MarketPrices, Markets as Page, Source } from '../src/data/types.ts';
-import { EVENING, nextStep, type Auto } from './auto.ts';
-import { addDays, cairo } from './calendar.ts';
+import { EVENING, nextStep, ownFirst, type Auto } from './auto.ts';
+import { addDays, cairo, fullLabel } from './calendar.ts';
 import { LoadError, type Eodhd } from './eodhd.ts';
 import { gemsPage } from './gems.ts';
-import { loadNeeds, loadProblem, waiting } from './load.ts';
+import { loadNeeds, loadProblem } from './load.ts';
 import { LIMIT, type Store } from './store.ts';
 
 const SYMBOLS = { gold: 'XAUUSD', silver: 'XAGUSD', pound: 'USDEGP', brent: 'XBRUSD' } as const;
@@ -98,13 +98,19 @@ export function marketsState(store: Store, left: number, now: Date): { list: Pai
   if (!store.key()) return { list, why: store.noKey('No EODHD key was found in the file .env.') };
   const weekend = [5, 6].includes(weekday(cairo(now).day));
   const gems = weekend && store.gems() ? (gemsPage(store, now)?.load.list.length ?? 0) : 0;
-  const own = waiting(store, now);
+  const own = ownFirst(store, left, now);
   const step = nextStep(store, left, now);
   // The very first questions show whether the free plan has these prices. They wait for a quiet day.
-  if (store.gems() && (!weekend || own.shares.length || own.index || gems)) {
+  if (store.gems() && (!weekend || !own.ready || gems)) {
     const known = list.filter((id) => files[id]?.rows.length);
     if (!known.length)
-      return { list, why: 'The first test is on a Friday or Saturday, after your own prices and Hidden gems.' };
+      return {
+        list,
+        why:
+          weekend && !own.ready
+            ? `The first test waits for your own prices of ${fullLabel(own.due)}. If two tries on the same day find nothing newer, it starts anyway.`
+            : 'The first test is on a Friday or Saturday, after your own prices and Hidden gems.',
+      };
     // A price that failed on the day of the test does not hold up the others
     list = known;
   }
@@ -113,13 +119,15 @@ export function marketsState(store: Store, left: number, now: Date): { list: Pai
   const midnight = Date.parse(addDays(utc(now), 1) + 'T00:00Z');
   const later = !!step.next && +step.next < midnight;
   const kept =
-    step.why === 'off'
-      ? loadNeeds(store, now)
-      : step.why === 'requests'
-        ? LIMIT
-        : later
-          ? store.watchlist().length + 1 + EVENING
-          : 0;
+    weekend && own.ready && step.why !== 'requests'
+      ? own.keep
+      : step.why === 'off'
+        ? loadNeeds(store, now)
+        : step.why === 'requests'
+          ? LIMIT
+          : later
+            ? store.watchlist().length + 1 + EVENING
+            : 0;
   if (left < list.length + kept + gems)
     return { list, why: 'Not enough free requests are left today. Your own prices come first.' };
   return { list, why: '' };

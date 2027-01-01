@@ -3,7 +3,7 @@ import { lookup } from 'node:dns/promises';
 import { addDays, atCairo, cairo, dueDay, FINAL_FROM, fullLabel, isTradingDay, tradingDay } from './calendar.ts';
 import type { Eodhd } from './eodhd.ts';
 import { compose } from './compose.ts';
-import { loadAll, loadNeeds } from './load.ts';
+import { loadAll, loadNeeds, waiting } from './load.ts';
 import { look, message, notifyMac, type Notify } from './notices.ts';
 import { INDEX, LIMIT, type Store } from './store.ts';
 import type { AutoFile, AutoStatus, Try } from './types.ts';
@@ -20,6 +20,12 @@ const LATEST = '22:00';
 
 export const goodTime = (x: unknown): x is string =>
   typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) && x >= FINAL_FROM && x <= LATEST;
+
+const weekday = (day: string) => new Date(day).getUTCDay();
+const FRIDAY = 5;
+const SATURDAY = 6;
+/** So many tries without anything newer on a Friday or Saturday, and the other prices no longer wait */
+const ENOUGH = 2;
 
 const lastOf = (store: Store, t: string) => store.prices(t)?.rows.at(-1)?.[0] ?? '';
 const newest = (store: Store) =>
@@ -64,17 +70,25 @@ export function nextStep(store: Store, left: number, now: Date): Step {
   if (!evening && newest(store) >= day && index >= day && last?.result !== 'failed')
     return { why: 'done', next: later };
 
-  const own = tries.filter((x) => x.auto && cairo(new Date(x.at)).day === today).length;
+  // On a Saturday there is a second part of the day, from the time of the first try on. A press of the button counts too.
+  const saturday = !evening && weekday(today) === SATURDAY;
+  const mine = tries.map((x) => ({ ...x, c: cairo(new Date(x.at)) })).filter((x) => x.c.day === today);
+  const late = saturday && time >= a.first;
+  const part = saturday ? mine.filter((x) => x.c.time >= a.first === late) : mine.filter((x) => x.auto);
+  const own = part.length;
   const most = evening ? EVENING : LATER;
-  const count: [number, number] = [own, most];
+  const count: [number, number] = saturday ? [mine.length, mine.length - own + most + (late ? 0 : LATER)] : [own, most];
   const morning = (d: string) => new Date(Math.min(+atCairo(d, MORNING), +later));
-  if (own >= most) return { why: 'wait', next: evening ? morning(addDays(today, 1)) : later, tries: count };
+  if (own >= most) {
+    const next = evening || weekday(today) === FRIDAY ? morning(addDays(today, 1)) : later;
+    return { why: 'wait', next: saturday && !late ? atCairo(today, a.first) : next, tries: count };
+  }
   // Somebody who starts the program at night after a pause does not wait for the morning
   if (!evening && last && time < MORNING) return { why: 'wait', next: morning(today), tries: count };
   if (last && +now - Date.parse(last.at) < GAP) {
     const next = new Date(Date.parse(last.at) + GAP);
     const tomorrow = addDays(today, 1);
-    return { why: 'wait', next: evening && cairo(next).day !== today ? morning(tomorrow) : next, tries: count };
+    return { why: 'wait', next: cairo(next).day !== today ? morning(tomorrow) : next, tries: count };
   }
   // A long list is loaded over several days
   if (left < Math.min(loadNeeds(store, now), LIMIT - EVENING)) {
@@ -82,6 +96,28 @@ export function nextStep(store: Store, left: number, now: Date): Step {
     return { why: 'requests', next: reset, tries: count };
   }
   return { why: 'go', tries: count };
+}
+
+/**
+ * May other prices be loaded on a Friday or Saturday? Yes, if the own ones are complete. Also if they were tried
+ * twice on this day and nothing newer was there, or if only companies without a trade on the last day are missing.
+ * `keep`: requests that stay free, for the tries still to come and for loading all own prices once on the same day.
+ */
+export function ownFirst(store: Store, left: number, now: Date) {
+  const { day: today } = cairo(now);
+  const due = dueDay(now);
+  const last = newest(store);
+  const { shares, index } = waiting(store, now);
+  if (!shares.length && !index) return { ready: true, keep: 0, day: due, due };
+  const step = nextStep(store, left, now);
+  const empty = store.auto().tries.filter((x) => x.result === 'none' && cairo(new Date(x.at)).day === today).length;
+  const weekend = [FRIDAY, SATURDAY].includes(weekday(today));
+  const [made, most] = step.tries ?? [0, 0];
+  return {
+    ready: weekend && !!last && (empty >= ENOUGH || step.why === 'done'),
+    keep: loadNeeds(store, now) + Math.max(0, most - made - 1),
+    ...{ day: last, due },
+  };
 }
 
 /** Loads, and notes the result and when the prices of a day were seen for the first time */

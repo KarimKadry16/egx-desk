@@ -170,6 +170,7 @@
 - **Checking:** one click for each page of a report, with all used figures framed in the picture. A figure called wrong or uncertain is not used. The program compares the printed with the used figures by itself.
 - **Prices** only on Friday and Saturday, by a button, after the owner's own prices, one request for each company that is still in question. A price jump after the day of the number of shares stops the price.
 - Figures are read from the companies' own reports outside the program and stored in `private/local/gems.json`. Limits, checks and the history of the groups are saved on the computer too. Without this file the page does not appear. The iPhone shows it for looking only.
+- **If the own prices of Thursday are late:** two tries on the same Friday or Saturday without anything newer are enough. Then the newest prices that exist are used, each with its date. Requests stay free for loading the own prices once on the same day. On a Saturday the program tries four times: twice in the morning, twice in the evening.
 - Tested with invented companies, one for each group. Not tested with real prices before the first Friday.
 
 ## A copy for another person on Windows, first part
