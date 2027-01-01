@@ -2,8 +2,10 @@
 const fields = () =>
   [...document.querySelectorAll<HTMLFormElement>('#view form')].map((form) =>
     [...form.elements].filter(
-      (x): x is HTMLInputElement | HTMLSelectElement =>
-        x instanceof HTMLSelectElement || (x instanceof HTMLInputElement && !['password', 'file'].includes(x.type)),
+      (x): x is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
+        x instanceof HTMLSelectElement ||
+        x instanceof HTMLTextAreaElement ||
+        (x instanceof HTMLInputElement && !['password', 'file'].includes(x.type)),
     ),
   );
 const names = (list: ReturnType<typeof fields>) => list.map((f) => f.map((x) => x.name || x.id).join()).join(';');

@@ -1,3 +1,4 @@
+import type { Diary } from './calc/diary';
 import { isPiece, type Piece } from './calc/metals';
 import { owned, type Row, type Trades } from './calc/real';
 import type { OwnRating } from './calc/ratings';
@@ -43,6 +44,8 @@ export interface Settings {
   ratings: Record<string, OwnRating[]>;
   /** cash reserve and limit for a sector. Only on the owner's Mac, never sent to the iPhone. */
   reserve: OwnCycle;
+  /** own reasons for buying and selling. Only on the owner's Mac and in the demo, never sent to the iPhone. */
+  diary: Diary;
 }
 
 /** Damaged entries must not stop the page: the shape has to match the default */
@@ -86,6 +89,7 @@ export function createState(data: Data, files?: Files) {
     filter: { ...SEARCH, ...load('filter', {}) },
     ratings: load<Record<string, OwnRating[]>>('ratings', {}),
     reserve: { ...OWN_CYCLE, ...load('reserve', {}) },
+    diary: load<Diary>('diary', structuredClone(data.DIARY ?? {})),
   };
   const state = {
     ...settings,

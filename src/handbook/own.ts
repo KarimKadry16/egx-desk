@@ -1,6 +1,7 @@
 // Topics of the private copies: the owner's Mac and the copy for another person on Windows.
 // The public demo does not contain this file.
 import { both } from './both';
+import { diaryTopic } from './diary';
 import type { Copy, Topic } from './types';
 
 const MAC: Topic[] = [
@@ -185,7 +186,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
   const program = mac ? '“EGX Desk.command”' : 'the file “EGX Desk”';
   const some = (yes: boolean, ...x: string[]) => (yes ? x : []);
   return [
-    ...(mac ? MAC : WINDOWS),
+    ...(mac ? [...MAC, diaryTopic(true)] : WINDOWS),
     {
       id: 'first',
       title: 'Start and first page',

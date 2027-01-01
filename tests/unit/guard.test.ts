@@ -76,6 +76,15 @@ describe('privacy guard', { timeout: 30_000 }, () => {
     for (const x of ['20 grams of gold for €1,200', 'width 20, height 1350'])
       expect(findProblems('a', x, known, '')).toEqual([]);
     expect(localEntries({ metals: 'x' }, null).metals).toEqual([]);
+    // Own words of the investment diary, also with other signs between them
+    const mine = localEntries(
+      { diary: { XAAA: [{ d: '2026-01-07', why: 'I like the quiet harbour of this firm', sell: '' }], XBBB: 'x' } },
+      null,
+    );
+    expect(
+      findProblems('a', 'He said: like the QUIET harbour, of this firm', { ...terms, diary: mine.diary }, ''),
+    ).toHaveLength(1);
+    expect(findProblems('a', 'the quiet harbour', { ...terms, diary: mine.diary }, '')).toEqual([]);
     // The cash reserve: both amounts together, in a text about it
     const { cash } = localEntries({ reserve: { cash: 71000, spend: 8300, sector: 40 } }, null);
     expect(findProblems('a', 'cash 71,000 and expenses of 8,300', { ...terms, cash }, '')).toHaveLength(1);

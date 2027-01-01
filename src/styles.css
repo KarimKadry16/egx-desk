@@ -64,7 +64,8 @@ td {
   font-variant-numeric: tabular-nums;
 }
 button,
-input {
+input,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -93,7 +94,8 @@ button.go {
   border-color: var(--gold);
   font-weight: 700;
 }
-input {
+input,
+textarea {
   background: #0a0809;
   border: 1px solid #5a4a3a;
   border-radius: 8px;
@@ -987,4 +989,12 @@ button:disabled {
   .hb-all {
     display: block;
   }
+}
+.long {
+  display: block;
+  margin-top: 14px;
+}
+.long textarea {
+  display: block;
+  resize: vertical;
 }

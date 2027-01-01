@@ -16,6 +16,7 @@ import { analyse } from './views/analyse';
 import { COMPARE, compare } from './views/compare';
 import { cycle } from './views/cycle';
 import { listenGold } from './views/gold-box';
+import { diary, hasDiary, listenDiary } from './views/diary';
 import { groups } from './views/groups';
 import { handbook, meaning, play, results, type Back } from './views/handbook';
 import { ideas } from './views/ideas';
@@ -35,6 +36,7 @@ type Tab = { id: string; title: string; view: (c: Context) => Html; reading?: bo
 const TABS: Tab[] = [
   { id: 'overview', title: 'Overview', view: overview, reading: true },
   { id: 'portfolio', title: 'My portfolio', view: myPortfolio },
+  { id: 'diary', title: 'Investment diary', view: diary },
   { id: 'news', title: 'News', view: news, reading: true },
   { id: 'analyse', title: 'Analyse stocks', view: analyse, reading: true },
   { id: 'watchlist', title: 'Watchlist', view: watchlist, reading: true },
@@ -126,7 +128,9 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
     ownCycle: local?.ownCycle,
   };
   // With only the owner's companies there is nothing to find
-  const own = TABS.map((x) => (local && x.id === 'ideas' ? { ...x, title: COMPARE, view: compare } : x));
+  const own = TABS.filter((x) => x.id !== 'diary' || hasDiary(context)).map((x) =>
+    local && x.id === 'ideas' ? { ...x, title: COMPARE, view: compare } : x,
+  );
   const pages = [...own, ...(local?.tabs ?? [])];
   const book = available(
     topics,
@@ -180,6 +184,7 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
   listenTrades(context, render);
   listenMetals(context, render);
   listenGold(context, render);
+  listenDiary(context, render);
   context.ownCycle?.listen(context);
   document.addEventListener('input', (e) => {
     const field = e.target as HTMLInputElement;

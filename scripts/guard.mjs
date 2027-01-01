@@ -54,6 +54,7 @@ if (terms) {
   terms.holdings.push(...own.holdings);
   terms.metals = own.metals;
   terms.cash = own.cash;
+  terms.diary = own.diary;
   for (const x of own.figures) terms.figures.add(x);
   terms.links = privateLinks(
     optional('analysts.json'),

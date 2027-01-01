@@ -263,8 +263,8 @@ async function run() {
     iphoneOn(onText(fresh.iphone));
     // Not while the owner is typing
     const typed = [
-      ...document.querySelectorAll<HTMLInputElement>(
-        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form], [data-cycle-form]) input',
+      ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form], [data-cycle-form], [data-diary-form]) :is(input, textarea)',
       ),
     ].some((x) => x.value !== x.defaultValue);
     if (seen(fresh) === shown || typed || document.activeElement?.matches('input, select, textarea')) return;

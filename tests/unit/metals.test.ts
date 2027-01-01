@@ -322,7 +322,12 @@ describe('the iPhone gets nothing about it', () => {
       const { w } = open({
         trades,
         ...(metals
-          ? { metals, goldBox: 'hide' as const, reserve: { cash: 8765.43, spend: 987.65, months: 6, sector: 41 } }
+          ? {
+              metals,
+              goldBox: 'hide' as const,
+              reserve: { cash: 8765.43, spend: 987.65, months: 6, sector: 41 },
+              diary: { XAAA: [{ d: '2026-01-07', why: 'PRIVATE-WHY', sell: 'PRIVATE-SELL' }] },
+            }
           : {}),
       });
       if (metals)
@@ -330,7 +335,7 @@ describe('the iPhone gets nothing about it', () => {
       return JSON.stringify(forPhone(compose(w.store, w.api, w.clock.now)));
     };
     expect(page([secret])).toBe(page());
-    expect(page([secret])).not.toMatch(/metals|cpiEuro|7654|43\.21|goldBox|reserve"|8765|987\.65/i);
+    expect(page([secret])).not.toMatch(/metals|cpiEuro|7654|43\.21|goldBox|reserve"|8765|987\.65|diary|PRIVATE-/i);
     expect(page([secret])).not.toContain('"OWN"');
     const mac = open({ metals: [secret] }).w;
     expect(JSON.stringify(compose(mac.store, mac.api, mac.clock.now))).toContain('7654.32');

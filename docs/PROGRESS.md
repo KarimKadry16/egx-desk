@@ -154,6 +154,13 @@
 - More shares sold than owned on that day are refused, also when a purchase is changed or removed later.
 - A dividend that arrives after everything was sold belongs to the shares sold last.
 
+## Investment diary (demo and the owner's Mac)
+
+- For each company: a date, why the share was bought, and what would make the owner sell. A change is a new note, and the older ones stay. A note is deleted only after a question.
+- The own reason appears again beside the company when the price is at or below the lower limit (the existing signal), or when the newest checked profit is lower than one year before. A loss counts too. Missing figures: no reminder, and the page names what is missing.
+- Stored in `private/local/settings.json`, so it is in the encrypted backup. Never on the iPhone, in notices, in "Share figures" or in the copy for another person; a test for each. The privacy guard refuses a commit with words of the diary.
+- The demo has invented notes. What a visitor writes stays in the browser. No requests.
+
 ## Economic cycle
 
 - A box on "Overview" and the page "Economic cycle": phase, latest growth, price pressure, certainty, the wave with "Today", growth by quarter, the reason, what speaks against it, questions to check for each phase, and sectors. No forecast, no advice, no language model.

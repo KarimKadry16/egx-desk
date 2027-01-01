@@ -1,5 +1,6 @@
 // Topics as they are in the public demo
 import { both } from './both';
+import { diaryTopic } from './diary';
 import type { Topic } from './types';
 
 export const demoTopics: Topic[] = [
@@ -123,5 +124,6 @@ export const demoTopics: Topic[] = [
     read: ['What you enter stays in your own browser. It is not sent to anybody.'],
     not: ['Nothing in the demo is about a real company, even if a name sounds familiar.'],
   },
+  diaryTopic(false),
   ...both(false),
 ];
