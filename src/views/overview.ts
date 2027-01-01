@@ -5,6 +5,7 @@ import { priceDays } from './company-notes';
 import { chartPlace } from './own';
 import { short } from './briefing';
 import { cycleBox } from './cycle';
+import { goldBox } from './gold-box';
 import { marketLine } from './markets';
 import { ring } from './ring';
 import { todayPanel } from './today';
@@ -142,6 +143,7 @@ export function overview(c: Context) {
         ${ring(c)} ${data.META.demo ? enter(c) : ''}
         <p style="margin:14px 0 0"><a href="#portfolio">Purchases, dividends and real gain</a></p>
       </section>
+      ${goldBox(c)}
       <section class="panel">
         <h2>${data.META.indexTitle}</h2>
         <p class="small dim">${data.META.indexNote}</p>

@@ -259,6 +259,6 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
 export function forPhone(page: Page): Page {
   const { METALS: _list, cpiEuro: _index, OWN: _mac, ...data } = page.data;
   if (!page.settings) return { ...page, data };
-  const { metals: _own, reserve: _cash, ...settings } = page.settings;
+  const { metals: _own, goldBox: _box, reserve: _cash, ...settings } = page.settings;
   return { ...page, data, settings };
 }

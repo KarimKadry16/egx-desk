@@ -15,6 +15,7 @@ import { listenTrades } from './trades';
 import { analyse } from './views/analyse';
 import { COMPARE, compare } from './views/compare';
 import { cycle } from './views/cycle';
+import { listenGold } from './views/gold-box';
 import { groups } from './views/groups';
 import { handbook, meaning, play, results, type Back } from './views/handbook';
 import { ideas } from './views/ideas';
@@ -178,6 +179,7 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
   listenToday(render);
   listenTrades(context, render);
   listenMetals(context, render);
+  listenGold(context, render);
   context.ownCycle?.listen(context);
   document.addEventListener('input', (e) => {
     const field = e.target as HTMLInputElement;

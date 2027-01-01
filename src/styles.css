@@ -368,16 +368,12 @@ main {
   align-items: center;
 }
 .ringbox {
+  /* The table goes below the ring if the panel is too narrow for both */
   display: grid;
-  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   gap: 18px;
   align-items: center;
-}
-@media (max-width: 560px) {
-  .ringbox {
-    grid-template-columns: 1fr;
-    justify-items: center;
-  }
+  justify-items: center;
 }
 .ringbox svg {
   width: 100%;
@@ -565,6 +561,39 @@ select {
 .cycle svg {
   width: 100%;
   display: block;
+}
+/* "My gold": name and figure side by side, below each other if there is no room */
+#gold-box {
+  cursor: pointer;
+}
+#gold-box dl {
+  margin: 0;
+}
+#gold-box dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+#gold-box dt {
+  color: var(--dim);
+}
+#gold-box dd {
+  margin: 0;
+}
+#gold-box p {
+  max-width: none;
+}
+#gold-box dl + p {
+  margin-top: 8px;
+}
+@media (min-width: 700px) {
+  /* Beside the portfolio and the index, so that no empty place is left */
+  #gold-box {
+    grid-row: span 2;
+  }
 }
 #cycle-box {
   margin: 18px 0;

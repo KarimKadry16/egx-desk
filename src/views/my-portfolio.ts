@@ -1,18 +1,14 @@
 // "My portfolio": purchases, sales, received dividends, own gold and silver, and what is left after inflation
 import { inCurrency } from '../calc/metals';
-import { entries, gains, newest, purchases, received, type Index } from '../calc/real';
-import type { CpiPage } from '../data/types';
+import { entries, gains, newest, purchases, received } from '../calc/real';
 import type { Context } from '../state';
 import { dayText, f, pc } from '../ui/format';
 import { html, joinHtml } from '../ui/html';
 import { priceDays } from './company-notes';
-import { colour, inflationNote, reasons, WHY } from './gain-parts';
+import { colour, inflationNote, reasons, usable, WHY } from './gain-parts';
 import { monthText } from './inflation';
-import { hasMetals, metalItems, metalsPart, totalPanel } from './my-metals';
+import { hasMetals, metalItems, metalsPart, ownMetals, totalPanel } from './my-metals';
 
-/** Months the owner marked as wrong are not used */
-export const usable = (c: CpiPage | undefined): Index =>
-  Object.fromEntries((c?.months ?? []).filter((x) => x.answer !== 'wrong').map((x) => [x.m, x.v]));
 /** Companies of the watchlist, then others with an entry */
 export const companies = ({ state }: Context) => [
   ...new Set([...state.watch, ...Object.keys(state.hold), ...Object.keys(state.trades)]),
@@ -330,7 +326,8 @@ export function myPortfolio(c: Context) {
   const waits = !euro.approved;
   // `seen`: also before the first check, to know which months will be needed
   const seen = usable(euro);
-  const list = metalItems(c, { EUR: waits ? {} : seen, EGP: b.index });
+  // The same calculation as in the box “My gold” on the first page
+  const { list, index } = ownMetals(c);
   const inEuro = inCurrency(metalItems(c, { EUR: seen, EGP: {} }), 'EUR');
   // Every share with a price counts, also without the price paid
   const shares = b.rows.reduce((a, r) => a + r.value, 0);
@@ -357,7 +354,7 @@ export function myPortfolio(c: Context) {
             ${b.list.map((x) => company(x, cpi.today))}`
         : html`<p>You have not entered a purchase yet.</p>`
     }
-    ${forms(c, cpi.today)}${metals ? metalsPart(c, list, { EUR: waits ? {} : seen, EGP: b.index }, waits) : ''}
+    ${forms(c, cpi.today)}${metals ? metalsPart(c, list, index, waits) : ''}
     ${
       !c.indexCheck
         ? html`<p class="small dim" style="margin-top:18px">The price indexes in this demo are invented too.</p>`

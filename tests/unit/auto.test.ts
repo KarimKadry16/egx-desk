@@ -102,7 +102,8 @@ describe('automatic loading', () => {
     deliver(w, '2026-12-31');
     await run(['2026-12-31', '18:00'], ['2026-12-31', '18:00']);
     expect(await run(['2027-01-01', '00:00'], ['2027-01-03', '17:55'])).toEqual([]);
-  });
+    // Plays through three whole days: needs more than the usual 5 seconds on a busy computer
+  }, 30_000);
   it('a company without a trade on that day holds nobody up and is asked again only that evening', async () => {
     const { w, run, last } = await start();
     deliver(w, MONDAY, ['XAAA', 'XBBB']);

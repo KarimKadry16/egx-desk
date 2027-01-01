@@ -95,6 +95,7 @@
 | Cycle | High | The program did not start: a file for the page was used by the local program, and Node.js cannot read it | `media.test.ts`, `cycle.spec.ts` |
 | News | Medium | After another view was chosen, a part that had been opened passed its state on to a different part | `figures.spec.ts` |
 | Cycle | Medium | The column with the source was cut off when a source had a long name | looked at in the browser |
+| Overview | Medium | At a medium width the table beside the ring ran out of its panel. It now goes below the ring | `site.spec.ts` |
 | Cycle | Medium | In the chart the dashed line ran through some numbers. They now stand on the other side of the line | `cycle.spec.ts` |
 | Cycle | Medium | With only the interest rate of December 2025, the comparison with one year before would have been wrong from February 2027 on. The decision in between is now prepared too | read in the source |
 

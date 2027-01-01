@@ -301,7 +301,9 @@ const VIDEOS: Scene[] = [
       await s.click(page.locator('#view [data-read="3"]').first());
       await s.explain('The longer versions explain more.', page.locator('#view [data-read]').first(), 3);
       const box = page.locator('.two .panel').first();
-      await s.explain('2. The ring shows how much of the portfolio each company is.', box, 3.5);
+      // Half of the ring and the whole list below it
+      const list = page.locator('.two .leg').first();
+      await s.explain('2. The ring shows how much of the portfolio each company is.', list, 3.5, { top: 170 });
       await s.explain('3. In the middle: gain or loss since the purchase, without dividends.', box, 3.5);
       await s.say('4. Open “Enter my holdings” and type your own number.', 0.6);
       await s.click(page.locator('#hd summary'), 0.3);
@@ -366,9 +368,9 @@ const VIDEOS: Scene[] = [
       const box = page.locator('.two .panel');
       await s.explain(
         '5. Your portfolio: the part of each company, and the gain without dividends.',
-        box.first(),
+        page.locator('.two .leg').first(),
         4.5,
-        FRAME,
+        { ...FRAME, top: 230 },
       );
       await s.explain('6. The index over the last 20 trading days.', box.nth(1), 3.5, FRAME);
       await s.explain('It does not say why a price moved, or what happens next. This is no advice.', undefined, 3.5);
