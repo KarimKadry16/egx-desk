@@ -207,7 +207,7 @@ export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>)
     w.store.changeSettings({ trades: { XBBB: trades.XBBB } }, '2026-12-24');
     w.store.saveIndexOlder([{ d: '2025-06-15', v: 750, source: 'Invented source', url: 'https://example.com/index' }]);
     const rate = { v: 20, source: 'Invented bank' };
-    w.store.changeCycle((f) => f.rates.push({ ...rate, d: '2025-01-15' }, { ...rate, d: '2026-11-12' }));
+    w.store.changeCycle((f) => f.rates.push({ ...rate, d: '2025-01-15' }, { ...rate, d: '2026-12-01' }));
   } else if (kind !== 'portfolio') w.store.changeSettings({ trades }, '2026-12-24');
   // Otherwise the first page would ask for one in every video
   w.store.noteBackup({ last: w.clock.now.toISOString() });
