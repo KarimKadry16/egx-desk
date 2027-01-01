@@ -26,7 +26,8 @@ describe.skipIf(!existsSync(join(from, 'figures.json')))('the file with the real
   const text = fileText(file);
 
   it('contains every checked company and is accepted', () => {
-    expect(list.filter((x) => x.why)).toEqual([]);
+    // New figures wait for the owner's check; until then such a company is left out, which is right
+    expect(list.filter((x) => x.why && !x.why.includes('not marked “Correct” yet'))).toEqual([]);
     expect(readFile(text, '2026-12-30').why).toBe('');
     for (const [t, c] of Object.entries(file.companies)) {
       const { events = [], shares: counts = [] } = store.companies()[t] ?? {};

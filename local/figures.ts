@@ -1,7 +1,7 @@
 // Figures from the companies' own reports. Only figures the owner has marked as correct are used.
 import { sharesChanged, splitFactor, type PriceEvent } from '../src/calc/prices.ts';
 import { above } from '../src/calc/scores.ts';
-import type { Inside, Need, ReportRow, SharesCount, Stock } from '../src/data/types.ts';
+import type { Inside, Need, ReportNote, ReportRow, SharesCount, Stock } from '../src/data/types.ts';
 import { addDays, fullLabel } from './calendar.ts';
 import type { Answer, Checks, CompanyCheck, CompanyFigures, Figure, FigureKey, GrowthFile, YearEnd } from './types.ts';
 
@@ -25,7 +25,7 @@ const NAMES: Record<FigureKey, [name: string, meaning: string]> = {
     'Interest received',
     'Cash from deposits and treasury bills. The report counts it under investments. It is added to the free cash flow.',
   ],
-  debt: ['Debt', 'Loans and other borrowed money.'],
+  debt: ['Debt', 'Loans and bank credit, the same for every company. Lease obligations are shown separately.'],
   liquid: ['Cash and bank deposits', 'Money the company can use at once.'],
   staff: [
     'Part of the profit for employees and the board',
@@ -38,6 +38,27 @@ const NAMES: Record<FigureKey, [name: string, meaning: string]> = {
   deducted: [
     'Payouts already deducted from the equity',
     'The report has already taken the dividend and the other payouts out of the equity. They are added back, so that the equity can be compared with other companies.',
+  ],
+  interestIn: [
+    'Interest received, already included',
+    'The report counts it inside the cash from operations. It is shown here as proof, and is not added a second time.',
+  ],
+  leases: [
+    'Lease obligations',
+    'Rent the company must still pay under its lease contracts. Shown separately: it is not a part of the debt, for any company.',
+  ],
+  gain: [
+    'One-off gain from selling fixed assets',
+    'Before tax. It comes from selling buildings, land or machines, not from the daily business, and may not come again.',
+  ],
+  gainBefore: ['One-off gain, one year earlier', 'The same figure for the same period one year earlier.'],
+  rateAverage: [
+    'Exchange rate, average of the period',
+    'Value of one Egyptian pound in the currency of the report. It is used for profit and cash flow.',
+  ],
+  rateEnd: [
+    'Exchange rate, last day of the period',
+    'Value of one Egyptian pound in the currency of the report. It is used for equity, debt and cash.',
   ],
   profitPlain: [
     'Profit without one-off items',
@@ -72,7 +93,18 @@ function twelveMonths(plus: Figure[], minus: Figure[]) {
 }
 
 /** Figures of a whole year. The dividend and payouts have the day of the payment, equity and debt are of one day. */
-const OF_THE_YEAR: FigureKey[] = ['profit', 'profitPlain', 'eps', 'revenue', 'cash', 'invest', 'interest', 'staff'];
+const OF_THE_YEAR: FigureKey[] = [
+  'profit',
+  'profitPlain',
+  'eps',
+  'revenue',
+  'cash',
+  'invest',
+  'interest',
+  'interestIn',
+  'staff',
+  'rateAverage',
+];
 /** Why a figure must not stand for the last full year: a short period, or another year than the profit */
 function wrongPeriod(c: CompanyFigures, f: Figure): string {
   if (f.newer) return '';
@@ -125,6 +157,8 @@ export function unusable(c: CompanyFigures, f: Figure): string {
     return 'The figure cannot be read.';
   if (f.key === 'capital' && !f.divide) return 'The value of one share is missing.';
   if (f.divide != null && !(f.key === 'capital' && f.divide > 0)) return 'The figure cannot be read.';
+  if (RATES.includes(f.key) && !(amount(f) > 0 && f.currency !== 'EGP')) return 'The figure cannot be read.';
+  if (f.fresh && f.key !== 'shares') return 'The figure cannot be read.';
   if (f.key !== 'shares' && !f.currency) return 'The currency is missing.';
   return wrongPeriod(c, f);
 }
@@ -137,7 +171,17 @@ const big = (x: number) => {
 const digits = (f: Figure) =>
   Math.max(2, Math.min(3, (f.printed.split('.')[1]?.length ?? 0) + (f.unit === 0.01 ? 2 : 0)));
 const PER_SHARE: FigureKey[] = ['eps', 'epsBefore', 'dps'];
-const show = (f: Figure) => (PER_SHARE.includes(f.key) ? `${f.currency} ${amount(f).toFixed(digits(f))}` : total(f));
+const RATES: FigureKey[] = ['rateAverage', 'rateEnd'];
+/** Of one day, not of a period */
+const OF_ONE_DAY: FigureKey[] = ['equity', 'debt', 'leases', 'liquid', 'deducted'];
+/** Income tax of companies in Egypt, for a one-off gain whose own tax the report does not print */
+export const TAX = 0.225;
+const show = (f: Figure) =>
+  RATES.includes(f.key)
+    ? `EGP 1 = ${f.currency} ${f.printed}, so ${f.currency} 1 is about EGP ${(1 / amount(f)).toFixed(2)}`
+    : PER_SHARE.includes(f.key)
+      ? `${f.currency} ${amount(f).toFixed(digits(f))}`
+      : total(f);
 const total = (f: Figure) =>
   f.divide
     ? `${amount(f).toLocaleString('en-GB', { maximumFractionDigits: 0 })} shares, calculated: the capital divided by ${f.currency} ${f.divide} a share`
@@ -208,7 +252,17 @@ export function companyFigures({
   const all = [...counts, ...(later ? [{ date: later.day, shares: amount(later) }] : [])].sort((a, b) =>
     a.date.localeCompare(b.date),
   );
-  const changed = sharesChanged(all, base && { date: base.day, shares: amount(base) }, events);
+  // New shares after the last report stop the comparison however few they are, also before the owner has checked them
+  const fresh = list.find(
+    (f) => f.fresh && !unusable(file!, f) && answer(f) !== 'wrong' && !(base && base.day >= f.day),
+  );
+  const then = base && amount(base) * factor(base);
+  const changed =
+    sharesChanged(all, base && { date: base.day, shares: amount(base) }, events) ??
+    (fresh && {
+      change: then ? ((amount(fresh) * factor(fresh)) / then - 1) * 100 : undefined,
+      ...{ date: fresh.day, reason: 'new shares' },
+    });
 
   const shares = base && amount(base) * factor(base);
   const newest = later && (!base || later.day >= base.day) ? later : base;
@@ -235,21 +289,28 @@ export function companyFigures({
   const bv = per(equity);
   const [cash, invest, debt] = [num('cash'), num('invest'), num('debt')];
   const ocf = per(cash);
-  const interest = num('interest');
-  // One definition everywhere: with interest received, without the part for employees and the board
+  // Some reports count the interest received inside the cash from operations already. Then nothing is added.
+  const inside = find('interestIn');
+  const received = num(inside ? 'interestIn' : 'interest');
+  const interest = inside ? (received == null ? undefined : 0) : received;
+  // One definition everywhere: with interest received once, without the part for employees and the board
   const fcf =
     cash != null && invest != null && interest != null && !staffWaits
       ? per(cash + interest - invest - (deduct ? staff : 0))
       : undefined;
   const epsDigits = epsFigure && !calculated ? digits(epsFigure) : 2;
   const dpsDigits = paid ? digits(paid) : 2;
-  const foreign = list.find((f) => usable(f) && f.currency && f.currency !== 'EGP');
+  const foreign = list.find((f) => usable(f) && !RATES.includes(f.key) && f.currency && f.currency !== 'EGP');
 
   const inDollars = foreign
-    ? `The company reports in ${foreign.currency}. An exchange rate with a source is needed first.`
+    ? `The company reports in ${foreign.currency}. ${
+        list.some((f) => RATES.includes(f.key) && usable(f))
+          ? 'The values in pounds, with the rates printed in its report, are only for information.'
+          : 'An exchange rate with a source is needed first.'
+      }`
     : '';
   const missing = changed
-    ? `Not reliable yet: the number of shares changed by ${changed.change.toFixed(0)}% on ${fullLabel(changed.date)}${changed.reason ? ` (${changed.reason})` : ''}. The company figures must include this first.${foreign ? ` ${inDollars}` : ''}`
+    ? `Not reliable yet: the number of shares changed${changed.change == null ? '' : ` by ${changed.change.toFixed(Math.abs(changed.change) < 9.5 ? 1 : 0)}%`} on ${fullLabel(changed.date)}${changed.reason ? ` (${changed.reason})` : ''}. The company figures must include this first.${foreign ? ` ${inDollars}` : ''}`
     : !list.length
       ? 'No checked company figures yet. They will come from the companies’ own reports.'
       : foreign
@@ -291,10 +352,10 @@ export function companyFigures({
           ? { src: 'Operational', why: `The dividend is ${facts(eps)} of the earnings per share of the year.` }
           : { src: 'Reserves', why: 'The dividend is higher than the earnings of the year.' };
     if (fcf != null && !above(dps, fcf))
-      return above(dps, fcf - per(interest)!)
+      return above(dps, fcf - per(received)!)
         ? {
             src: 'Mixed',
-            why: `Free cash flow covers the dividend only together with the interest received (EGP ${per(interest)!.toFixed(2)} a share). The rest comes from operations.`,
+            why: `Free cash flow covers the dividend only together with the interest received (EGP ${per(received)!.toFixed(2)} a share). The rest comes from operations.`,
           }
         : {
             src: 'Operational',
@@ -314,6 +375,56 @@ export function companyFigures({
       src: 'Not covered by cash flow',
       why: 'Asset sales, debt or reserves may have filled the gap. The reports show which.',
     };
+  };
+
+  const sourceOf = (f: Figure): [string, string] => {
+    const r = file!.reports[f.report];
+    return [`${r?.title ?? 'No source'}, page ${f.page}`, r?.url ?? ''];
+  };
+  /** In pounds, only with the rate printed in the same report, and only for the period of that rate */
+  const pounds = (f: Figure) => {
+    if (!f.currency || f.currency === 'EGP' || RATES.includes(f.key)) return;
+    const key = OF_ONE_DAY.includes(f.key) ? 'rateEnd' : 'rateAverage';
+    const rate = list.find((r) => r.key === key && r.report === f.report && r.day === f.day && usable(r));
+    if (f.key === 'dps') return 'in pounds: –, the report prints no rate for the day of the payment';
+    if (!rate || rate.currency !== f.currency) return 'in pounds: –, no confirmed rate for this period';
+    const x = amount(f) / amount(rate);
+    return `about EGP ${PER_SHARE.includes(f.key) ? x.toFixed(2) : big(+x.toPrecision(3))}, with the ${key === 'rateEnd' ? 'rate of the last day' : 'average rate'} in the same report (page ${rate.page})`;
+  };
+  /** Facts about the figures, each with the page that proves it. They do not need a price. */
+  const notes = (): ReportNote[] => {
+    if (!file) return [];
+    const found: ReportNote[] = [];
+    const proof = good('interestIn') ?? good('interest') ?? good('interestIn', true);
+    if (!file.bank && proof)
+      found.push({
+        text:
+          proof.key === 'interestIn'
+            ? 'Interest received is already inside the cash from operations, so it is not added again:'
+            : 'The report shows the interest received under investments, not inside the cash from operations. So it is added once:',
+        source: sourceOf(proof),
+      });
+    const loans = good('debt');
+    if (!file.bank && loans) {
+      const leases = good('leases');
+      found.push({
+        text: `Debt means loans and bank credit, for every company. ${leases ? `Lease obligations are not in it. They are ${show(leases)} on ${fullLabel(leases.day)}:` : 'Lease obligations, if there are any, are not in it:'}`,
+        source: sourceOf(leases ?? loans),
+      });
+    }
+    const [gain, gainBefore] = [good('gain', true), good('gainBefore', true)];
+    const [now, then] = [good('profit', true), good('profitBefore', true)];
+    if (gain && gainBefore && now && then && gain.day === now.day && gainBefore.day === then.day) {
+      const plainNow = amount(now) - amount(gain) * (1 - TAX);
+      const plainThen = amount(then) - amount(gainBefore) * (1 - TAX);
+      const growth = (a: number, b: number) =>
+        b > 0 ? `${a >= b ? '+' : '-'}${pct(Math.abs(a / b - 1))}` : 'no growth rate, because of the loss before';
+      found.push({
+        text: `Calculated: without the one-off gain from selling fixed assets, the profit is ${now.currency} ${big(plainNow)} after tax in ${now.period}, one year earlier ${now.currency} ${big(plainThen)}: ${growth(plainNow, plainThen)}. The printed profit changed by ${growth(amount(now), amount(then))}. The report does not print the tax on the gain, so the usual ${TAX * 100}% is used, and all of the gain is counted for the shareholders of the company:`,
+        source: sourceOf(gain),
+      });
+    }
+    return found;
   };
 
   const rows = (newer: boolean): ReportRow[] =>
@@ -338,6 +449,7 @@ export function companyFigures({
           ...(f.key === 'equity' && !newer && addBack && !reason
             ? { calculated: `before the payout: ${f.currency} ${big(equity!)}. This one is used, not the printed one` }
             : {}),
+          ...(pounds(f) && !reason ? { pounds: pounds(f) } : {}),
           ...(f.remark ? { remark: f.remark } : {}),
           ...{ reason, period: f.period, published: DAY.test(r?.published ?? '') ? fullLabel(r!.published) : '–' },
           source: [`${r?.title ?? 'No source'}, page ${f.page}`, r?.url ?? ''],
@@ -475,7 +587,7 @@ export function companyFigures({
     const [b, other] = eps <= fcf ? [eps, fcf] : [fcf, eps];
     const [bDigits, otherDigits] = eps <= fcf ? [epsDigits, 2] : [2, epsDigits];
     const [used, left] = eps <= fcf ? names : [names[1], names[0]];
-    const basis = `Starting figure: ${used}, EGP ${b.toFixed(bDigits)}. It is the lower one; ${left} would be EGP ${other.toFixed(otherDigits)}. Free cash flow is cash from operations plus interest received minus investments${deduct ? ', and minus the part of the profit for employees and the board' : ''}.`;
+    const basis = `Starting figure: ${used}, EGP ${b.toFixed(bDigits)}. It is the lower one; ${left} would be EGP ${other.toFixed(otherDigits)}. Free cash flow is cash from operations ${inside ? '(which already contains the interest received)' : 'plus interest received'} minus investments${deduct ? ', and minus the part of the profit for employees and the board' : ''}.`;
     return {
       g,
       b,
@@ -485,7 +597,9 @@ export function companyFigures({
     };
   };
 
-  const stock: Partial<Stock> = file ? { report: { rows: rows(false), newer: rows(true) } } : {};
+  const stock: Partial<Stock> = file
+    ? { report: { rows: rows(false), newer: rows(true), ...(notes().length ? { notes: notes() } : {}) } }
+    : {};
   // A company that states a one-off gain itself: growth without it
   const change = (x?: number) => (x != null && before! > 0 ? (x / before! - 1) * 100 : undefined);
   const plain = num('profitPlain');
@@ -512,14 +626,14 @@ export function companyFigures({
       debt: file.bank ? undefined : need(['debt'], ['equity']),
       dps: need(['dps']),
       eps: need(['eps']),
-      fcf: file.bank ? undefined : need(['cash'], ['invest'], ['interest']),
+      fcf: file.bank ? undefined : need(['cash'], ['invest'], [inside ? 'interestIn' : 'interest']),
       profit: need(['profit', hasNewer], ['profitBefore', hasNewer]),
     };
     const left = Object.entries(open).filter(([, x]) => x);
     if (left.length) stock.open = Object.fromEntries(left);
   }
   // Inside one report the currency and today's number of shares do not matter, if all figures are in one currency
-  const money = new Set(list.filter((f) => usable(f) && f.currency).map((f) => f.currency));
+  const money = new Set(list.filter((f) => usable(f) && f.currency && !RATES.includes(f.key)).map((f) => f.currency));
   if (short && !stop) {
     stock.short = short;
     if (money.size === 1) {
@@ -550,7 +664,7 @@ export function companyFigures({
             },
           }
         : {}),
-      ...(file!.bank ? { bank: 1 } : { ocf, fcf, de }),
+      ...(file!.bank ? { bank: 1 } : { ocf, fcf, de, ...(inside ? { interestIn: true as const } : {}) }),
       ...valuation(),
     });
   if (!file) return { stock, missing };

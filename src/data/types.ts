@@ -35,8 +35,10 @@ export interface Stock {
   open?: Partial<Record<Need, string>>;
   /** why there is no model value although there are company figures */
   wait?: string;
+  /** the interest received is already inside the cash from operations */
+  interestIn?: true;
   /** figures from the company's reports, as shown on the page */
-  report?: { rows: ReportRow[]; newer: ReportRow[] };
+  report?: { rows: ReportRow[]; newer: ReportRow[]; notes?: ReportNote[] };
   /** what the reader must know about P/E, dividend yield and the age of the figures */
   remarks?: { old?: string; oldSource?: Source; pe?: string[]; equity?: string[]; yield?: string };
   /** what the report prints, where a calculated figure is used instead; `eps` in today's shares, `asPrinted` as in the report, missing if it prints none */
@@ -168,6 +170,12 @@ export interface Approved {
   budget?: { text: string; source: Source };
 }
 
+/** What the reader must know about the figures of a company, with the page of the report that proves it */
+export interface ReportNote {
+  text: string;
+  source?: Source;
+}
+
 /** One figure from a report. Without a value the reason says why. */
 export interface ReportRow {
   name: string;
@@ -176,6 +184,8 @@ export interface ReportRow {
   adjusted?: string;
   /** what the program uses instead, for example after the employees' part of the profit */
   calculated?: string;
+  /** a figure in another currency, in pounds, with the rate printed in the same report */
+  pounds?: string;
   reason: string;
   /** a fact that belongs to the figure, for example a one-off gain */
   remark?: string;

@@ -67,6 +67,9 @@
 | 5 | Medium | Articles about commercial arbitration were taken for news about a bank with a similar name | `news.test.ts` |
 | 5 | Medium | A headline with only a short name of a company counted as "only in the text" | `news.test.ts` |
 | 5 | Low | Articles that name an own company only in passing stood above market news | `briefing.test.ts` |
+| 3 | High | Interest received could have been counted twice for companies whose report already has it inside the cash from operations. It is now a figure of its own with the page that proves it | `figures.test.ts` |
+| 3 | High | New shares after the last report were below the limit of 5%, so P/E would have used the old number | `figures.test.ts` |
+| 3 | Medium | A company without loans had no debt figure, so it was missing in comparisons | `figures.test.ts` |
 | iPhone | High | Dates in the first version of the certificate had a form that strict programs refuse | `iphone.test.ts` |
 | iPhone | Medium | On small screens the tables of the watchlist and "My portfolio" had to be scrolled sideways | `iphone.spec.ts` |
 | iPhone | Low | Every access of the iPhone would have redrawn the page on the Mac | Read through |

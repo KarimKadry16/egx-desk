@@ -16,6 +16,7 @@ import { inflationPanel } from '../../src/views/inflation.ts';
 import { overview } from '../../src/views/overview.ts';
 import { planner, planWarnings } from '../../src/views/planner.ts';
 import { planView } from '../../src/views/plan-result.ts';
+import { reportPanel } from '../../src/views/own.ts';
 import { companyNotes } from '../../src/views/company-notes.ts';
 import { ASSUMPTIONS } from '../../src/settings.ts';
 import { summary } from '../../src/views/summary.ts';
@@ -362,4 +363,16 @@ describe('requests left today', () => {
     expect(show({ used: 0, load: 26 })).toContain('Load new prices');
     expect(show({ used: 1, load: 26 })).not.toContain('Load new prices');
   });
+});
+
+it('the figures of a company show pounds, and notes with a link to the page that proves them', () => {
+  const row = { name: 'Profit', value: 'USD 5', pounds: 'about EGP 250', reason: '', period: '2025', published: '' };
+  const source: [string, string] = ['Invented report, page 14', 'https://example.com/a.pdf'];
+  const page = String(
+    reportPanel({ rows: [{ ...row, source }], newer: [], notes: [{ text: '<b>Counted once:</b>', source }] }),
+  );
+  expect(page).toContain('about EGP 250');
+  expect(page).toContain('&#60;b&#62;Counted once');
+  expect(page).toMatch(/data-notes[^]*href="https:\/\/example\.com\/a\.pdf"[^>]*>Invented report, page 14/);
+  expect(String(reportPanel({ rows: [], newer: [] }))).not.toContain('data-notes');
 });

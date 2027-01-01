@@ -27,7 +27,7 @@ const table = (rows: ReportRow[]) =>
             html`<tr>
                 <td class="name" style="white-space:normal;min-width:120px">${r.name}</td>
                 <td>
-                  ${r.value ?? '–'}${r.adjusted ? html`<br /><span class="small dim">after the split: ${r.adjusted}</span>` : ''}${r.calculated ? html`<br /><span class="small" style="color:var(--mid)">calculated, ${r.calculated}</span>` : ''}${r.reason ? html`<br /><span class="small dim">${r.reason}</span>` : ''}
+                  ${r.value ?? '–'}${r.adjusted ? html`<br /><span class="small dim">after the split: ${r.adjusted}</span>` : ''}${r.calculated ? html`<br /><span class="small" style="color:var(--mid)">calculated, ${r.calculated}</span>` : ''}${r.pounds ? html`<br /><span class="small dim" style="display:inline-block;white-space:normal;max-width:30ch">${r.pounds}</span>` : ''}${r.reason ? html`<br /><span class="small dim">${r.reason}</span>` : ''}
                 </td>
                 <td style="text-align:left;white-space:normal;min-width:150px">${r.period}</td>
                 <td class="small" style="text-align:left;white-space:normal;min-width:200px">
@@ -202,13 +202,19 @@ export function valuePanel(s: Stock, a: Assumptions, inflation: Inflation = INFL
   </section>`;
 }
 
-export const reportPanel = ({ rows, newer }: NonNullable<Stock['report']>, sender = false) =>
+export const reportPanel = ({ rows, newer, notes }: NonNullable<Stock['report']>, sender = false) =>
   html`<section class="panel" style="margin:18px 0">
     <h3 style="margin-top:0">Figures from the company’s reports</h3>
     <p class="small dim">
       The calculations use the last full year. <a href="#figures">${sender ? 'Company figures' : 'Check figures'}</a>
     </p>
-    ${table(rows)}${
+    ${
+      notes?.length
+        ? html`<ul class="small" data-notes>
+            ${notes.map((n) => html`<li>${n.text}${n.source ? html` ${link(...n.source)}.` : ''}</li>`)}
+          </ul>`
+        : ''
+    }${table(rows)}${
       newer.length
         ? html`<details>
             <summary>Newer results, only for information</summary>

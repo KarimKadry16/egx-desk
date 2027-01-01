@@ -95,7 +95,9 @@ export function stock(c: Context, t: string, inList = false) {
                           own && s.fcf != null
                             ? html`<p class="small dim">
                                 Free cash flow, EGP ${f(s.fcf)} a share, is the same figure as in the model value: cash
-                                from operations plus interest received minus
+                                from operations
+                                ${s.interestIn ? '(which already contains the interest received)' : 'plus interest received'}
+                                minus
                                 investments${s.printed?.eps != null ? ', and minus the part of the profit for employees and the board' : ''}.
                               </p>`
                             : ''
