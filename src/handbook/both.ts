@@ -272,7 +272,8 @@ export const both = (own: boolean): Topic[] => [
       'Purchases in euros use the price index of Austria, purchases in pounds that of Egypt. The two are never mixed.',
       'The gain in euros does not change when only the Egyptian pound moves.',
       '“Total in each currency” adds shares and what you bought in pounds, and separately what you bought in euros. Pounds and euros are never added.',
-      'Without date or total paid you see only the value. It is counted in the total, but not in the gain. The box “My gold” says how many pieces have no purchase price, for example gifts.',
+      'Without the total paid, for example a gift, you see only the value. It is counted in the total, but not in the gain.',
+      'Without the date of purchase a piece is in the gain, but not in the gain after inflation. The page and the box “My gold” say how many pieces are missing there and why. A date is never estimated.',
     ],
     not: [
       'It is no offer of a dealer. A dealer usually pays less than the world price.',

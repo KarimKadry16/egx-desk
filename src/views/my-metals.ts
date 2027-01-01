@@ -15,7 +15,7 @@ import { gains, newest, type Index } from '../calc/real';
 import type { Context } from '../state';
 import { dayText, f, pc } from '../ui/format';
 import { html, link, type Html } from '../ui/html';
-import { colour, inflationNote, reasons, usable, WHY } from './gain-parts';
+import { colour, inflationNote, usable, WHY } from './gain-parts';
 import { monthText } from './inflation';
 
 const LAND = { EUR: 'Austria', EGP: 'Egypt' } as const;
@@ -97,6 +97,22 @@ export function totalPanel({ data }: Context, shares: number, list: Item[], left
   </section>`;
 }
 
+export const pieces = (n: number) => `${n} ${n === 1 ? 'piece' : 'pieces'}`;
+export const unpaidText = (n: number) =>
+  `${pieces(n)} without a purchase price: counted in grams and value, not in the gain.`;
+const NO_REAL = {
+  date: 'without a date of purchase',
+  new: 'bought in or after the newest month of the price index',
+  index: 'without a price index for a month that is needed',
+};
+/** Which pieces are in the gain, but not in the gain after inflation. While the index waits, only the missing dates. */
+export function noReal(x: ReturnType<typeof inCurrency>, waits: boolean) {
+  const list = x.noReal.filter((y) => !waits || y.why === 'date');
+  return list.length
+    ? `Not in the gain after inflation: ${list.map((y) => `${pieces(y.n)} ${NO_REAL[y.why]}`).join('; ')}.`
+    : '';
+}
+
 const tile = (name: string, big: Html | string, small: string, id: string) =>
   html`<div data-metal-total="${id}"><span>${name}</span><b>${big}</b><span>${small}</span></div>`;
 type Gain = { amount: number; pct: number | null } | null;
@@ -121,10 +137,10 @@ function group(c: Context, list: Item[], cur: Currency, index: Index, waits: boo
       ${gainTile('Gain', all.price, cur, 'price')}
       ${gainTile(last ? `Real gain, in money of ${monthText(last)}` : 'Real gain after inflation', all.real, cur, 'real')}
     </div>
-    ${all.price ? html`<p>Paid ${sum(all.cost, cur)}, worth ${sum(all.value, cur)} today. ${x.noGain ? 'Only entries with date and total paid.' : ''}</p>` : ''}
+    ${all.price ? html`<p>Paid ${sum(all.cost, cur)}, worth ${sum(all.value, cur)} today. ${x.unpaid ? 'Only pieces with a purchase price.' : ''}</p>` : ''}
     ${x.unknown ? html`<p style="color:var(--mid)">Without a value today: ${x.unknown}. The reason is shown at the entry.</p>` : ''}
-    ${x.noGain ? html`<p style="color:var(--mid)" data-no-gain>${x.noGain} without a gain, because date or total paid is missing. The value is counted.</p>` : ''}
-    ${all.real && all.without ? html`<p style="color:var(--mid)">The real gain covers only purchases for ${sum(all.covered, cur)}. Left out: ${reasons(x.rows).join(', ')}.</p>` : ''}
+    ${x.unpaid ? html`<p style="color:var(--mid)" data-no-gain>${unpaidText(x.unpaid)}</p>` : ''}
+    ${noReal(x, waits) ? html`<p style="color:var(--mid)" data-no-real>${noReal(x, waits)}${all.real ? ` The gain after inflation covers purchases for ${sum(all.covered, cur)}.` : ''}</p>` : ''}
     ${
       waits
         ? html`<div class="note" data-waits>
@@ -198,7 +214,7 @@ function entry(c: Context, { p, i, now, value, row }: Item, waits: boolean) {
   const real =
     g?.real && row?.real
       ? html`<b>${pc(g.real.pct!)}</b>. Prices in ${LAND[cur]} rose by ${f(row.real.rise, 1)}% since the purchase.`
-      : html`<b>–</b> (${waits ? 'the price index waits for your check' : WHY[row?.why ?? 'index']}).`;
+      : html`<b>–</b> (${waits && p.d ? 'the price index waits for your check' : WHY[row?.why ?? 'index']}).`;
   return html`<details id="piece-${i}">
     <summary>
       ${KINDS[p.kind]}, ${name}, ${p.n > 1 ? `${p.n} × ` : ''}${f(p.g, p.g % 1 ? 2 : 0)} g:
@@ -226,8 +242,7 @@ function entry(c: Context, { p, i, now, value, row }: Item, waits: boolean) {
           : value === undefined
             ? ''
             : html`<p style="color:var(--mid);margin:12px 0 0">
-                ${[!p.d && 'Date missing.', !p.paid && 'Total paid missing.'].filter(Boolean).join(' ')} Only the value
-                is shown, no gain.
+                Total paid missing. Only the value is shown, no gain.
               </p>`
       }
       <div class="row" style="margin-top:12px">
@@ -265,7 +280,8 @@ export function metalsPart(c: Context, list: Item[], index: Record<Currency, Ind
       <h2>Add gold or silver</h2>
       <p class="small dim">
         Equal pieces bought together are one entry. For jewellery enter the grams without stones. The total paid
-        includes making charges and tax. Without date or total you see only the value today.
+        includes making charges and tax. Without the total you see only the value today. Without the date there is no
+        gain after inflation.
       </p>
       ${fields({ n: 1, cur }, today, undefined)}
       <div class="row" style="margin-top:14px"><button class="go">Add this</button><span role="status"></span></div>

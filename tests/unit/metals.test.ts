@@ -100,13 +100,15 @@ describe('value and gain', () => {
     expect(one(coin({ d: '2026-03-10' })).row).toMatchObject({ why: 'index' });
     expect(one(coin({ d: '2026-11-10' })).row).toMatchObject({ why: 'new' });
   });
-  it('without date or amount: counted in the value, not in the gain', () => {
+  it('without amount: only in the value; without date: in the gain, not in the gain after inflation', () => {
     const list = items([coin(), coin({ d: undefined }), coin({ paid: undefined })], market(), INDEX);
     const x = inCurrency(list, 'EUR');
-    expect(x).toMatchObject({ noGain: 2, unknown: 0 });
+    expect(x).toMatchObject({ unpaid: 1, unknown: 0, noReal: [{ why: 'date', n: 1 }] });
     expect(x.value).toBeCloseTo(1500, 9);
-    expect(x.all).toMatchObject({ cost: 400 });
-    expect(x.all.value).toBeCloseTo(500, 9);
+    expect(x.all).toMatchObject({ cost: 800, covered: 400, without: 1 });
+    expect(x.all.value).toBeCloseTo(1000, 9);
+    // After inflation exactly as if only the piece with a date existed
+    expect(x.all.real).toEqual(inCurrency([list[0]!], 'EUR').all.real);
   });
   it('never uses an exchange rate that is too old', () => {
     expect(one(coin(), market({ euro: price(1.2, '2026-12-10') })).value).toBeUndefined();

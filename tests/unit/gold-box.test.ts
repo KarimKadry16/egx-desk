@@ -5,6 +5,7 @@ import type { Piece } from '../../src/calc/metals';
 import type { Data } from '../../src/data/types';
 import { createState } from '../../src/state';
 import { goldBox } from '../../src/views/gold-box';
+import { metalsPart, ownMetals } from '../../src/views/my-metals';
 import { overview } from '../../src/views/overview';
 
 const words = (s: string) =>
@@ -56,6 +57,13 @@ function box(metals: Piece[], d = data(), hide = false) {
   return out ? words(out.text) : '';
 }
 
+function page(metals: Piece[], d = data()) {
+  const state = createState(d, { saved: { metals }, save: () => {}, saveWatch: () => {} });
+  const c = { data: d, state };
+  const { list, index, waits } = ownMetals(c);
+  return words(metalsPart(c, list, index, waits).text);
+}
+
 describe('My gold', () => {
   it('shows grams, value with its day, gain, gain after inflation and the change of the price', () => {
     const x = box([piece()]);
@@ -74,8 +82,33 @@ describe('My gold', () => {
     expect(x).toContain('3 pieces without a purchase price: counted in grams and value, not in the gain.');
     const gift = box([piece({ d: undefined, paid: undefined })]);
     expect(gift).toContain('1 piece without a purchase price');
-    expect(gift).toContain('Gain – no price and date of purchase');
-    expect(box([piece({ d: undefined })])).toContain('1 piece without a date of purchase');
+    expect(gift).toContain('Gain – no purchase price');
+  });
+  it('a piece without a date is in the gain, not in the gain after inflation, and both pages say so alike', () => {
+    const list = [piece(), piece({ n: 2, g: 5, paid: 300, d: undefined }), piece({ paid: undefined })];
+    const x = box(list);
+    // 500 + 500 euros, paid 400 + 300; after inflation only the first: 440
+    expect(x).toContain('Gain +42.9% (+€300.00)');
+    expect(x).toContain('Gain after inflation, up to November 2026 +13.6% (+€60.00)');
+    const left = 'Not in the gain after inflation: 2 pieces without a date of purchase.';
+    const gift = '1 piece without a purchase price: counted in grams and value, not in the gain.';
+    for (const text of [left, gift]) {
+      expect(x).toContain(text);
+      expect(page(list)).toContain(text);
+    }
+    expect(page(list)).toContain('+42.9%');
+    expect(page(list)).toContain('Paid €700.00, worth €1,000.00 today. Only pieces with a purchase price.');
+    const only = box([piece({ d: undefined })]);
+    expect(only).toContain('Gain +25.0% (+€100.00)');
+    expect(only).toContain('Gain after inflation, up to November 2026 – the reason is below');
+    expect(only).toContain('1 piece without a date of purchase');
+    // Silver too, and while the price index waits for the check only the missing date is named
+    expect(box([piece({ what: 's999', g: 1000, paid: 500, d: undefined })])).toMatch(
+      /Gain \+99\.8% .*after inflation – .*1 piece without a date of purchase/,
+    );
+    const waits = data((d) => (d.cpiEuro!.approved = false));
+    expect(box(list, waits)).toContain('the price index waits for your check');
+    expect(box(list, waits)).toContain(left);
   });
   it('never adds pounds and euros, and silver has its own line', () => {
     const x = box([piece(), piece({ cur: 'EGP', paid: 20000 }), piece({ what: 's999', g: 100, paid: 80 })]);
@@ -85,7 +118,7 @@ describe('My gold', () => {
     expect(x).toContain('Fine silver: 99.90 g');
     expect(x).toContain('Worth €99.90 on 23 December 2026.');
     const gift = box([piece({ what: 's999', paid: undefined })]);
-    expect(gift).toContain('No gain, because price or date of purchase is missing. 1 piece without a purchase price');
+    expect(gift).toContain('No gain, because the purchase price is missing. 1 piece without a purchase price');
     expect(box([piece({ what: 's999' })])).toMatch(/^ ?My silver/);
   });
   it('without price or exchange rate: the grams and the reason, nothing estimated', () => {

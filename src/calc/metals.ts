@@ -77,7 +77,7 @@ export interface Item {
   now: ReturnType<typeof worth>;
   /** in the currency of the purchase */
   value?: number;
-  /** only with a value, a date and an amount paid */
+  /** only with a value and an amount paid. Without a date it has a gain, but none after inflation. */
   row?: Row;
 }
 /** Purchases in euros use the price index of Austria, purchases in pounds that of Egypt. They are never mixed. */
@@ -86,12 +86,15 @@ export function items(list: Piece[], m: Markets, index: Record<Currency, Index>)
     const now = worth(p, m);
     const value = now[p.cur]?.value;
     const row =
-      value !== undefined && p.d && p.paid
-        ? purchases({ buy: [{ d: p.d, n: 1, p: p.paid }], div: [] }, value, [], index[p.cur]).rows[0]
+      value !== undefined && p.paid
+        ? purchases({ buy: [{ ...(p.d ? { d: p.d } : {}), n: 1, p: p.paid }], div: [] }, value, [], index[p.cur])
+            .rows[0]
         : undefined;
     return { p, i, now, ...(value === undefined ? {} : { value }), ...(row ? { row } : {}) };
   });
 }
+/** Equal pieces bought together are one entry, so entries and pieces are not the same number */
+const count = (list: Item[]) => list.reduce((a, x) => a + x.p.n, 0);
 /** All purchases in one currency */
 export function inCurrency(list: Item[], cur: Currency) {
   const mine = list.filter((x) => x.p.cur === cur);
@@ -99,9 +102,15 @@ export function inCurrency(list: Item[], cur: Currency) {
   return {
     ...{ cur, list: mine, rows, all: gains(rows) },
     value: mine.reduce((a, x) => a + (x.value ?? 0), 0),
-    /** pieces without a value today, and with a value but without a gain */
+    /** entries without a value today */
     unknown: mine.filter((x) => x.value === undefined).length,
-    noGain: mine.filter((x) => x.value !== undefined && !x.row).length,
+    /** pieces with a value, but without a purchase price: not in the gain */
+    unpaid: count(mine.filter((x) => x.value !== undefined && !x.p.paid)),
+    /** pieces in the gain, but not in the gain after inflation, by reason */
+    noReal: (['date', 'new', 'index'] as const).flatMap((why) => {
+      const n = count(mine.filter((x) => x.row?.why === why));
+      return n ? [{ why, n }] : [];
+    }),
   };
 }
 

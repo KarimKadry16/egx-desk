@@ -61,7 +61,7 @@ test('gold in "My portfolio": enter, check the index, gains, total, change and r
   await form.getByLabel('Grams of one piece').fill('200');
   await form.getByRole('button', { name: 'Add this' }).click();
   await expect(page.locator('[data-group="EGP"]')).toContainText('Bought in Egyptian pounds');
-  await expect(page.locator('[data-group="EUR"] [data-no-gain]')).toContainText('1 without a gain');
+  await expect(page.locator('[data-group="EUR"] [data-no-gain]')).toContainText('1 piece without a purchase price');
   const euros = page.locator('#all-total [data-sum="EUR"]');
   await expect(euros.locator('[data-part]')).toHaveCount(2);
   await expect(euros).not.toContainText(/EGP|pound/i);

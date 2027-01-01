@@ -4,9 +4,9 @@ import { marketFacts, type Change } from '../calc/markets';
 import type { Context } from '../state';
 import { dayText, f, pc } from '../ui/format';
 import { html, type Html } from '../ui/html';
-import { colour, reasons } from './gain-parts';
+import { colour } from './gain-parts';
 import { monthText } from './inflation';
-import { hasMetals, IN, ownMetals, signed, sum } from './my-metals';
+import { hasMetals, IN, noReal, ownMetals, signed, sum, unpaidText } from './my-metals';
 
 const grams = (x: number) => `${f(x, x % 1 ? 2 : 0)} g`;
 /** Shown instead of grams and money. Percentages stay. */
@@ -16,7 +16,6 @@ const line = (name: string, value: Html | string) =>
     <dt>${name}</dt>
     <dd>${value}</dd>
   </div>`;
-const pieces = (n: number) => `${n} ${n === 1 ? 'piece' : 'pieces'}`;
 
 /** One metal in one currency. Pounds and euros are never added. */
 function group(c: Context, x: ReturnType<typeof inCurrency>, hide: boolean, last: string, waits: boolean) {
@@ -29,27 +28,25 @@ function group(c: Context, x: ReturnType<typeof inCurrency>, hide: boolean, last
   const why = !list[0]!.now.price
     ? m[metal].missing
     : `No exchange rate for ${dayText(list[0]!.now.price[0])}. ${(cur === 'EUR' ? m.euro : m.pound).missing ?? ''}`;
-  const count = (test: (y: Item) => boolean) => list.filter(test).reduce((a, y) => a + y.p.n, 0);
-  // A gift has no price. A piece with a price but without its date has no gain either.
-  const [unpaid, undated] = [count((y) => !y.p.paid), count((y) => !!y.p.paid && !y.p.d)];
+  const left = known.length ? noReal(x, waits) : '';
   const gain = (g: { amount: number; pct: number | null } | null | undefined, none: string) =>
     g
       ? html`<span style="color:${colour(g.amount)}">${pc(g.pct ?? 0)}</span>
           (${hide ? HIDDEN : signed(g.amount, cur)})`
       : html`– <span class="small dim">${none}</span>`;
-  const left = all.real && all.without ? reasons(x.rows).join(', ') : '';
-  const none = 'no price and date of purchase';
+  const none = 'no purchase price';
+  const dated = x.rows.some((r) => r.buy.d);
   const real = gain(
     all.real,
-    waits ? 'the price index waits for your check' : all.price ? reasons(x.rows).join(', ') : none,
+    !all.price ? none : waits && dated ? 'the price index waits for your check' : 'the reason is below',
   );
   if (metal === 'silver')
     return html`<p style="margin:4px 0 0" data-gold="silver-${cur}">
       ${
         known.length
           ? html`Worth <b>${money(x.value)}</b> on ${dayText(day!)}.
-              ${all.price ? html`Gain ${gain(all.price, none)}, after inflation ${real}.` : 'No gain, because price or date of purchase is missing.'}
-              ${unpaid ? `${pieces(unpaid)} without a purchase price: not in the gain.` : ''}`
+              ${all.price ? html`Gain ${gain(all.price, none)}, after inflation ${real}.` : 'No gain, because the purchase price is missing.'}
+              ${x.unpaid ? unpaidText(x.unpaid) : ''} ${left}`
           : html`– <span class="small" style="color:var(--mid)">${why}</span>`
       }
     </p>`;
@@ -63,9 +60,8 @@ function group(c: Context, x: ReturnType<typeof inCurrency>, hide: boolean, last
           : ''
       }
     </dl>
-    ${unpaid ? html`<p class="small dim" data-unpaid>${pieces(unpaid)} without a purchase price: counted in grams and value, not in the gain.</p>` : ''}
-    ${undated ? html`<p class="small dim">${pieces(undated)} without a date of purchase: also not counted in the gain.</p>` : ''}
-    ${left ? html`<p class="small dim">The gain after inflation leaves out some purchases: ${left}.</p>` : ''}
+    ${x.unpaid ? html`<p class="small dim" data-unpaid>${unpaidText(x.unpaid)}</p>` : ''}
+    ${left ? html`<p class="small dim" data-no-real>${left}</p>` : ''}
   </div>`;
 }
 
