@@ -32,19 +32,19 @@
   }
  },
  "both/stock": {
-  "look": "bfd72b2fbee39c88",
+  "look": "8b9f060f47bd377e",
   "seconds": 35,
   "files": {
-   "both/stock.webm": "735e92d284800191df36094a0ec1b61a985eb55b66b7f0eba855fbcc542da2fb",
+   "both/stock.webm": "e4b9af950ba775f94b9fc0875caab2ee61b3d9cdd294451ca886f4eedb000c4a",
    "both/stock.webp": "42d095a53eb53d7f8642b4da704af0d4ea6443af5c0a26e38211b2a548a16d84"
   }
  },
  "both/value": {
-  "look": "ffa9c983518b9b05",
+  "look": "303c44433609b99d",
   "seconds": 34,
   "files": {
-   "both/value.webm": "f406036b67b2486fdfbfe10c01db553bc423b4d7a474d4d778b100afb0300168",
-   "both/value.webp": "33da7a3ebc8fb1c07fc8b6fa30ab575d8f19d8115179590e23cb53765f5eb8da"
+   "both/value.webm": "c1504fb8fca1ea3acbb0c58ea34e236c195cc252169e041cfa2054f5d305fdd3",
+   "both/value.webp": "a09af0bed88cbdb9f53857f8d93c73267734fa2dc8fe512885cc4a5beb053ffa"
   }
  },
  "both/groups": {
@@ -164,17 +164,17 @@
   }
  },
  "demo/opinions": {
-  "look": "3ce60c4ce4f74f16",
+  "look": "0621aab9a4537a1f",
   "text": "The box “Published analyst rating” shows an invented rating, the number of analysts, the date, and the average target against the price.",
   "files": {
-   "demo/opinions.webp": "4ee7a18c046312f8b7b0a6109ccf47364bdbb3abcbc75af5e5b543bdf4e7e3b4"
+   "demo/opinions.webp": "23934c881e8ab3791402f01ef8db9fe5ead837aea377e75cbf1075de370c8e39"
   }
  },
  "both/levels": {
-  "look": "b97ddd7e4d7177ec",
+  "look": "a04b74a35d51e45d",
   "text": "A chart of the last weeks with two dashed lines above the price, called resistance, and two below it, called support. The numbers stand at the right.",
   "files": {
-   "both/levels.webp": "f580bbd5e3d42b5026b057b74484fbefea8965b9b8960bacd2a7d08c11e77820"
+   "both/levels.webp": "aca8a6fb58104cdd80c7cbfbdb4a29c403cdd8148c5eb72b359b9b2ac0117f89"
   }
  },
  "both/summary": {
@@ -249,6 +249,14 @@
   "files": {
    "both/worth.webm": "1c362a0e33466288279bbef4babeec010a6d2d1448533650aee2473cdb5d7728",
    "both/worth.webp": "4592dc89fec19934e30fb4d256818e60225d5ad934111f3a6728ee6792afbd43"
+  }
+ },
+ "both/diary": {
+  "look": "21a428096b2cd673",
+  "seconds": 36,
+  "files": {
+   "both/diary.webm": "f9422dfd590cd268cf8843b1fdb68689695a6ae325d701d79138a1c09c05efb6",
+   "both/diary.webp": "82e4a1702bbf64385e5ec0c7e1c994eb82049c9ae7abd3a8af99d8efb0f94bf9"
   }
  }
 }
