@@ -16,10 +16,10 @@
   }
  },
  "both/metals": {
-  "look": "d5958164f5f2d810",
+  "look": "1268d37855bf1395",
   "seconds": 38,
   "files": {
-   "both/metals.webm": "917882083faf936ba42331b53c63c87960534b8e0378ef95bee8af16e6516614",
+   "both/metals.webm": "90bba03cfa3a23edb2c6e26b52005c67beed71d5faa75d09096cc9ffedea658c",
    "both/metals.webp": "a5fee267301be81ba4d38cbad7b0dcc5f561850d08002bebb02e1201d1ce3c8d"
   }
  },
@@ -56,11 +56,11 @@
   }
  },
  "demo/first": {
-  "look": "8abc6d3d2b3e07b0",
+  "look": "7a3624b63f439147",
   "seconds": 35,
   "files": {
-   "demo/first.webm": "6ea0d8a76d7858324a2594d38bc97e7a5283c7033b7db6bb872aeb1490c69af6",
-   "demo/first.webp": "f4e384b3852eb0106caa7a7649d32800a6a4f06e538b376f728edb8c1784fc4b"
+   "demo/first.webm": "0f9128f54af73cf8457c9b66d3d6afe4b5e0489ffe6e2f2f428f8886aceb5080",
+   "demo/first.webp": "65542618a61607c104cf67bb83aa213a74fa07ef0694559e3e4c9551848aa18f"
   }
  },
  "demo/news": {
