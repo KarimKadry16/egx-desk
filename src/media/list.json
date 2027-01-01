@@ -104,19 +104,19 @@
   }
  },
  "own/check": {
-  "look": "7b40034caa91e146",
+  "look": "d449af7596ba29ba",
   "seconds": 32,
   "files": {
-   "own/check.webm": "255374022bd0d358f0ad5002bb496ef7748490e8db80f833d87e7ca2b805c954",
+   "own/check.webm": "2565be3a37fd2833a5d9675ec6971b2b8343b9bc9d87b0bfbca25a78d00e02f1",
    "own/check.webp": "43dd62a2b5301e19121922944ec43b13896c7833c6e5f547d4800f26e82d333a"
   }
  },
  "own/splits": {
-  "look": "f338ade9fd62f870",
-  "seconds": 31,
+  "look": "78da882718ac9586",
+  "seconds": 32,
   "files": {
-   "own/splits.webm": "8677e921d29d6a66a3ae304abb0c9e36412b12f37c5d031f868bc659621b4e77",
-   "own/splits.webp": "8da1e1a822d560944f2777a35f4ac40b553ec3ab3964ea05de57079bcb3d5cf9"
+   "own/splits.webm": "5ca2e486f765c54bf1f205b09cb6c8f8ef688439483038cb68ff1ebe9990f72c",
+   "own/splits.webp": "fb874c7fc0309356ad480fdf0d13caf62694e339d4a3314f1d4ef66dcc7884e4"
   }
  },
  "own/compare": {
@@ -143,24 +143,24 @@
   }
  },
  "own/live": {
-  "look": "6b5acf217f611a21",
+  "look": "260ad644950575a1",
   "text": "The closing price with its date stands at the top. Below it an empty box marks the place of the TradingView chart of today, which is only for viewing.",
   "files": {
    "own/live.webp": "2eb9a97fba8a9e5137f9c347797354db6f1acf1e5189950468adc2d435f63009"
   }
  },
  "own/year": {
-  "look": "60aa1f0dce9901fd",
+  "look": "59b7acbe2b961b62",
   "text": "The warning “Old figures” says which year is used, that the company moved the end of its year, and when the next full year is over. The signal below says “Uncertain”.",
   "files": {
    "own/year.webp": "8eaffed51d9068a559fe2e302ce5d617320117351317080c524a5b6f7f62a970"
   }
  },
  "own/opinions": {
-  "look": "8635d27f77485b37",
+  "look": "5eaa10950d13e81b",
   "text": "Two invented opinions with the house, the rating, the price target against the price, the date and a link. The older one is marked “Old: more than 3 months”.",
   "files": {
-   "own/opinions.webp": "8d89d0a10e3f99d8a367e5611c9109e81159cddb34d4b2d26b8fdb464b2cb597"
+   "own/opinions.webp": "a84cfdc6fc2f8a95d65faff4943ea08060b56a5f6c61d99fae95d477cc1fff92"
   }
  },
  "demo/opinions": {
