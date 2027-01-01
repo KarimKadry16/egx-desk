@@ -20,11 +20,12 @@ const COMMON = [
   'cycle',
   'portfolio',
 ];
+const DIARY = 'diary';
 // The browser tests check that every page of the menu really has its “?”
 const PAGES = {
-  mac: [...COMMON, 'figures', 'share', 'gems', 'iphone', 'backup'],
+  mac: [...COMMON, DIARY, 'figures', 'share', 'gems', 'iphone', 'backup'],
   windows: [...COMMON, 'figures', 'welcome', 'backup'],
-  demo: COMMON,
+  demo: [...COMMON, DIARY],
 };
 const COPIES = {
   mac: available(ownTopics('mac'), PAGES.mac),

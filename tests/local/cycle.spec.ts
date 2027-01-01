@@ -78,3 +78,16 @@ test('prepared figures with one click, own entries, reminder and removal', async
   await expect(page.locator('#own-sector')).toHaveValue('55');
   expect(errors).toEqual([]);
 });
+
+test('investment diary on the Mac: saved in the file, and still there after a reload', async ({ page }) => {
+  await page.goto('/#diary');
+  const form = page.locator('[data-diary-form]');
+  await expect(page.locator('main')).toContainText('The notes stay on this Mac and in the encrypted backup.');
+  await form.getByLabel('Why I bought it').fill('An invented reason.');
+  const saved = page.waitForResponse((r) => r.url().endsWith('/api/settings') && r.ok());
+  await form.getByRole('button', { name: 'Save note' }).click();
+  await saved;
+  await page.reload();
+  await expect(page.locator('#d-XAAA')).toContainText('An invented reason.');
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('invented reason');
+});

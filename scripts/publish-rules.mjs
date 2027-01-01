@@ -48,4 +48,4 @@ export function publishProblems(files, data) {
   return [...new Set(out)];
 }
 // Capital-letter names that belong to the program
-const PROGRAM = new Set(['STOCKS', 'DAILY', 'RATE', 'ASKED', 'HOLD', 'INDEX', 'NEWS', 'BRIEF', 'META']);
+const PROGRAM = new Set(['STOCKS', 'DAILY', 'RATE', 'ASKED', 'HOLD', 'INDEX', 'NEWS', 'BRIEF', 'META', 'DIARY']);

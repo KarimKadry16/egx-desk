@@ -80,6 +80,14 @@ export function localEntries(settings, figuresFile) {
   return {
     holdings: pairs.map((x) => x.slice(0, 2).join(',')),
     figures: figures([...printed, ...amounts].join(' ; ')),
+    // Own words of the investment diary
+    diary: phrases(
+      Object.values(settings?.diary ?? {})
+        .flatMap((x) => (Array.isArray(x) ? x : []).flatMap((n) => [n?.why, n?.sell]))
+        .filter(Boolean)
+        .join(' | '),
+      6,
+    ),
     cash: [settings?.reserve ?? {}].flatMap((x) => (x.cash > 0 && x.spend > 0 ? [[x.cash, x.spend]] : [])),
     metals: metals.flatMap((x) => (x.g > 0 && x.paid > 0 ? [[x.g, x.paid]] : [])),
   };
@@ -139,6 +147,8 @@ export function findProblems(file, text, terms, email) {
   for (const h of terms.holdings) if (compact.includes(`[${h}]`)) out.push(`${file}: holdings from the mockup`);
   for (const x of figures(text))
     if (terms.figures.has(x)) out.push(`${file}: figure from the private files (${x.slice(0, 2)}…)`);
+  if (terms.diary?.size && [...phrases(text, 6)].some((p) => terms.diary.has(p)))
+    out.push(`${file}: words of the investment diary`);
   for (const p of phrases(text)) {
     if (terms.phrases.has(p)) {
       out.push(`${file}: sentence from the mockup (“${p.split(' ').slice(0, 4).join(' ')}…”)`);

@@ -1,11 +1,8 @@
 // Entering purchases, dividends and sales on "My portfolio"
-import { entries, goodFee, isDay, match, type Buy, type Entry, type Sell } from './calc/real';
+import { goodDay } from './calc/days';
+import { entries, goodFee, match, type Buy, type Entry, type Sell } from './calc/real';
 import type { Context } from './state';
 import { f } from './ui/format';
-
-const FIRST = '1992-01-01';
-/** A complete day that is not in the future */
-export const goodDay = (d: string, today: string) => isDay(d) && d >= FIRST && d <= today;
 
 /**
  * Changes the entries of one company. The first change also takes over an old entry without dates.

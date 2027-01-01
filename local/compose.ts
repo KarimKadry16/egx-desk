@@ -271,13 +271,13 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
   };
 }
 
-/** The iPhone gets nothing about own gold and silver and the own cash reserve, also not that there are such parts */
+/** The iPhone gets nothing about own gold and silver, the own cash reserve and the diary, also not that there are such parts */
 export function forPhone(page: Page): Page {
   const { METALS: _list, cpiEuro: _index, OWN: _mac, ...rest } = page.data;
   // There is nothing to confirm on a phone that only looks
   const { proposed: _wait, ...worth } = rest.worth ?? { name: '', closes: [], older: [] };
   const data = { ...rest, worth };
   if (!page.settings) return { ...page, data };
-  const { metals: _own, goldBox: _box, reserve: _cash, ...settings } = page.settings;
+  const { metals: _own, goldBox: _box, reserve: _cash, diary: _notes, ...settings } = page.settings;
   return { ...page, data, settings };
 }

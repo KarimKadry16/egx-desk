@@ -116,11 +116,11 @@ export const real = (list: Mine[], index: Index) =>
 export const fromInside = (list: Mine[]) =>
   list.flatMap(({ t, s }) => (s?.missing && s.inside ? [{ t, ...s.inside }] : []));
 
-const signalOf = (s: Stock, a: Assumptions) => {
+export const signalOf = (s: Stock, a: Assumptions) => {
   const { main, signal, uncertain } = outlook(s, a);
   return !main.v ? 'no model value' : uncertain ? 'the signal is uncertain' : signal[0];
 };
-const SIGNALS = ['At or below my lower limit', 'At or above my upper limit', 'Between my limits'];
+export const SIGNALS = ['At or below my lower limit', 'At or above my upper limit', 'Between my limits'];
 /** At or above the upper limit */
 export const dear = (list: Mine[], a: Assumptions) =>
   sort(list, (s) => {

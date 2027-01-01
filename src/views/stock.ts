@@ -5,6 +5,7 @@ import type { Context, State } from '../state';
 import { f, pc } from '../ui/format';
 import { html } from '../ui/html';
 import { showsTradingView } from '../ui/tradingview';
+import { diaryBox } from './diary';
 import { levelBox } from './levels';
 import { chartPlace, priceLabel, ratingPanel, remarkBox, reportPanel, signalNotes, valuePanel } from './own';
 import { senderNote } from './share';
@@ -62,7 +63,7 @@ export function stock(c: Context, t: string, inList = false) {
       ${s.last12 && s.last12.eps > 0 ? html`<div><span>P/E ${s.last12.period}, calculated, before the employees’ part</span><b>${f(s.p / s.last12.eps, 1)}</b></div>` : ''}
       <div><span>Dividend yield</span><b>${s.dps != null ? f((s.dps / s.p) * 100, 1) + '%' : '–'}</b></div>
     </div>
-    ${showsTradingView(data) ? chartPlace(t) : ''}${remarkBox(s)}${sigbox(c, t, s)}${valuePanel(s, state.assume, state.inflation)}${s.report ? reportPanel(s.report, !!s.sender) : ''}${data.META.demo ? '' : ratingPanel(c, t, s)}
+    ${showsTradingView(data) ? chartPlace(t) : ''}${remarkBox(s)}${diaryBox(c, t, s)}${sigbox(c, t, s)}${valuePanel(s, state.assume, state.inflation)}${s.report ? reportPanel(s.report, !!s.sender) : ''}${data.META.demo ? '' : ratingPanel(c, t, s)}
     ${levelBox(c, t)}
     ${
       s.s && (state.read !== '30' || !data.DAILY[t])

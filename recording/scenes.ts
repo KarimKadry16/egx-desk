@@ -138,6 +138,30 @@ const VIDEOS: Scene[] = [
     },
   },
   {
+    ...{ id: 'diary', copy: 'both', site: 'demo', hash: 'diary' },
+    async play(s, page) {
+      const form = page.locator('[data-diary-form]');
+      const field = (name: string) => form.locator(`[name=${name}]`);
+      await s.say('The investment diary keeps your own reasons.', 3);
+      await s.say('1. Choose a company.', 0.8);
+      await s.choose(field('t'), 'XTEL');
+      await s.say('2. Write why you bought it.', 0.8);
+      await s.type(field('why'), 'Steady customers.');
+      await s.say('3. Write what would make you sell.', 0.8);
+      await s.type(field('sell'), 'If debt doubles.');
+      await s.say('4. Press “Save note”.', 0.8);
+      await s.click(form.locator('button'), 0.5, page.locator('#d-XTEL'));
+      await s.explain('Your note stays. A later thought becomes a new note.', page.locator('#d-XTEL'), 4, FRAME);
+      await s.explain(
+        'Here the profit is lower than one year before, so the reason appears again.',
+        page.locator('[data-reminder=XSNK]'),
+        5,
+        FRAME,
+      );
+      await s.explain('It also appears beside the company. This is a reminder, no advice.', undefined, 4);
+    },
+  },
+  {
     ...{ id: 'metals', copy: 'both', site: 'own', kind: 'metals', hash: 'portfolio' },
     async play(s, page) {
       const form = page.locator('form[data-new="metal"]');

@@ -56,7 +56,7 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
   // Own gold and silver are only on the Mac: neither the entries nor the part of the page reach the iPhone
   const sent = await phone.evaluate(async () => (await fetch('/api/page')).text());
   expect(sent).toContain('12500');
-  expect(sent).not.toMatch(/metals|cpiEuro|3456\.78|"g24"|"reserve"|98765|4321\.5/i);
+  expect(sent).not.toMatch(/metals|cpiEuro|3456\.78|"g24"|"reserve"|98765|4321\.5|diary|NEVER-ON/i);
   expect(sent).not.toContain('"OWN"');
   await page.goto('/#overview');
   await expect(page.locator('#gold-box')).toContainText('77.75 g');
@@ -69,6 +69,10 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
   await phone.goto(PHONE + '/#cycle');
   await expect(phone.locator('#cycle-check')).toBeVisible();
   await expect(phone.locator('#cycle-own, [data-own]')).toHaveCount(0);
+  // And for the investment diary
+  await page.goto('/#diary');
+  await expect(page.locator('#d-XAAA')).toContainText('NEVER-ON-THE-IPHONE');
+  await expect(phone.locator('#links a', { hasText: 'Investment diary' })).toHaveCount(0);
   await page.goto('/#portfolio');
   await expect(page.locator('#piece-0')).toContainText('77.75 g');
   await phone.goto(PHONE + '/#h-all');

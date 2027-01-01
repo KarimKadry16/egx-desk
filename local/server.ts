@@ -37,6 +37,7 @@ const SETTINGS: Record<string, 'text' | 'list' | 'object'> = {
   metals: 'list',
   goldBox: 'text',
   reserve: 'object',
+  diary: 'object',
 };
 const kind = (x: unknown) =>
   typeof x === 'string' ? 'text' : Array.isArray(x) ? 'list' : x && typeof x === 'object' ? 'object' : '';

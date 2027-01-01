@@ -130,3 +130,4 @@
 | Low       | The topics "Backup" and "Start by itself" have no video yet                                                                        | With the next recordings                                                |
 | Low       | The videos are not yet tried on a real iPhone                                                                                      | The owner, once                                                         |
 | Low       | Figures of a company without a price are shown one by one on "Check figures", but its page with all results needs the price        | As soon as its price is loaded                                          |
+| Low       | The diary cannot notice that the owner's own condition for selling has come true: it does not understand texts                     | Stays as it is: no language model in the program                        |

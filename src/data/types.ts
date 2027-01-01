@@ -1,3 +1,4 @@
+import type { Diary } from '../calc/diary';
 import type { CyclePage } from '../calc/cycle';
 import type { Piece } from '../calc/metals';
 import type { PriceEvent } from '../calc/prices';
@@ -367,7 +368,9 @@ export interface Data {
   /** first purchases and pieces of gold of a new visitor. Without METALS the page has no such part, as on the iPhone. */
   TRADES?: Trades;
   METALS?: Piece[];
-  /** only on the owner's Mac: own figures on “Economic cycle” */
+  /** invented notes of the demo */
+  DIARY?: Diary;
+  /** only on the owner's Mac: own figures on “Economic cycle” and the investment diary */
   OWN?: true;
   markets: Markets;
   cycle: CyclePage;

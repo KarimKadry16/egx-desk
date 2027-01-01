@@ -28,6 +28,7 @@ const test = base.extend<{ clean: void }>({
 const TABS = [
   'overview',
   'portfolio',
+  'diary',
   'news',
   'analyse',
   'watchlist',
@@ -303,7 +304,7 @@ test('Handbook: every page has a “?” that opens its topic, and the way back'
 test('Handbook: all topics open, fit the screen and are accessible', async ({ page }) => {
   await page.goto('/#h-all');
   const topics = await page.locator('.hb-start a').evaluateAll((l) => l.map((a) => a.getAttribute('href')!));
-  expect(topics.length).toBe(18);
+  expect(topics.length).toBe(19);
   for (const t of topics) {
     await page.goto('/' + t);
     await expect(page.locator('#topic')).toHaveAttribute('data-topic', t.slice(3));
@@ -333,13 +334,13 @@ test('Handbook: the menu opens the first topic, with all topics beside it or beh
   const all = page.getByRole('link', { name: 'All topics' });
   if (page.viewportSize()!.width > 900) {
     await expect(all).toBeHidden();
-    await expect(list.locator('a')).toHaveCount(18);
+    await expect(list.locator('a')).toHaveCount(19);
     await expect(list.locator('[aria-current]')).toHaveText('The first page');
     await list.getByRole('link', { name: 'News in three lengths' }).click();
   } else {
     await expect(list).toBeHidden();
     await all.click();
-    await expect(page.locator('.hb-start a')).toHaveCount(18);
+    await expect(page.locator('.hb-start a')).toHaveCount(19);
     await expect(topic).toHaveCount(0);
     await page.locator('.hb-start').getByRole('link', { name: 'News in three lengths' }).click();
   }
@@ -428,4 +429,45 @@ test('Handbook: nothing typed or opened is lost on the way there and back', asyn
   await expect(page.locator('#topic')).toBeVisible();
   await page.click('[data-back]');
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(900);
+});
+
+test('investment diary: a new note, a changed one, the reminder beside the company, delete after a question', async ({
+  page,
+}) => {
+  await page.goto('/#diary');
+  const form = page.locator('[data-diary-form]');
+  await form.getByRole('button', { name: 'Save note' }).click();
+  await expect(form.getByRole('status')).toHaveText('Write at least one of the two texts.');
+  await form.getByLabel('Company').selectOption('XTEL');
+  await form.getByLabel('Why I bought it').fill('Steady <b>customers</b>.');
+  // On the way to the Handbook and back nothing is lost
+  await page.locator('#view h1 + .help, #view h1 .help').first().click();
+  await expect(page.locator('main h1')).toBeVisible();
+  await page.goBack();
+  await expect(form.getByLabel('Why I bought it')).toHaveValue('Steady <b>customers</b>.');
+  await form.getByRole('button', { name: 'Save note' }).click();
+  await expect(form.getByRole('status')).toHaveText('Saved: a note about XTEL.');
+  const mine = page.locator('#d-XTEL');
+  await expect(mine).toContainText('Steady <b>customers</b>.');
+  await mine.getByRole('button', { name: 'Write a new note' }).click();
+  await expect(form.getByLabel('Why I bought it')).toBeFocused();
+  await form.getByLabel('What would make me sell').fill('Debt doubles.');
+  await form.getByRole('button', { name: 'Save note' }).click();
+  await page.reload();
+  await expect(mine.locator('summary')).toHaveText('Older notes: 1');
+  page.once('dialog', (d) => d.dismiss());
+  await mine
+    .getByRole('button', { name: /^Delete/ })
+    .first()
+    .click();
+  await expect(mine.locator('summary')).toHaveText('Older notes: 1');
+  page.once('dialog', (d) => d.accept());
+  await mine
+    .getByRole('button', { name: /^Delete/ })
+    .first()
+    .click();
+  await expect(mine.locator('summary')).toHaveCount(0);
+  await page.goto('/#s-XSNK');
+  await expect(page.locator('#a-XSNK [data-diary-box]')).toContainText('Read my own reason again');
+  await expect(page.locator('#a-XTEL [data-diary-link]')).toBeVisible();
 });

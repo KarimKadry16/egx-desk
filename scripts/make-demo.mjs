@@ -100,6 +100,7 @@ const STOCKS = {
   },
   XSNK: {
     n: 'Amber Snacks',
+    result: { now: 150e6, before: 180e6, period: 'January to September 2026' },
     sec: 'Food',
     p: 30,
     eps: 3.75,
@@ -491,6 +492,28 @@ const markets = {
 };
 
 // Purchases: for each company they add up to the simple table on the first page
+// Invented reasons for buying. The profit of Amber Snacks is falling, so its note appears beside the company.
+const DIARY = {
+  XSNK: [
+    {
+      d: '2026-01-12',
+      why: 'People buy snacks in good and in bad years.',
+      sell: 'If sugar gets dear and the company cannot raise its prices.',
+    },
+    {
+      d: '2026-06-03',
+      why: 'The profit has grown every year, and the debt is small.',
+      sell: 'If the profit falls and the company does not explain why.',
+    },
+  ],
+  XBNK: [
+    {
+      d: '2026-02-16',
+      why: 'It earns well and pays a dividend from its own profit.',
+      sell: 'If it pays more than it earns.',
+    },
+  ],
+};
 const TRADES = {
   XBNK: {
     buy: [
@@ -618,6 +641,7 @@ const data = {
   cpi: priceIndex(0.8),
   cpiEuro: { ...priceIndex(0.2), approved: true },
   TRADES,
+  DIARY,
   METALS,
   cycle,
   META,

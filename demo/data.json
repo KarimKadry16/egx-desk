@@ -144,6 +144,11 @@
   },
   "XSNK": {
    "n": "Amber Snacks",
+   "result": {
+    "now": 150000000,
+    "before": 180000000,
+    "period": "January to September 2026"
+   },
    "sec": "Food",
    "p": 30,
    "eps": 3.75,
@@ -6159,6 +6164,27 @@
     }
    ]
   }
+ },
+ "DIARY": {
+  "XSNK": [
+   {
+    "d": "2026-01-12",
+    "why": "People buy snacks in good and in bad years.",
+    "sell": "If sugar gets dear and the company cannot raise its prices."
+   },
+   {
+    "d": "2026-06-03",
+    "why": "The profit has grown every year, and the debt is small.",
+    "sell": "If the profit falls and the company does not explain why."
+   }
+  ],
+  "XBNK": [
+   {
+    "d": "2026-02-16",
+    "why": "It earns well and pays a dividend from its own profit.",
+    "sell": "If it pays more than it earns."
+   }
+  ]
  },
  "METALS": [
   {
