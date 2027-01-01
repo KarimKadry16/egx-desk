@@ -162,6 +162,19 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
     }
   }
 
+  // Figures can be read before a price is loaded, to look at a company first. They are checked in the same way.
+  const noPrice: NonNullable<Data['noPrice']> = {};
+  for (const [t, file] of Object.entries(allFigures)) {
+    if (sent[t] || files.some((x) => x.t === t)) continue;
+    const { check } = companyFigures({ file, checks: checks[t], events: companies[t]?.events ?? [], counts: [] });
+    if (!check?.items.length) continue;
+    figures.push({
+      ...{ t, name: names[t] ?? t, ...check },
+      items: check.items.map((x) => ({ ...x, size: x.picture ? store.pictureSize(t, x.picture) : undefined })),
+    });
+    noPrice[t] = check.items.filter((x) => !x.problem && !x.answer).length;
+  }
+
   const index = store.prices(INDEX)?.rows ?? [];
   const shown = index.slice(-INDEX_DAYS);
   const end = index.at(-1);
@@ -199,6 +212,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
         YIELD2: {},
         RATE: {},
         DEFAULT: watch,
+        ...(store.pack ? {} : { noPrice }),
         ASKED: [],
         HOLD: {},
         NEWS: [],

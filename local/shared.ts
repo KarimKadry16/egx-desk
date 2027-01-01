@@ -143,6 +143,7 @@ function prepare(store: Store, t: string): { company?: SharedCompany; why: strin
   const all = store.figures();
   const file = Object.hasOwn(all, t) ? all[t]! : undefined;
   if (!file) return { why: 'No figures are stored.' };
+  if (!store.watchlist().includes(t)) return { why: 'The company is not on the watchlist.' };
   const checks = store.checks()[t] ?? {};
   const figures = file.figures.filter((f) => !unusable(file, f));
   const open = figures.filter((f) => {
@@ -176,10 +177,14 @@ function prepare(store: Store, t: string): { company?: SharedCompany; why: strin
 /** What the owner can choose from */
 export function choices(store: Store): ShareChoice[] {
   const names = store.symbols();
-  return Object.keys(store.figures()).map((t) => {
-    const { company, why } = prepare(store, t);
-    return { t, name: names[t] ?? t, count: company?.figures.length ?? 0, why };
-  });
+  // A company that is only looked at is nobody else's business: it is not offered
+  const mine = new Set(store.watchlist());
+  return Object.keys(store.figures())
+    .filter((t) => mine.has(t))
+    .map((t) => {
+      const { company, why } = prepare(store, t);
+      return { t, name: names[t] ?? t, count: company?.figures.length ?? 0, why };
+    });
 }
 
 /** The exact text of the file for the chosen companies */

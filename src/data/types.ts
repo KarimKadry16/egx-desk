@@ -342,6 +342,8 @@ export interface Data {
   YIELD2: Record<string, number>;
   RATE: Record<string, Rating>;
   /** first watchlist, analysed stocks and holdings of a new visitor */
+  /** companies without a price whose figures were read already: how many still wait for the owner's check */
+  noPrice?: Record<string, number>;
   DEFAULT: string[];
   ASKED: string[];
   HOLD: Holdings;

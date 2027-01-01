@@ -15,6 +15,8 @@ describe.skipIf(!existsSync(join(from, 'figures.json')))('the file with the real
   const store = new Store(dir, join(dir, '.env'));
   for (const x of ['figures', 'checks', 'profiles', 'companies', 'growth', 'settings', 'symbols', 'analysts', 'gems'])
     if (existsSync(join(from, x + '.json'))) cpSync(join(from, x + '.json'), join(dir, 'local', x + '.json'));
+  // Only companies of the watchlist can be shared
+  cpSync(join(from, '../watchlist.md'), join(dir, 'watchlist.md'));
   const list = choices(store);
   const file = makeFile(
     store,

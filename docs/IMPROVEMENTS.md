@@ -126,3 +126,4 @@
 | Low       | Start at sign-in is tried with the start service of the Mac and on Windows at GitHub, not yet with a real sign-in                  | The owner, once                                                         |
 | Low       | The topics "Backup" and "Start by itself" have no video yet                                                                        | With the next recordings                                                |
 | Low       | The videos are not yet tried on a real iPhone                                                                                      | The owner, once                                                         |
+| Low       | Figures of a company without a price are shown one by one on "Check figures", but its page with all results needs the price        | As soon as its price is loaded                                          |
