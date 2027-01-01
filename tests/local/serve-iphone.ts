@@ -35,6 +35,7 @@ w.store.changeSettings(
     },
     // Must never arrive on the iPhone
     metals: [{ kind: 'bar', what: 'g24', n: 1, g: 77.75, cur: 'EUR', d: '2025-02-03', paid: 3456.78 }],
+    reserve: { cash: 98765.4, spend: 4321.5, months: 6, sector: 40 },
   },
   '2026-12-27',
 );

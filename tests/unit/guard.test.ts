@@ -76,6 +76,11 @@ describe('privacy guard', { timeout: 30_000 }, () => {
     for (const x of ['20 grams of gold for €1,200', 'width 20, height 1350'])
       expect(findProblems('a', x, known, '')).toEqual([]);
     expect(localEntries({ metals: 'x' }, null).metals).toEqual([]);
+    // The cash reserve: both amounts together, in a text about it
+    const { cash } = localEntries({ reserve: { cash: 71000, spend: 8300, sector: 40 } }, null);
+    expect(findProblems('a', 'cash 71,000 and expenses of 8,300', { ...terms, cash }, '')).toHaveLength(1);
+    expect(findProblems('a', 'cash 71,000 and expenses of 9,000', { ...terms, cash }, '')).toEqual([]);
+    expect(localEntries({ reserve: { cash: 71000 } }, null).cash).toEqual([]);
     const links = privateLinks(
       { XAAA: { ratings: [{ link: 'https://example.com/a' }] } },
       { XAAA: { budget: { source: ['Paper', 'https://example.com/b'] } }, XBBB: {} },

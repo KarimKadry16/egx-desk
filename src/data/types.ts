@@ -61,6 +61,8 @@ export interface Stock {
   roe?: number;
   /** debt to equity */
   de?: number;
+  /** the newest checked profit and that of the same time one year before, EGP. `plain`: without a one-off gain the company states. */
+  result?: { now: number; before: number; period: string; plain?: true };
   /** last profit growth, % */
   grow?: number;
   bank?: number;
@@ -311,6 +313,8 @@ export interface Data {
   /** first purchases and pieces of gold of a new visitor. Without METALS the page has no such part, as on the iPhone. */
   TRADES?: Trades;
   METALS?: Piece[];
+  /** only on the owner's Mac: own figures on “Economic cycle” */
+  OWN?: true;
   markets: Markets;
   cycle: CyclePage;
   BRIEF: { a: Section; b: Section[]; c: Section[]; l: Source[] };

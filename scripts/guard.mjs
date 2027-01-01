@@ -53,6 +53,7 @@ if (terms) {
   const own = localEntries(optional('settings.json'), optional('figures.json'));
   terms.holdings.push(...own.holdings);
   terms.metals = own.metals;
+  terms.cash = own.cash;
   for (const x of own.figures) terms.figures.add(x);
   terms.links = privateLinks(
     optional('analysts.json'),

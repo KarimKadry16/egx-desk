@@ -354,6 +354,13 @@ describe('entered figures', () => {
     expect(page().proposed).toBeUndefined();
     c.act({ remove: { kind: 'growth', id: '2026-Q2' } });
     expect(page().proposed).toBeUndefined();
+    c.act({ kind: 'growth', q: '2026-Q2', v: 5, source });
+    // A longer list later shows only what is new
+    writeFileSync(
+      file,
+      JSON.stringify({ growth: [{ q: '2026-Q2', v: 5, source }], jobs: [{ q: '2025-Q3', v: 7, source }] }),
+    );
+    expect(page().proposed!.list.map((x) => x.text)).toEqual(['Unemployment, Jul to Sep 2025: 7%']);
   });
 });
 

@@ -497,6 +497,34 @@ const VIDEOS: Scene[] = [
     },
   },
   {
+    // The program must not contain the name of the source of the sectors in a recording
+    ...{ id: 'reserve', copy: 'own', site: 'own', kind: 'cycle', hash: 'cycle', hide: '#cycle-sectors' },
+    async play(s, page) {
+      const own = page.locator('#own-reserve');
+      await s.explain('“Economic cycle” can also show your own figures.', page.locator('#cycle-own h2'), 3);
+      await s.say('1. Enter your cash reserve and the expenses of one month.', 0.8);
+      await s.show(own);
+      await s.type(page.locator('#own-cash'), '60000');
+      await s.type(page.locator('#own-spend'), '12000');
+      await s.say('2. Choose your own target, in months.', 0.5);
+      await s.type(page.locator('#own-months'), '6');
+      await page.locator('#own-months').blur();
+      await s.explain('60,000 divided by 12,000 is 5 months. That is below the target.', own, 4.5, FRAME);
+      await s.explain(
+        '3. Your shares by sector. A sector from your own limit on is marked.',
+        page.locator('#own-sectors'),
+        5,
+        {
+          top: 60,
+        },
+      );
+      const ask = (q: string) => page.locator(`[data-question=${q}]`);
+      await s.explain('4. Below each question under “What to check” stands your figure.', ask('cash'), 4, FRAME);
+      await s.explain('“Not counted” says for which company a figure is missing.', ask('debt'), 4.5, FRAME);
+      await s.explain('These amounts stay on this Mac. This is no advice to buy or sell.', undefined, 4);
+    },
+  },
+  {
     ...{ id: 'gems', copy: 'own', site: 'own', kind: 'gems', hash: 'gems' },
     async play(s, page) {
       const card = page.locator('#g-XGAA');

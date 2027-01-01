@@ -145,6 +145,8 @@
 - Certainty is low close to a limit (0.3 points), with high price pressure, with missing figures, or if two figures speak against the phase.
 - Recession: smaller than one year before, two quarters in a row.
 - Private copies load the output of Egypt from the International Monetary Fund, one small request a week, no EODHD request. Newer growth rates, interest rate decisions and unemployment are entered by hand with their source. If entered and loaded growth differ by more than 0.3 points, they are not joined, and the page says so.
+- Only on the owner's Mac: below each question the own figure ("2 of 3 companies"), with the companies that are not counted and the reason. Debt, dividend, share of one company, limits and signals use the rules that already exist. New are the cash reserve in months of expenses with an own target, and an own limit for one sector (40% at first, "my own limit, not an official one"). The code is `src/calc/cycle-own.ts` and `src/views/cycle-own.ts`. Nothing of it is sent to the iPhone, to the copy for Windows, to notices or to "Share figures", and the demo does not contain the code.
+- Profit in the checklist: the newest checked result against the same time one year before, in pounds, not adjusted for inflation.
 - Reminders: a quarter that is missing for more than 100 days after its end, and an interest rate older than 60 days.
 - Every new result is saved in `private/local/cycle.json` with date and version of the rule, never changed, and compared after two more quarters.
 - The page says that the past uses figures corrected later, so the rule would have been worse at the time.

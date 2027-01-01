@@ -465,6 +465,14 @@ export function companyFigures({
   // A company that states a one-off gain itself: growth without it
   const change = (x?: number) => (x != null && before! > 0 ? (x / before! - 1) * 100 : undefined);
   const plain = num('profitPlain');
+  const newProfit = good('profit', true);
+  const newBefore = good('profitBefore', true);
+  const result = (): Stock['result'] => {
+    if (newProfit && newBefore) return { now: amount(newProfit), before: amount(newBefore), period: newProfit.period };
+    const now = plain ?? profit;
+    if (now == null || before == null) return undefined;
+    return { now, before, period: find('profit')!.period, ...(plain == null ? {} : { plain: true as const }) };
+  };
   const printed = {
     ...(calculated ? { eps: ownEps, ...(epsFigure ? { asPrinted: amount(epsFigure) } : {}) } : {}),
     ...(addBack ? { equity: ownEquity, equityUsed: equity } : {}),
@@ -477,6 +485,7 @@ export function companyFigures({
       // Same definition as in the mockup: earnings per share divided by equity per share
       roe: eps != null && bv! > 0 ? (eps / bv!) * 100 : undefined,
       grow: change(plain ?? profit),
+      result: result(),
       ...(Object.keys(printed).length ? { printed } : {}),
       ...(recent ? { last12: recent } : {}),
       ...(newest

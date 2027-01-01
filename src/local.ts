@@ -17,6 +17,7 @@ import { noticeBox } from './views/notices';
 import { backupDue, backupPage } from './views/backup';
 import { companyFigures, sharePage, type FriendNote, type ShareState } from './views/share';
 import { welcome } from './views/welcome';
+import { ownCycle } from './views/cycle-own';
 import './styles.css';
 import './own.css';
 
@@ -188,12 +189,15 @@ async function run() {
   let note: FriendNote | undefined;
   let sharing: ShareState = { chosen: new Set(), messages: [] };
   iphoneOn(onText(iphone));
-  const topics = ownTopics(pack ? 'windows' : 'mac').filter((x) => page.data.METALS || x.id !== 'metals');
+  const topics = ownTopics(pack ? 'windows' : 'mac').filter(
+    (x) => (page.data.METALS || x.id !== 'metals') && (page.data.OWN || x.id !== 'reserve'),
+  );
   const show = start(page.data, topics, videos, {
     files: { saveWatch: (tickers) => (phone ? undefined : void step('watchlist', { tickers })), saved, save },
     panel: () =>
       html`${backupDue(page.backup)}${noticeBox(page.notices, !pack)}${panel(page.status, messages, parts, waiting(), openRatings())}`,
     indexCheck,
+    ownCycle,
     tabs: [
       ...(pack ? [{ id: 'welcome', title: 'Start and key', view: () => welcome(page, page.pack!, messages) }] : []),
       pack

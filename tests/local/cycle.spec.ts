@@ -42,10 +42,39 @@ test('prepared figures with one click, own entries, reminder and removal', async
   await expect(page.locator('#cycle-check')).toContainText('Did the company get worse, or only the price?');
   await expect(page.getByRole('button', { name: 'Downturn' })).toBeFocused();
 
+  // Own reserve and own limit: saved when the field is left, wrong entries are refused
+  await expect(page.locator('[data-own=cash]')).toContainText('Not entered yet: cash reserve');
+  await page.getByRole('button', { name: 'Enter my reserve' }).click();
+  await expect(page.locator('#own-cash')).toBeFocused();
+  await page.locator('#own-cash').fill('60000');
+  await page.locator('#own-cash').press('Tab');
+  await expect(page.locator('#own-spend')).toBeFocused();
+  await page.locator('#own-spend').fill('12000');
+  await page.locator('#own-spend').press('Tab');
+  await page.locator('#own-months').fill('6');
+  await page.locator('#own-months').press('Tab');
+  await expect(page.locator('[data-own=cash]')).toContainText('Your reserve covers 5.0 months of expenses.');
+  await page.locator('#own-sector').fill('0');
+  await page.locator('#own-sector').press('Tab');
+  await expect(page.locator('#own-sectors [role=alert]')).toContainText('Not saved');
+  await page.locator('#own-sector').fill('55');
+  await page.locator('#own-sector').press('Tab');
+  await expect(page.locator('#own-sectors [role=alert]')).toHaveCount(0);
+
+  // The dashed line runs through no number, also when the usual level is close to a bar
+  const crossed = await page.locator('#cycle-bars').evaluate((box) => {
+    const line = box.querySelector('path[stroke-dasharray]')!.getBoundingClientRect();
+    const all = [...box.querySelectorAll('.n')].map((x) => x.getBoundingClientRect());
+    return [all.length > 5, all.filter((x) => x.top + 3 < line.top && x.bottom - 4 > line.top).length];
+  });
+  expect(crossed).toEqual([true, 0]);
+
   await page.getByRole('button', { name: 'Remove: Growth, Jul to Sep 2026' }).click();
   await expect(page.locator('#cycle-enter')).not.toContainText('Growth, Jul to Sep 2026');
   await page.reload();
   await expect(page.locator('#cycle-bars')).toContainText('5.3');
   await expect(page.locator('#cycle-proposed')).toHaveCount(0);
+  await expect(page.locator('#own-cash')).toHaveValue('60000');
+  await expect(page.locator('#own-sector')).toHaveValue('55');
   expect(errors).toEqual([]);
 });

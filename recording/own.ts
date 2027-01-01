@@ -6,6 +6,7 @@ import { figureId, seal } from '../local/figures.ts';
 import { Iphone } from '../local/iphone.ts';
 import { localServer } from '../local/server.ts';
 import type { CompanyFigures, FigureKey, GemCompany, GemPart } from '../local/types.ts';
+import { addQuarters } from '../src/calc/cycle.ts';
 import type { Row } from '../src/calc/prices.ts';
 import type { Analyst } from '../src/data/types.ts';
 import { bars, days, figure, gem, index, weekdays, world } from '../tests/local/world.ts';
@@ -15,7 +16,8 @@ export const NOW = '2026-12-26T14:00:00Z';
 /** A Friday: the day on which the prices of "Hidden gems" are loaded */
 export const FRIDAY = '2027-01-01T09:00:00Z';
 const LAST = '2026-12-24';
-export type Kind = 'portfolio' | 'sales' | 'full' | 'check' | 'split' | 'gems' | 'metals' | 'late' | 'year' | 'iphone';
+export type Kind =
+  'portfolio' | 'sales' | 'full' | 'check' | 'split' | 'gems' | 'cycle' | 'metals' | 'late' | 'year' | 'iphone';
 
 /** Per share in EGP; `shares` in million. Amber Mills and Blue Quay are the companies of the examples in the Handbook. */
 type Company = { name: string; sector: string; price: number; eps: number; before: number; equity: number };
@@ -164,7 +166,9 @@ export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>)
     for (const [t, file] of Object.entries(files)) {
       if (kind === 'check' && t === 'XAAA') continue;
       for (const f of file.figures)
-        w.store.saveCheck(t, figureId(f), { answer: 'correct', seal: seal(file, f), at: '' }, '2026-12-24');
+        // One figure is not confirmed, to show how the page names it
+        if (!(kind === 'cycle' && t === 'XBBB' && f.key === 'debt'))
+          w.store.saveCheck(t, figureId(f), { answer: 'correct', seal: seal(file, f), at: '' }, '2026-12-24');
     }
     for (const [name, picture] of pictures) save(w.store.picture('XAAA', name), picture);
     w.setGrowth(
@@ -193,6 +197,13 @@ export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>)
   if (kind === 'metals')
     w.store.changeCpi((f) => Object.assign(f, { months: months(100, 103), approved: '2026-12-20' }), 'AT');
   if (kind === 'gems') gems(w, pictures);
+  // Invented growth: 3% for years, then 5%, then a little less. This is a slowdown.
+  if (kind === 'cycle')
+    w.store.changeCycle((f) => {
+      const growth = [...Array<number>(14).fill(3), 5, 5, 4.4, 4.2];
+      for (let i = 0; i < growth.length; i++)
+        f.growth[addQuarters('2022-Q2', i)] = { v: growth[i]!, source: 'Invented office' };
+    });
   let iphone: Iphone | undefined;
   if (kind === 'iphone') {
     iphone = new Iphone(w.store, {

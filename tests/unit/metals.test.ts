@@ -317,13 +317,17 @@ describe('the iPhone gets nothing about it', () => {
 
   it('what it receives is letter by letter the same with and without entries', () => {
     const page = (metals?: Piece[]) => {
-      const { w } = open({ trades, ...(metals ? { metals } : {}) });
+      const { w } = open({
+        trades,
+        ...(metals ? { metals, reserve: { cash: 8765.43, spend: 987.65, months: 6, sector: 41 } } : {}),
+      });
       if (metals)
         w.store.changeCpi((f) => Object.assign(f, { months: AUSTRIA, approved: TODAY, tried: NOW, error: 'x' }), 'AT');
       return JSON.stringify(forPhone(compose(w.store, w.api, w.clock.now)));
     };
     expect(page([secret])).toBe(page());
-    expect(page([secret])).not.toMatch(/metals|cpiEuro|7654|43\.21/i);
+    expect(page([secret])).not.toMatch(/metals|cpiEuro|7654|43\.21|reserve"|8765|987\.65/i);
+    expect(page([secret])).not.toContain('"OWN"');
     const mac = open({ metals: [secret] }).w;
     expect(JSON.stringify(compose(mac.store, mac.api, mac.clock.now))).toContain('7654.32');
   });

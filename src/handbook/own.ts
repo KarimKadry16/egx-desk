@@ -5,6 +5,30 @@ import type { Copy, Topic } from './types';
 
 const MAC: Topic[] = [
   {
+    id: 'reserve',
+    title: 'My reserve and my sectors',
+    chapter: 'Compare and judge',
+    // A part of “Economic cycle”, whose own topic comes first
+    pages: ['cycle'],
+    what: 'Your own figures on “Economic cycle”: the answer to each question under “What to check”, how long your cash lasts, and your shares by sector.',
+    steps: [
+      'Open “Economic cycle” and go to “My cash reserve”.',
+      'Enter “Cash reserve” and “Expenses of one month” in the same currency, and “My target, in months”. Each field is saved when you leave it.',
+      'Look at “My shares by sector”. Under “Mark a sector from, %” you can choose your own limit.',
+      'Go to “What to check” and read your figure below each question. Another phase has other questions.',
+    ],
+    read: [
+      'Example: a reserve of 60,000 and expenses of 12,000 a month last 5 months. With a target of 6 months the line is marked.',
+      'Example: 2 of 3 companies means that only 3 have the checked figures for this question. “Not counted” names the others and says what is missing.',
+      'The limits are those you know: debt from “Compare my stocks”, one company above 25% as in the planner, your lower and upper limit from the valuation. Only the limit for a sector is new. It is your own, not an official one.',
+      '“Strongly” in the table: such companies often move more than the whole market, up in good phases and down in bad ones. No general pattern means that the sector contains very different companies.',
+    ],
+    not: [
+      'It is no advice to buy or sell. A marked line is only a reason to look closer.',
+      'Your amounts stay on this Mac. They are not on the iPhone, not in notices and not in “Share figures”. A backup contains them, protected by your password.',
+    ],
+  },
+  {
     id: 'check',
     title: 'Check figures',
     chapter: 'My companies',
@@ -65,7 +89,7 @@ const MAC: Topic[] = [
       'The other person sees “Checked by the sender, not by you”, and each figure links to its report.',
     ],
     not: [
-      'The file contains nothing about your number of shares, purchases, dividends you received, gains, key, prices, settings, growth rates, opinions of analysts or Hidden gems.',
+      'The file contains nothing about your number of shares, cash, purchases, dividends you received, gains, key, prices, settings, growth rates, opinions of analysts or Hidden gems.',
     ],
   },
   {
