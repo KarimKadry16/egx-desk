@@ -27,6 +27,12 @@ export interface Stock {
   eps?: number;
   /** why there are no company figures. Then nothing that needs them is calculated. */
   missing?: string;
+  /** the same in a few words, for a list */
+  short?: string;
+  /** comparisons inside the report that are possible although `missing` is set */
+  inside?: Inside;
+  /** which figure is missing for a comparison, and what the owner has to do */
+  open?: Partial<Record<Need, string>>;
   /** why there is no model value although there are company figures */
   wait?: string;
   /** figures from the company's reports, as shown on the page */
@@ -62,7 +68,7 @@ export interface Stock {
   /** debt to equity */
   de?: number;
   /** the newest checked profit and that of the same time one year before, EGP. `plain`: without a one-off gain the company states. */
-  result?: { now: number; before: number; period: string; plain?: true };
+  result?: Result;
   /** last profit growth, % */
   grow?: number;
   bank?: number;
@@ -88,6 +94,33 @@ export interface Stock {
   links?: Source[];
   risk: string;
 }
+
+/** `from` and `to`: first and last day, if the report says them */
+export interface Result {
+  now: number;
+  before: number;
+  period: string;
+  plain?: true;
+  from?: string;
+  to?: string;
+}
+/**
+ * Figures that are only compared with each other, inside the same report. They need no exchange rate and no number of
+ * shares of today. Never used beside a price.
+ */
+export interface Inside {
+  /** not Egyptian pounds */
+  cur?: string;
+  /** the number of shares changed on this day, after the report */
+  before?: string;
+  eps?: number;
+  dps?: number;
+  fcf?: number;
+  de?: number;
+  bank?: number;
+  result?: Result;
+}
+export type Need = 'debt' | 'dps' | 'eps' | 'fcf' | 'profit';
 
 /** A published opinion of a named bank, broker or research house */
 export interface Analyst {
