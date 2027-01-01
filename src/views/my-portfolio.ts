@@ -7,6 +7,7 @@ import { html, joinHtml } from '../ui/html';
 import { priceDays } from './company-notes';
 import { colour, inflationNote, reasons, usable, WHY } from './gain-parts';
 import { monthText } from './inflation';
+import { worthPart } from './worth';
 import { hasMetals, metalItems, metalsPart, ownMetals, totalPanel } from './my-metals';
 
 /** Companies of the watchlist, then others with an entry */
@@ -53,7 +54,7 @@ export function book(c: Context) {
   const sold = list.filter((x) => !x.both).flatMap((x) => x.sold);
   return { list, counted, rows, sold, index, last: newest(index), all: gains(rows), done: gains(sold) };
 }
-type Book = ReturnType<typeof book>;
+export type Book = ReturnType<typeof book>;
 
 /** Shares still owned */
 function totals({ all, rows, list, counted, last }: Book) {
@@ -107,7 +108,8 @@ function totals({ all, rows, list, counted, last }: Book) {
     </div>
     <p class="small dim" style="margin-top:10px">
       Amounts in EGP. Gains are since each purchase, not per year. EGX Desk adds no fees itself: they are included if
-      the price you entered already contains them. Tax is not included.
+      the price you entered already contains them. Only if it does not, enter them at the purchase, so that nothing
+      counts twice. Tax is not included.
     </p>`;
 }
 
@@ -187,6 +189,7 @@ function purchase(x: Book['list'][number], i: number, today: string) {
       ${field('Date of purchase', html`<input type="date" min="1992-01-01" max="${today}" value="${buy.d ?? ''}" ${at} data-k="d" id="buy-${t}-${i}-d" />`)}
       ${field('Shares', html`<input type="number" min="0" step="any" value="${buy.n}" ${at} data-k="n" id="buy-${t}-${i}-n" />`)}
       ${field('Price paid for a share, EGP', html`<input type="number" min="0" step="any" value="${buy.p || ''}" ${at} data-k="p" id="buy-${t}-${i}-p" />`)}
+      ${field('Fees, EGP, if not in the price', html`<input type="number" min="0" step="any" value="${buy.fee ?? ''}" ${at} data-k="fee" id="buy-${t}-${i}-fee" />`)}
     </div>
     ${buy.d ? '' : html`<p style="color:var(--mid);margin:12px 0 0"><b>Date missing.</b> No real gain for this purchase. The number is taken as today’s shares. When you add the date, enter shares and price as they were on that day.</p>`}
     ${closed(buy.d) ? html`<p style="color:var(--mid);margin:12px 0 0">This day was a Friday or Saturday, when the exchange is closed. Please check the date.</p>` : ''}
@@ -196,7 +199,8 @@ function purchase(x: Book['list'][number], i: number, today: string) {
       problem || !r || !g
         ? ''
         : html`<p style="margin:12px 0 0" data-result>
-            Paid EGP ${f(r.cost, 0)}, worth EGP ${f(r.value, 0)}.
+            Paid EGP ${f(r.cost, 0)}, ${buy.fee ? 'with the fees you entered' : 'fees included in the price'}, worth EGP
+            ${f(r.value, 0)}.
             ${g.price ? html`Price gain <b>${pc(g.price.pct!)}</b>, with dividends <b>${pc(g.total!.pct!)}</b>, ` : ''}real
             gain
             ${g.real ? html`<b>${pc(g.real.pct!)}</b>. Prices rose by ${f(r.real!.rise, 1)}% since the purchase.` : html`<b>–</b> (${WHY[r.why!]}).`}
@@ -292,7 +296,7 @@ function forms(c: Context, today: string) {
         Enter shares and price as they were on that day. Confirmed splits and free shares are added by the program.
       </p>
       <div class="sl">
-        ${field('Company', choose)}${field('Date, if you know it', date(''))}${field('Shares', number('n'))}${field('Price paid for a share, EGP', number('p'))}
+        ${field('Company', choose)}${field('Date, if you know it', date(''))}${field('Shares', number('n'))}${field('Price paid for a share, EGP', number('p'))}${field('Fees, EGP, if not in the price', number('fee', false))}
       </div>
       <div class="row" style="margin-top:14px"><button class="go">Add purchase</button><span role="status"></span></div>
     </form>
@@ -349,7 +353,7 @@ export function myPortfolio(c: Context) {
     ${list.length ? html`<h2 style="margin:30px 0 8px">My shares</h2>` : ''}
     ${
       b.list.length
-        ? html`${b.rows.length || b.sold.length ? html`${inflationNote(b.last, cpi.today)}${b.rows.length ? totals(b) : ''}${realised(b)}` : ''}
+        ? html`${b.rows.length || b.sold.length ? html`${inflationNote(b.last, cpi.today)}${b.rows.length ? totals(b) : ''}${realised(b)}${worthPart(c, b)}` : ''}
             <h2 style="margin:26px 0 8px">Purchases, dividends and sales</h2>
             ${b.list.map((x) => company(x, cpi.today))}`
         : html`<p>You have not entered a purchase yet.</p>`

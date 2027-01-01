@@ -24,6 +24,7 @@ import type {
   CpiFile,
   CycleFile,
   CycleProposed,
+  IndexValue,
   GemFile,
   GemHistory,
   GemLimits,
@@ -265,6 +266,10 @@ export class Store {
     change(f);
     this.write('cycle.json', f);
   }
+  /** closing values of the index from before the stored prices, confirmed by the owner */
+  indexOlder = () => this.read<IndexValue[]>('index-older.json', []);
+  saveIndexOlder = (x: IndexValue[]) => this.write('index-older.json', x);
+  worthProposed = () => this.read<{ index?: IndexValue[] }>('worth-proposed.json', {});
   cycleProposed = () => this.read<Partial<CycleProposed>>('cycle-proposed.json', {});
 
   /** world prices of gold, silver and oil, and two exchange rates */

@@ -186,6 +186,39 @@ export const both = (own: boolean): Topic[] => [
     ],
   },
   {
+    id: 'worth',
+    title: 'Was it worth it?',
+    chapter: 'My money',
+    // A part of “My portfolio”, whose own topic comes first
+    pages: ['portfolio'],
+    what: 'Your shares beside the same money on the same days in the share index and in a bank deposit.',
+    steps: [
+      'Open “My portfolio” and go to “Was it worth it?”.',
+      ...(own
+        ? [
+            'If prepared figures are shown, open their links, compare them, and press “These figures are right: use them”.',
+          ]
+        : []),
+      'Read the sentence at the top, then the table.',
+      'Compare “My shares, with dividends” with “Bank deposit”, and “My shares, without dividends” with the index below it.',
+      'Open “Each company” to see one line for every company.',
+      'Enter the fees of a purchase only if they are not in the price already. Then nothing counts twice.',
+    ],
+    read: [
+      'Example: you paid EGP 1,000 for Amber Mills. The shares are worth EGP 1,300 today, so the gain without dividends is 30%. With a dividend of EGP 100 it is 40%.',
+      'If the index rose from 1,000 to 1,500 points since that day, the same EGP 1,000 would have gained 50% there. The shares gained less than the index.',
+      'The index contains no dividends. That is why your gain without dividends stands beside it.',
+      '**Per year:** the one yearly rate that fits to all your payments and their days. It is shown only if your money was invested for 365 days or longer on average.',
+      'All four lines are about the same purchases. A purchase without an index value or a deposit rate is left out of all four and named. All purchases together then stand in a second table.',
+    ],
+    not: [
+      'It does not say what comes next. A good or bad result of the past can turn.',
+      'A normal bank account may pay less than the deposit rate of the central bank. Tax is not counted.',
+      'Gold and silver are not part of it.',
+      'It is no advice to buy or sell.',
+    ],
+  },
+  {
     id: 'sales',
     title: 'Sold shares',
     chapter: 'My money',

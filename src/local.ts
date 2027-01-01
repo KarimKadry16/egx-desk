@@ -361,10 +361,10 @@ async function run() {
       return '';
     }
   };
-  /** Economic cycle: a figure entered, removed or confirmed */
-  const cycle = async (body: unknown) => {
+  /** Economic cycle and “Was it worth it?”: a figure entered, removed or confirmed */
+  const cycle = async (body: unknown, part = 'cycle') => {
     try {
-      const done = await post('cycle', body);
+      const done = await post(part, body);
       const message: string = (await done.json()).messages?.[0] ?? '';
       if (!done.ok || message === 'Not saved.') throw new Error();
       if (['Saved.', 'Removed.'].includes(message)) take(await (await fetch('/api/page')).json());
@@ -540,6 +540,11 @@ async function run() {
     } else if (d.cycleConfirm) {
       await cycle({ confirm: d.cycleConfirm });
       document.getElementById('cycle-today')?.scrollIntoView({ block: 'center' });
+    } else if (d.worthConfirm) {
+      await cycle({ confirm: d.worthConfirm }, 'worth');
+      const part = document.getElementById('worth');
+      part?.scrollIntoView();
+      part?.querySelector('h2')?.focus({ preventScroll: true });
     } else if (d.cycleRemove) {
       await cycle({ remove: { kind: d.cycleRemove, id: d.id } });
       document.querySelector<HTMLElement>('#cycle-enter summary')?.focus({ preventScroll: true });

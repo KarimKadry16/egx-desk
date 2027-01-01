@@ -112,6 +112,13 @@ export type CycleProposed = Record<
   'growth' | 'jobs' | 'rate',
   { q?: string; d?: string; v?: number; by?: number; source?: string; url?: string }[] | undefined
 >;
+/** One closing value of the index from before the stored prices. private/local/index-older.json, worth-proposed.json */
+export interface IndexValue {
+  d: string;
+  v: number;
+  source: string;
+  url: string;
+}
 /** private/local/cpi.json: consumer price index by month, and what the owner has compared */
 export interface CpiFile {
   months: Record<string, number>;

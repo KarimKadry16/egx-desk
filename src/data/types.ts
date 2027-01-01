@@ -289,6 +289,15 @@ export interface Markets extends Record<'gold' | 'silver' | 'brent' | 'pound' | 
   load?: { count: number; why: string };
 }
 
+/** Closing values of the index, oldest first. `older`: confirmed values from before the stored ones, with their source */
+export interface WorthPage {
+  name: string;
+  closes: DayValue[];
+  older: { d: string; v: number; source: string; url: string }[];
+  /** prepared figures the owner has not confirmed yet */
+  proposed?: { seal: string; list: { text: string; source: string; url?: string }[] };
+}
+
 /** ticker: [number of shares, average cost] */
 export type Holdings = Record<string, number[]>;
 
@@ -317,6 +326,8 @@ export interface Data {
   OWN?: true;
   markets: Markets;
   cycle: CyclePage;
+  /** “Was it worth it?”: what the own purchases are compared with */
+  worth?: WorthPage;
   BRIEF: { a: Section; b: Section[]; c: Section[]; l: Source[] };
   META: Meta;
 }

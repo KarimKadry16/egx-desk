@@ -6,6 +6,7 @@ import { autoStatus } from './auto.ts';
 import type { Eodhd } from './eodhd.ts';
 import { cpiPage } from './cpi.ts';
 import { cyclePage } from './cycle.ts';
+import { worthPage } from './worth.ts';
 import { companyAnalysts } from './analysts.ts';
 import { companyFigures } from './figures.ts';
 import { gemsPage } from './gems.ts';
@@ -208,6 +209,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
         // Only the owner's own Mac asks for cash and shows own figures beside the questions
         ...(store.pack ? {} : { OWN: true as const }),
         cycle: cyclePage(store, now),
+        worth: worthPage(store, now),
         markets: marketsPage(store, api.left(), now),
       },
       INDEX: shown.map((r) => [short(r[0]), r[4]]),
@@ -257,7 +259,10 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
 
 /** The iPhone gets nothing about own gold and silver and the own cash reserve, also not that there are such parts */
 export function forPhone(page: Page): Page {
-  const { METALS: _list, cpiEuro: _index, OWN: _mac, ...data } = page.data;
+  const { METALS: _list, cpiEuro: _index, OWN: _mac, ...rest } = page.data;
+  // There is nothing to confirm on a phone that only looks
+  const { proposed: _wait, ...worth } = rest.worth ?? { name: '', closes: [], older: [] };
+  const data = { ...rest, worth };
   if (!page.settings) return { ...page, data };
   const { metals: _own, goldBox: _box, reserve: _cash, ...settings } = page.settings;
   return { ...page, data, settings };

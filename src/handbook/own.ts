@@ -437,7 +437,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
       ],
       not: [
         'The newest months of inflation are missing, because the price index is published some weeks later. They are never estimated. Until they arrive, the real gain looks a little too high.',
-        'EGX Desk adds no fees itself. They are included if the price you entered already contains them.',
+        'EGX Desk adds no fees itself. They are included if the price you entered already contains them. Only if it does not, enter them under “Fees, EGP, if not in the price”.',
         'Tax is not included, and gains are not per year.',
       ],
     },
