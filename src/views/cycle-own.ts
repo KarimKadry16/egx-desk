@@ -6,8 +6,10 @@ import {
   dear,
   debt,
   dividends,
+  fromInside,
   parts,
   profit,
+  real,
   reacts,
   reserve,
   setOwn,
@@ -20,6 +22,7 @@ import type { Context, OwnCycleParts } from '../state';
 import { f } from '../ui/format';
 import { html, type Html } from '../ui/html';
 import { priceDays } from './company-notes';
+import { usable } from './gain-parts';
 
 /** Companies of which the owner has shares now */
 function owned({ state }: Context): Mine[] {
@@ -54,6 +57,17 @@ function count(x: Found, one: string, more: string, which = 'companies'): [main:
     gaps,
   ];
 }
+/** Said beside an answer that counts a company with a report in another currency, or from before a merger */
+const notes = (x: Found, list: Mine[]) =>
+  fromInside(list)
+    .filter((y) => !x.gaps.some((g) => g.t === y.t))
+    .map(
+      (y) =>
+        `${y.t}: ${[
+          ...(y.cur ? [`compared in ${y.cur}, as in its report`] : []),
+          ...(y.before ? [`figures from before ${y.before}, when its number of shares changed`] : []),
+        ].join('; ')}.`,
+    );
 const months = (x: number) => `${f(x, 1)} ${x === 1 ? 'month' : 'months'}`;
 
 function cashAnswer({ state }: Context): [string, string[], boolean?] {
@@ -103,7 +117,11 @@ function figure(c: Context, q: string): [main: string, below: string[], mark?: b
     const x = debt(list, filter.de);
     const much = `more debt than ${filter.de} times`;
     const [main, below] = count(x, `has ${much} its equity`, `have ${much} their equity`);
-    return [main, ['The limit is the one you chose on “Compare my stocks”.', ...below], x.yes.length > 0];
+    return [
+      main,
+      ['The limit is the one you chose on “Compare my stocks”.', ...notes(x, list), ...below],
+      x.yes.length > 0,
+    ];
   }
   if (q === 'div') {
     const x = dividends(list);
@@ -113,22 +131,35 @@ function figure(c: Context, q: string): [main: string, below: string[], mark?: b
       'pay more than their profit or their free cash flow',
     );
     const none = x.none.length ? [`No dividend: ${x.none.join(', ')}.`] : [];
-    return [main, [...none, ...below], x.yes.length > 0];
+    return [main, [...none, ...notes(x, list), ...below], x.yes.length > 0];
   }
   if (q === 'dear') return count(dear(list, assume), 'is at or above my upper limit', 'are at or above my upper limit');
-  const nominal = 'In pounds, not adjusted for inflation.';
+  const nominal = 'In the currency of the report, not adjusted for inflation.';
   if (q === 'profit') {
+    const x = profit(list);
+    const grown = real(list, c.data.cpi ? usable(c.data.cpi) : {});
+    const [more, left] = count(grown, 'grew by more than inflation', 'grew by more than inflation');
     const [main, below] = count(
-      profit(list),
+      x,
       'has a higher profit than one year before',
       'have a higher profit than one year before',
     );
-    return [main, [nominal, ...below]];
+    return [
+      main,
+      [
+        nominal,
+        ...notes(x, list),
+        ...below,
+        ...(more === 'No figure yet.' ? ['More than inflation: no figure yet.'] : [more]),
+        ...left,
+        'Inflation: average of the price index in the months of the report, against the same months one year before.',
+      ],
+    ];
   }
   // “Did the company get worse, or only the price?”
   const x = worse(list);
   const [main, below] = count(x, 'has a lower profit than one year before', 'have a lower profit than one year before');
-  return [main, [nominal, ...below], x.yes.length > 0];
+  return [main, [nominal, ...notes(x, list), ...below], x.yes.length > 0];
 }
 
 const answer: OwnCycleParts['answer'] = (c, q) => {

@@ -107,7 +107,49 @@ describe('figures from the reports', () => {
     expect(calc(invented({ eps: { printed: '6' } }), { checks: old }).stock.eps).toBeUndefined();
   });
   it('does not mix currencies', () => {
-    expect(calc(invented({ profit: { currency: 'USD' } })).missing).toContain('reports in USD');
+    const mixed = calc(invented({ profit: { currency: 'USD' } }));
+    expect(mixed.missing).toContain('reports in USD');
+    // Two currencies in one report: nothing is compared
+    expect(mixed.stock.inside).toBeUndefined();
+  });
+  it('a report in dollars, or from before a merger: only comparisons inside the report, and no figure beside a price', () => {
+    const dollars = Object.fromEntries(
+      (['profit', 'profitBefore', 'eps', 'equity', 'dps'] as const).map((k) => [k, { currency: 'USD' }]),
+    );
+    const file = { ...invented(dollars), bank: false };
+    file.figures.push(figure({ key: 'debt', printed: '5,000', currency: 'USD' }));
+    const r = calc(file);
+    expect(r.stock.inside).toMatchObject({
+      cur: 'US dollars',
+      eps: 5,
+      dps: 2,
+      de: 0.25,
+      result: { now: 5000, before: 4000 },
+    });
+    expect(r.stock.short).toBe('its reports are in US dollars');
+    for (const k of ['eps', 'dps', 'bv', 'de', 'b', 'count', 'result'] as const) expect(r.stock[k], k).toBeUndefined();
+    const merged = calc(file, { counts: [{ date: '2026-11-02', shares: 1900 }] });
+    expect(merged.missing).toMatch(/changed by 90% on 2 Nov 2026.*reports in USD/);
+    expect(merged.stock.short).toBe(
+      'its reports are in US dollars, and the number of shares changed on 2 Nov 2026, after its last report',
+    );
+    expect(merged.stock.inside).toMatchObject({ before: '2 Nov 2026', de: 0.25 });
+    // While a split is not decided, nothing is compared
+    expect(calc(file, { stop: 'Waiting for your decision.' }).stock.inside).toBeUndefined();
+    expect(calc(invented()).stock.inside).toBeUndefined();
+  });
+  it('says which figure is missing and what to do', () => {
+    const file = { ...invented(), bank: false };
+    const checks = all(file);
+    checks.eps!.answer = 'wrong';
+    delete checks.profit;
+    const { open } = calc(file, { checks }).stock;
+    expect(open).toMatchObject({
+      debt: '“Debt” is not among the figures taken from its reports',
+      eps: expect.stringMatching(/^you marked “Earnings per share” \(.*\) as not correct$/),
+      profit: expect.stringMatching(/^please check “Profit” \(.*, page \d+\) on the page “Check figures”$/),
+    });
+    expect(open).not.toHaveProperty('dps');
   });
   it('warns when figures do not fit together or the number of shares differs from the broker app', () => {
     const warn = (file: CompanyFigures, more = {}) => calc(file, more).check!.warnings.join();

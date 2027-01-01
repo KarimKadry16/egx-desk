@@ -9,8 +9,10 @@ import {
   dear,
   debt,
   dividends,
+  inflation,
   parts,
   profit,
+  real,
   reacts,
   reserve,
   setOwn,
@@ -70,6 +72,43 @@ describe('the rules', () => {
     const x = mine({ XAAA: r(2, 1), XBBB: r(1, 1), XCCC: r(1, 2), XDDD: r(-1, -2), XEEE: {} });
     expect(found(profit(x))).toEqual(['XAAA,XDDD', 'XBBB,XCCC', 'XEEE']);
     expect(found(worse(x))).toEqual(['XCCC', 'XAAA,XBBB,XDDD', 'XEEE']);
+  });
+  it('a report in dollars counts inside the report, never beside a price', () => {
+    const inside = {
+      cur: 'US dollars',
+      before: '2 Nov 2026',
+      eps: 5,
+      dps: 6,
+      de: 2,
+      result: { now: 2, before: 1, period: 'Year 2025' },
+    };
+    const x = mine({ XAAA: { missing: 'x', short: 'its reports are in US dollars', inside }, XBBB: { missing: 'x' } });
+    const answers = [debt(x, 1), dividends(x), profit(x)];
+    expect(answers.map(found)).toEqual(Array(3).fill(['XAAA', '', 'XBBB']));
+    expect(answers.map((y) => y.yes[0]!.text)).toEqual([
+      '2.00, in US dollars',
+      'above earnings, in US dollars',
+      'Year 2025, in US dollars',
+    ]);
+    expect(dear(x, ASSUMPTIONS).gaps[0]).toEqual({ t: 'XAAA', why: 'its reports are in US dollars' });
+  });
+  it('profit against inflation: the average of the same months one year before', () => {
+    const index = { '2025-01': 100, '2025-02': 100, '2026-01': 110, '2026-02': 130, '2026-03': 200 };
+    expect(inflation('2026-01-01', '2026-02-28', index)).toBeCloseTo(20, 9);
+    expect(inflation('2026-01-01', '2026-03-31', index)).toBeUndefined();
+    const r = (now: number, before: number, more = {}) => ({
+      result: { now, before, period: '', from: '2026-01-01', to: '2026-02-28', ...more },
+    });
+    const x = mine({
+      XAAA: r(121, 100),
+      XBBB: r(119, 100),
+      XCCC: r(1, -1),
+      XDDD: r(200, 100, { to: '2026-03-31' }),
+      XEEE: r(200, 100, { from: undefined }),
+      XFFF: { missing: 'x', inside: { cur: 'US dollars', ...r(200, 100) } },
+    });
+    expect(found(real(x, index))).toEqual(['XAAA', 'XBBB', 'XCCC,XDDD,XEEE,XFFF']);
+    expect(real(x, index).yes[0]!.text).toBe('+21.0%, prices +20.0%');
   });
   it('signals: those of the valuation, and cheap only if the profit is not falling', () => {
     const [up, down] = [{ result: { now: 2, before: 1, period: '' } }, { result: { now: 1, before: 2, period: '' } }];
@@ -184,6 +223,21 @@ describe('the page', () => {
     const x = words(open(own, more).text());
     expect(x).toContain('None of 1 company has more debt than 1 times its equity.');
     expect(x).toContain('1 of 1 company pays more than its profit or its free cash flow: XAAA (above earnings).');
+  });
+  it('says “in US dollars” beside the answer, and how many grew by more than inflation', () => {
+    const more = (d: Data) => {
+      const result = { now: 3, before: 1, period: 'Year 2025', from: '2025-01-01', to: '2025-12-31' };
+      Object.assign(d.STOCKS.XAAA!, { inside: { cur: 'US dollars', before: '2 Nov 2026', de: 0.4, result } });
+    };
+    const x = words(open(own, more).text());
+    expect(x).toContain('None of 1 company has more debt than 1 times its equity.');
+    expect(x).toContain(
+      'XAAA: compared in US dollars, as in its report; figures from before 2 Nov 2026, when its number of shares changed.',
+    );
+    const y = ['Recovery', 'Upswing', 'Slowdown', 'Downturn'].map((p) => words(open(own, more).text(p))).join();
+    expect(y).toContain('1 of 1 company has a higher profit than one year before: XAAA (Year 2025, in US dollars).');
+    expect(y).toContain('More than inflation: no figure yet.');
+    expect(y).toContain('Not counted: profit in US dollars, so Egyptian inflation does not fit: XAAA.');
   });
   it('invents nothing without entries', () => {
     const x = words(open({}).text());

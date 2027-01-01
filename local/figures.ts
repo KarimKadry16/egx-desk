@@ -1,7 +1,7 @@
 // Figures from the companies' own reports. Only figures the owner has marked as correct are used.
 import { sharesChanged, splitFactor, type PriceEvent } from '../src/calc/prices.ts';
 import { above } from '../src/calc/scores.ts';
-import type { ReportRow, SharesCount, Stock } from '../src/data/types.ts';
+import type { Inside, Need, ReportRow, SharesCount, Stock } from '../src/data/types.ts';
 import { addDays, fullLabel } from './calendar.ts';
 import type { Answer, Checks, CompanyCheck, CompanyFigures, Figure, FigureKey, GrowthFile, YearEnd } from './types.ts';
 
@@ -44,6 +44,7 @@ const NAMES: Record<FigureKey, [name: string, meaning: string]> = {
     'Stated by the company itself. It is used for the growth score, instead of the printed profit.',
   ],
 };
+const moneyName = (code: string) => ({ USD: 'US dollars', EUR: 'euros' })[code] ?? code;
 const UNITS: Record<number, string> = { 0.01: 'piasters', 1: '', 1000: 'thousand', 1e6: 'million', 1e9: 'billion' };
 const DAY = /^\d{4}-\d\d-\d\d$/;
 
@@ -244,17 +245,40 @@ export function companyFigures({
   const dpsDigits = paid ? digits(paid) : 2;
   const foreign = list.find((f) => usable(f) && f.currency && f.currency !== 'EGP');
 
+  const inDollars = foreign
+    ? `The company reports in ${foreign.currency}. An exchange rate with a source is needed first.`
+    : '';
   const missing = changed
-    ? `Not reliable yet: the number of shares changed by ${changed.change.toFixed(0)}% on ${fullLabel(changed.date)}${changed.reason ? ` (${changed.reason})` : ''}. The company figures must include this first.`
+    ? `Not reliable yet: the number of shares changed by ${changed.change.toFixed(0)}% on ${fullLabel(changed.date)}${changed.reason ? ` (${changed.reason})` : ''}. The company figures must include this first.${foreign ? ` ${inDollars}` : ''}`
     : !list.length
       ? 'No checked company figures yet. They will come from the companies’ own reports.'
       : foreign
-        ? `The company reports in ${foreign.currency}. An exchange rate with a source is needed first.`
+        ? inDollars
         : eps == null && bv == null && dps == null
           ? 'The company figures wait for your check on the page “Check figures”.'
           : stop
             ? `${stop} Until then the figures per share may not fit the price.`
             : '';
+
+  const short = [
+    ...(foreign ? [`its reports are in ${moneyName(foreign.currency!)}`] : []),
+    ...(changed ? [`the number of shares changed on ${fullLabel(changed.date)}, after its last report`] : []),
+  ].join(', and ');
+  /** Which figure is missing, and what the owner has to do. Nothing if all can be used. */
+  const need = (...keys: [FigureKey, boolean?][]) => {
+    for (const [key, newer = false] of keys) {
+      if (good(key, newer)) continue;
+      const f = find(key, newer);
+      const name = `“${NAMES[key][0]}”`;
+      if (!f) return `${name} is not among the figures taken from its reports`;
+      const wrong = unusable(file!, f);
+      if (wrong) return `${name} cannot be used: ${wrong[0]!.toLowerCase()}${wrong.slice(1).replace(/\.$/, '')}`;
+      return answer(f)
+        ? `you marked ${name} (${f.period}) as not correct`
+        : `please check ${name} (${f.period}, page ${f.page}) on the page “Check figures”`;
+    }
+    return undefined;
+  };
 
   const source = (): Pick<Stock, 'src' | 'why'> => {
     const facts = (x?: number) => (dps && x && x > 0 ? `${((dps / x) * 100).toFixed(0)}%` : '');
@@ -467,17 +491,47 @@ export function companyFigures({
   const plain = num('profitPlain');
   const newProfit = good('profit', true);
   const newBefore = good('profitBefore', true);
+  const days = (f: Figure) => (f.from ? { from: f.from, to: f.day } : {});
   const result = (): Stock['result'] => {
-    if (newProfit && newBefore) return { now: amount(newProfit), before: amount(newBefore), period: newProfit.period };
+    if (newProfit && newBefore)
+      return { now: amount(newProfit), before: amount(newBefore), period: newProfit.period, ...days(newProfit) };
     const now = plain ?? profit;
     if (now == null || before == null) return undefined;
-    return { now, before, period: find('profit')!.period, ...(plain == null ? {} : { plain: true as const }) };
+    const year = find('profit')!;
+    return { now, before, period: year.period, ...days(year), ...(plain == null ? {} : { plain: true as const }) };
   };
   const printed = {
     ...(calculated ? { eps: ownEps, ...(epsFigure ? { asPrinted: amount(epsFigure) } : {}) } : {}),
     ...(addBack ? { equity: ownEquity, equityUsed: equity } : {}),
     ...(plain != null && change(profit) != null ? { grow: change(profit) } : {}),
   };
+  const de = !file?.bank && debt != null && equity! > 0 ? debt / equity! : undefined;
+  if (file && list.length) {
+    const hasNewer = !!(find('profit', true) && find('profitBefore', true));
+    const open: Record<Need, string | undefined> = {
+      debt: file.bank ? undefined : need(['debt'], ['equity']),
+      dps: need(['dps']),
+      eps: need(['eps']),
+      fcf: file.bank ? undefined : need(['cash'], ['invest'], ['interest']),
+      profit: need(['profit', hasNewer], ['profitBefore', hasNewer]),
+    };
+    const left = Object.entries(open).filter(([, x]) => x);
+    if (left.length) stock.open = Object.fromEntries(left);
+  }
+  // Inside one report the currency and today's number of shares do not matter, if all figures are in one currency
+  const money = new Set(list.filter((f) => usable(f) && f.currency).map((f) => f.currency));
+  if (short && !stop) {
+    stock.short = short;
+    if (money.size === 1) {
+      const inside: Inside = {
+        ...(foreign ? { cur: moneyName(foreign.currency!) } : {}),
+        ...(changed ? { before: fullLabel(changed.date) } : {}),
+        ...{ eps, dps, fcf: file!.bank ? undefined : fcf, de, result: result() },
+        ...(file!.bank ? { bank: 1 } : {}),
+      };
+      stock.inside = inside;
+    }
+  }
   if (!missing)
     Object.assign(stock, {
       ...{ eps, dps, bv, remarks, ...source() },
@@ -496,7 +550,7 @@ export function companyFigures({
             },
           }
         : {}),
-      ...(file!.bank ? { bank: 1 } : { ocf, fcf, de: debt != null && equity! > 0 ? debt / equity! : undefined }),
+      ...(file!.bank ? { bank: 1 } : { ocf, fcf, de }),
       ...valuation(),
     });
   if (!file) return { stock, missing };

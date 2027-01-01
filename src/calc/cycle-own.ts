@@ -4,6 +4,8 @@ import type { Stock } from '../data/types';
 import type { Assumptions, OwnCycle } from '../settings';
 import { badDividend, LARGE_SHARE } from './planner';
 import { above } from './scores';
+import type { Index } from './real';
+import { addMonths } from './inflation';
 import { outlook } from './valuation';
 
 /** One company of the owner: with its value if there is a price */
@@ -22,7 +24,11 @@ type Judge = (s: Stock) => boolean | string | { yes: string };
 function sort(list: Mine[], judge: Judge): Found {
   const out: Found = { yes: [], no: [], gaps: [] };
   for (const { t, s } of list) {
-    const x = !s ? 'no price is loaded yet' : s.missing ? 'its company figures cannot be used yet' : judge(s);
+    const x = !s
+      ? 'no price is loaded yet'
+      : s.missing
+        ? (s.short ?? 'its company figures cannot be used yet')
+        : judge(s);
     if (typeof x === 'string') out.gaps.push({ t, why: x });
     else if (x === false) out.no.push(t);
     else out.yes.push({ t, ...(x === true ? {} : { text: x.yes }) });
@@ -30,26 +36,42 @@ function sort(list: Mine[], judge: Judge): Found {
   return out;
 }
 
+/**
+ * For comparisons inside one report: debt with equity, dividend with profit, profit with the year before. There a
+ * report in another currency is as good as one in pounds. A model value never uses this.
+ */
+const within = (list: Mine[]): Mine[] =>
+  list.map((x) => {
+    if (!x.s?.missing || !x.s.inside) return x;
+    const { missing: _, ...s } = x.s;
+    return { ...x, s: { ...s, ...s.inside } };
+  });
+/** "in US dollars", beside a figure */
+const money = (s: Stock) => (s.missing === undefined && s.inside?.cur ? `in ${s.inside.cur}` : '');
+const join = (...x: string[]) => x.filter(Boolean).join(', ');
+
 /** More debt than the limit of "Compare my stocks". The debt of banks is not comparable. */
 export const debt = (list: Mine[], limit: number) =>
-  sort(list, (s) =>
+  sort(within(list), (s) =>
     s.bank
       ? 'the debt of a bank is not comparable'
       : s.de == null
-        ? 'no confirmed figure for debt'
-        : s.de > limit && { yes: s.de.toFixed(2) },
+        ? (s.open?.debt ?? 'no confirmed figure for debt')
+        : s.de > limit && { yes: join(s.de.toFixed(2), money(s)) },
   );
 
 /** Paid a dividend above earnings or above free cash flow: the rule of the planner */
-export function dividends(list: Mine[]) {
+export function dividends(all: Mine[]) {
+  const list = within(all);
   const found = sort(
     list.filter(({ s }) => s?.dps !== 0),
     (s) => {
-      if (s.dps == null) return 'no confirmed dividend';
-      if (s.eps == null) return 'no confirmed earnings';
+      if (s.dps == null) return s.open?.dps ?? 'no confirmed dividend';
+      if (s.eps == null) return s.open?.eps ?? 'no confirmed earnings';
       const bad = badDividend(s);
-      if (!bad && !s.bank && s.fcf == null) return 'covered by profit, but free cash flow is not known';
-      return bad && { yes: above(s.dps, s.eps) ? 'above earnings' : 'above free cash flow' };
+      if (!bad && !s.bank && s.fcf == null)
+        return `covered by profit${money(s) && ` (${money(s)})`}, but free cash flow is not known${s.open?.fcf ? `: ${s.open.fcf}` : ''}`;
+      return bad && { yes: join(above(s.dps, s.eps) ? 'above earnings' : 'above free cash flow', money(s)) };
     },
   );
   return { ...found, none: list.filter(({ s }) => s?.dps === 0).map((x) => x.t) };
@@ -57,11 +79,42 @@ export function dividends(list: Mine[]) {
 
 /** The newest checked profit against the same time one year before */
 const compared = (list: Mine[], is: (now: number, before: number) => boolean) =>
-  sort(list, ({ result: r }) =>
-    r ? is(r.now, r.before) && { yes: r.period } : 'no checked profit to compare with one year before',
-  );
+  sort(within(list), (s) => {
+    const r = s.result;
+    if (!r) return s.open?.profit ?? 'no checked profit to compare with one year before';
+    return is(r.now, r.before) && { yes: join(r.period, money(s)) };
+  });
 export const profit = (list: Mine[]) => compared(list, (now, before) => now > before);
 export const worse = (list: Mine[]) => compared(list, (now, before) => now < before);
+
+/**
+ * How much prices rose between a period and the same months one year before, in %: the average of the price index of
+ * these months. Nothing if one month is missing: it is never estimated.
+ */
+export function inflation(from: string, to: string, index: Index) {
+  const months: string[] = [];
+  for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = addMonths(m, 1)) months.push(m);
+  const sum = (shift: number) => months.reduce((a, m) => a + (index[addMonths(m, shift)] ?? NaN), 0);
+  const x = (sum(0) / sum(-12) - 1) * 100;
+  return months.length && isFinite(x) ? x : undefined;
+}
+const percent = (x: number) => `${x < 0 ? '−' : '+'}${Math.abs(x).toFixed(1)}%`;
+/** Profit that grew by more than prices. Profits in another currency do not fit to the inflation of Egypt. */
+export const real = (list: Mine[], index: Index) =>
+  sort(within(list), (s) => {
+    const r = s.result;
+    if (!r) return s.open?.profit ?? 'no checked profit to compare with one year before';
+    if (s.inside?.cur) return `profit in ${s.inside.cur}, so Egyptian inflation does not fit`;
+    if (!(r.before > 0)) return 'a loss one year before, so there is no percentage';
+    if (!r.from || !r.to) return 'the first day of the period is not known';
+    const rise = inflation(r.from, r.to, index);
+    if (rise === undefined) return 'the price index has no figure yet for a month that is needed';
+    const grow = (r.now / r.before - 1) * 100;
+    return grow > rise && { yes: `${percent(grow)}, prices ${percent(rise)}` };
+  });
+/** Companies counted although their figures cannot be used beside a price */
+export const fromInside = (list: Mine[]) =>
+  list.flatMap(({ t, s }) => (s?.missing && s.inside ? [{ t, ...s.inside }] : []));
 
 const signalOf = (s: Stock, a: Assumptions) => {
   const { main, signal, uncertain } = outlook(s, a);
