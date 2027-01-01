@@ -12,6 +12,10 @@ export const WORDS: Word[] = [
     text: 'The debt of a company compared with its equity. Debt of EGP 10 million and equity of EGP 25 million give 0.4.',
   },
   {
+    word: 'Deposit rate',
+    text: 'The interest for money in a bank. EGX Desk uses the rate of the central bank for banks. At 20% a year, EGP 1,000 bring about EGP 200 in a year. Your own bank may pay less.',
+  },
+  {
     word: 'Dividend',
     also: ['dividends'],
     text: 'Money that a company pays to its owners, for each share. With a dividend of EGP 2 a share, 100 shares bring EGP 200 before tax.',

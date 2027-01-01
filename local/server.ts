@@ -12,6 +12,7 @@ import { checkSplits, decide, loadNeeds } from './load.ts';
 import { cairo } from './calendar.ts';
 import { Cpi } from './cpi.ts';
 import { Cycle } from './cycle.ts';
+import { actWorth } from './worth.ts';
 import { saveKey } from './key.ts';
 import { actGems, gemId, gemSeal, noteGems, partProblem } from './gems.ts';
 import { Iphone } from './iphone.ts';
@@ -269,6 +270,7 @@ export function localServer({
         '/api/news',
         '/api/cpi',
         '/api/cycle',
+        '/api/worth',
         '/api/iphone',
         '/api/gems',
         '/api/markets',
@@ -333,6 +335,8 @@ export function localServer({
         return send(200, JSON.stringify({ messages: [await (body?.land === 'AT' ? cpiEuro : cpi).act(body)] }));
       }
       if (path === '/api/cycle') return send(200, JSON.stringify({ messages: [cycle.act(JSON.parse(text || '{}'))] }));
+      if (path === '/api/worth')
+        return send(200, JSON.stringify({ messages: [actWorth(store, now(), JSON.parse(text || '{}'))] }));
       if (path === '/api/iphone')
         return send(200, JSON.stringify({ messages: [await iphone.act(JSON.parse(text || '{}'))] }));
       if (auto.busy)

@@ -33,6 +33,10 @@ export function setField(c: Context, t: string, i: number, k: string, text: stri
   if (k === 'd') {
     if (!goodDay(text, c.data.cpi?.today ?? '')) return 'the date is not complete or in the future.';
     next.d = text;
+  } else if (k === 'fee') {
+    if (!text) delete next.fee;
+    else if (!(+text >= 0 && isFinite(+text))) return 'the fees cannot be below zero.';
+    else next.fee = +text;
   } else if (k === 'n' || k === 'p') {
     if (!(+text > 0 && isFinite(+text))) return 'enter a number above zero.';
     next[k] = +text;
@@ -52,7 +56,12 @@ export function add(c: Context, kind: string, read: (name: string) => string): s
     return change(c, t, (e) => e.div.push({ d, a: +read('a') }));
   }
   if (!good('n') || !good('p')) return 'Enter shares and price above zero.';
-  if (kind === 'buy') return change(c, t, (e) => e.buy.push({ ...(d ? { d } : {}), n: +read('n'), p: +read('p') }));
+  if (kind === 'buy') {
+    const fee = read('fee') ? +read('fee') : undefined;
+    if (fee !== undefined && !(fee >= 0 && isFinite(fee))) return 'The fees cannot be below zero.';
+    const b: Buy = { ...(d ? { d } : {}), n: +read('n'), p: +read('p'), ...(fee === undefined ? {} : { fee }) };
+    return change(c, t, (e) => e.buy.push(b));
+  }
   const sale: Sell = { d, n: +read('n'), p: +read('p'), ...(read('fee') ? { fee: +read('fee') } : {}) };
   if (!goodFee(sale)) return 'The fees cannot be below zero or larger than the sale.';
   const problem = change(c, t, (e) => e.sell.push(sale));

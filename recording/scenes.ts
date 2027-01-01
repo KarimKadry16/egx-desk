@@ -89,6 +89,30 @@ const VIDEOS: Scene[] = [
     },
   },
   {
+    ...{ id: 'worth', copy: 'both', site: 'own', kind: 'worth', hash: 'portfolio' },
+    hide: '#metals, #austria-check, #index-check',
+    async play(s, page) {
+      const line = (side: string) => page.locator(`#worth-table [data-side=${side}]`);
+      const high = { frame: true, top: 190 };
+      await s.say('Was it worth it? The same money in shares, in the index, and in the bank.', 3.5);
+      const part = page.locator('#worth');
+      await s.explain('You paid EGP 1,000 in June 2025. The answer stands at the top.', part, 4.5, { top: 90 });
+      await s.explain('1. With the dividend of EGP 50 your shares gained 30%.', line('total'), 4, high);
+      await s.explain('2. A bank deposit would have gained more on the same days.', line('deposit'), 4, high);
+      await s.explain(
+        '3. The index has no dividends. So compare it with your gain without them: 25%.',
+        line('price'),
+        5,
+        high,
+      );
+      await s.explain('The index gained more as well.', line('index'), 3.5, high);
+      await s.say('4. Open “How this is calculated” for the rules.', 0.6);
+      await s.click(part.getByText('How this is calculated'), 0.5);
+      await s.wait(3);
+      await s.explain('This is about the past. It is no advice to buy or sell.', undefined, 3.5);
+    },
+  },
+  {
     ...{ id: 'sales', copy: 'both', site: 'own', kind: 'sales', hash: 'portfolio' },
     hide: '#metals, #austria-check, #index-check',
     async play(s, page) {

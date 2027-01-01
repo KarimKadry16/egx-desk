@@ -8,19 +8,19 @@
   }
  },
  "both/portfolio": {
-  "look": "f7be98efa5eed162",
+  "look": "b97837bfdba223d0",
   "seconds": 40,
   "files": {
-   "both/portfolio.webm": "7cff8eb986ce729ec728bd933a998e50f181afd68a172606bd68e5d0c0b974fd",
-   "both/portfolio.webp": "4083d5ae9b8fa760a6df55661a66958399ade5653c3907b3420c9c1f154cd76e"
+   "both/portfolio.webm": "e9b3b96e797cf04e96339badd990537aca49f9b287453fd2f6e8aa4d341d03c6",
+   "both/portfolio.webp": "e0fbd5b435e1baaac3f7ee36a26b70c2ec96e47a3b4566db457ee2e73654094f"
   }
  },
  "both/metals": {
-  "look": "a18c2c37e8b77732",
+  "look": "d5958164f5f2d810",
   "seconds": 38,
   "files": {
-   "both/metals.webm": "3e233219c719f5d2849be53d4a5c97b5c8ccdb10037745c1ceba0480b785fe1d",
-   "both/metals.webp": "53da880efd865f50195aada57e4f6dcaf6c85f237562fa6721ebcd6e1e8c0230"
+   "both/metals.webm": "917882083faf936ba42331b53c63c87960534b8e0378ef95bee8af16e6516614",
+   "both/metals.webp": "a5fee267301be81ba4d38cbad7b0dcc5f561850d08002bebb02e1201d1ce3c8d"
   }
  },
  "both/markets": {
@@ -220,11 +220,11 @@
   }
  },
  "both/sales": {
-  "look": "445f79e73fde0d3b",
+  "look": "91ef25de405e4a26",
   "seconds": 34,
   "files": {
-   "both/sales.webm": "4717a4928cd818e49e9497104bd51c00fd2860a036ba09b647484396117023ba",
-   "both/sales.webp": "67af0ec7116c4b3873331fa48a8bc3c12e754f16f4f989d0803d4d4bee0332f9"
+   "both/sales.webm": "dd075b19400ade87f5c78af2ac026244a782c1897749f88a038f2f5fa078dd65",
+   "both/sales.webp": "569c2e418ed85927b67a2ed094879244bc02ea72b64593896052e773d8160511"
   }
  },
  "both/cycle": {
@@ -241,6 +241,14 @@
   "files": {
    "own/reserve.webm": "6b41ba536d6d92856d90e73a0eca7db35773b7ef074409928e260d79c52758a3",
    "own/reserve.webp": "0416cc938ca9f45376233c2477883e445f2f113aa66853fdcf4b083811e10aad"
+  }
+ },
+ "both/worth": {
+  "look": "c6662cca9f312fb1",
+  "seconds": 39,
+  "files": {
+   "both/worth.webm": "1c362a0e33466288279bbef4babeec010a6d2d1448533650aee2473cdb5d7728",
+   "both/worth.webp": "4592dc89fec19934e30fb4d256818e60225d5ad934111f3a6728ee6792afbd43"
   }
  }
 }

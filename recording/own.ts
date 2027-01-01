@@ -17,7 +17,18 @@ export const NOW = '2026-12-26T14:00:00Z';
 export const FRIDAY = '2027-01-01T09:00:00Z';
 const LAST = '2026-12-24';
 export type Kind =
-  'portfolio' | 'sales' | 'full' | 'check' | 'split' | 'gems' | 'cycle' | 'metals' | 'late' | 'year' | 'iphone';
+  | 'portfolio'
+  | 'sales'
+  | 'worth'
+  | 'full'
+  | 'check'
+  | 'split'
+  | 'gems'
+  | 'cycle'
+  | 'metals'
+  | 'late'
+  | 'year'
+  | 'iphone';
 
 /** Per share in EGP; `shares` in million. Amber Mills and Blue Quay are the companies of the examples in the Handbook. */
 type Company = { name: string; sector: string; price: number; eps: number; before: number; equity: number };
@@ -137,9 +148,9 @@ export const GEM_PAGE: [year: string, profit: string, loans: string][] = [
 /** `pictures`: name to picture, drawn before the first recording */
 export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>) {
   const now = kind === 'gems' ? FRIDAY : NOW;
-  const few = ['portfolio', 'sales', 'metals'].includes(kind);
+  const few = ['portfolio', 'sales', 'worth', 'metals'].includes(kind);
   // Exactly EGP 12.50 on the last day, for examples that can be calculated in the head
-  const flat = kind === 'portfolio' || kind === 'sales';
+  const flat = ['portfolio', 'sales', 'worth'].includes(kind);
   const tickers = few || kind === 'split' ? ['XAAA', 'XBBB'] : Object.keys(COMPANIES);
   const w = world(tickers, now);
   w.store.saveSymbols(Object.fromEntries(Object.entries(COMPANIES).map(([t, x]) => [t, x.name])));
@@ -189,9 +200,15 @@ export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>)
   markets(w);
   const trades = {
     XAAA: { buy: [{ d: '2025-06-15', n: 50, p: 30 }], div: [{ d: '2026-05-17', a: 120 }] },
-    XBBB: { buy: [{ d: '2025-06-15', n: 100, p: 10 }], div: [] },
+    XBBB: { buy: [{ d: '2025-06-15', n: 100, p: 10 }], div: [] as { d: string; a: number }[] },
   };
-  if (kind !== 'portfolio') w.store.changeSettings({ trades }, '2026-12-24');
+  if (kind === 'worth') {
+    trades.XBBB.div.push({ d: '2026-12-20', a: 50 });
+    w.store.changeSettings({ trades: { XBBB: trades.XBBB } }, '2026-12-24');
+    w.store.saveIndexOlder([{ d: '2025-06-15', v: 750, source: 'Invented source', url: 'https://example.com/index' }]);
+    const rate = { v: 20, source: 'Invented bank' };
+    w.store.changeCycle((f) => f.rates.push({ ...rate, d: '2025-01-15' }, { ...rate, d: '2026-12-01' }));
+  } else if (kind !== 'portfolio') w.store.changeSettings({ trades }, '2026-12-24');
   // Otherwise the first page would ask for one in every video
   w.store.noteBackup({ last: w.clock.now.toISOString() });
   if (kind === 'metals')

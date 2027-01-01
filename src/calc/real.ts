@@ -9,7 +9,11 @@ export interface Buy {
   d?: string;
   n: number;
   p: number;
+  /** all fees of the purchase in EGP, only if the price does not contain them already */
+  fee?: number;
 }
+/** What a purchase cost. Without a price the fee alone says nothing. */
+export const costOf = (b: Buy) => (b.p > 0 ? b.n * b.p + (b.fee ?? 0) : 0);
 /** A dividend as it was received, in EGP */
 export interface Paid {
   d: string;
@@ -42,7 +46,9 @@ export function entries(trades: Trades, hold: Holdings, t: string): Entry {
     return { buy: positive(n) ? [{ n, p: positive(p) ? p : 0 }] : [], div: [], sell: [] };
   }
   return {
-    buy: (Array.isArray(x.buy) ? x.buy : []).filter((b) => positive(b?.n) && b.p >= 0 && (b.d == null || isDay(b.d))),
+    buy: (Array.isArray(x.buy) ? x.buy : []).filter(
+      (b) => positive(b?.n) && b.p >= 0 && (b.d == null || isDay(b.d)) && (b.fee === undefined || b.fee >= 0),
+    ),
     div: (Array.isArray(x.div) ? x.div : []).filter((b) => positive(b?.a) && isDay(b.d)),
     sell: (Array.isArray(x.sell) ? x.sell : []).filter(
       (s) => positive(s?.n) && positive(s.p) && isDay(s.d) && goodFee(s),
@@ -96,7 +102,7 @@ export function owned(trades: Trades, hold: Holdings, splits: (t: string) => Pri
       const e = entries(trades, hold, t);
       const { left } = match(e, splits(t));
       const n = left.reduce((a, x) => a + x, 0);
-      const cost = e.buy.reduce((a, b, i) => a + b.n * b.p * (left[i]! / sharesToday(b, splits(t))), 0);
+      const cost = e.buy.reduce((a, b, i) => a + costOf(b) * (left[i]! / sharesToday(b, splits(t))), 0);
       return n ? [[t, [n, cost / n]]] : [];
     }),
   );
@@ -115,8 +121,9 @@ export interface Row {
   cost: number;
   /** worth today, or for sold shares what came in after fees */
   value: number;
-  /** its part of the dividends */
+  /** its part of the dividends, and each one with its day; `real`: in the money of the newest index month */
   div: number;
+  paid: { d: string; a: number; real?: number }[];
   /** the same in the money of the newest index month, and the rise of prices since the purchase */
   real?: { cost: number; value: number; div: number; rise: number };
   why?: Why;
@@ -141,9 +148,9 @@ export function purchases(
   const { left, parts, short } = match({ buy, sell }, splits);
   const row = (i: number, shares: number, value: number, sold?: Row['sold']): Row => {
     const b = buy[i]!;
-    const cost = b.n * b.p * (shares / sharesToday(b, splits));
+    const cost = costOf(b) * (shares / sharesToday(b, splits));
     const m = b.d?.slice(0, 7) ?? '';
-    const x: Row = { buy: b, i, ...(sold ? { sold } : {}), shares, cost, value, div: 0, months: [] };
+    const x: Row = { buy: b, i, ...(sold ? { sold } : {}), shares, cost, value, div: 0, paid: [], months: [] };
     const end = sold?.sell.d.slice(0, 7) ?? last;
     if (!cost) x.why = 'price';
     else if (!b.d) x.why = 'date';
@@ -178,10 +185,12 @@ export function purchases(
     for (const r of held) {
       const part = (d.a * r.shares) / all;
       r.div += part;
+      const paid: Row['paid'][number] = { d: d.d, a: part };
+      r.paid.push(paid);
       if (!r.real) continue;
-      if (m >= last) r.real.div += part;
+      if (m >= last) r.real.div += paid.real = part;
       else if (index[m]) {
-        r.real.div += (part * index[last]!) / index[m]!;
+        r.real.div += paid.real = (part * index[last]!) / index[m]!;
         r.months.push(m);
       } else {
         delete r.real;

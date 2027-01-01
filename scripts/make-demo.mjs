@@ -565,6 +565,7 @@ const cycle = {
       ]),
     ),
     rates: [
+      { d: '2024-11-14', v: 6, by: 0 },
       { d: '2025-09-11', v: 6.5, by: 0.5 },
       { d: '2026-12-10', v: 7, by: 0.5 },
     ],
@@ -580,6 +581,22 @@ const cycle = {
   ],
 };
 
+// The invented index once a week, and at the end the values of the picture on the first page
+const closes = Array.from({ length: 91 }, (_, i) => {
+  const day = new Date(Date.UTC(2025, 2, 6) + i * 7 * 864e5).toISOString().slice(0, 10);
+  return [day, Math.round(8600 + i * 15 + 260 * Math.sin(i / 7) + 90 * Math.sin(i / 2.3))];
+}).filter(([d]) => d < '2026-11-29');
+const INDEX = [
+  ['29 Nov 26', 10080],
+  ['3 Dec 26', 10240],
+  ['8 Dec 26', 10190],
+  ['14 Dec 26', 9960],
+  ['17 Dec 26', 10050],
+  ['22 Dec 26', 10170],
+  ['24 Dec 26', 10150],
+];
+const iso = (x) => new Date(x + ' UTC').toISOString().slice(0, 10);
+
 const data = {
   STOCKS,
   DAILY,
@@ -589,15 +606,12 @@ const data = {
   DEFAULT: ['XBNK', 'XCBL', 'XTEL', 'XSNK', 'XFRT'],
   ASKED: ['XTEL'],
   HOLD: { XBNK: [100, 65], XCBL: [100, 50], XTEL: [200, 30], XSNK: [250, 32], XFRT: [50, 60] },
-  INDEX: [
-    ['29 Nov 26', 10080],
-    ['3 Dec 26', 10240],
-    ['8 Dec 26', 10190],
-    ['14 Dec 26', 9960],
-    ['17 Dec 26', 10050],
-    ['22 Dec 26', 10170],
-    ['24 Dec 26', 10150],
-  ],
+  INDEX,
+  worth: {
+    name: 'demo index',
+    closes: [...closes, ...INDEX.map(([d, v]) => [iso(d.replace(/ (\d\d)$/, ' 20$1')), v])],
+    older: [],
+  },
   NEWS,
   BRIEF,
   markets,

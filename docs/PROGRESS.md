@@ -129,6 +129,17 @@
 - Confirmed splits and free shares are applied to purchases before that day. While a split is not decided, no gain is shown.
 - EGX Desk adds no fees itself: they are included if the entered price contains them. Tax is not included. The page says so.
 
+## "Was it worth it?" on "My portfolio"
+
+- Own purchases beside the same money on the same days in the index and in a bank deposit: gain, gain per year, gain after inflation. The result comes first, in one sentence.
+- All four lines are about the same purchases. A purchase without an index value or a deposit rate is left out of all four and named. All purchases together then stand in a second table.
+- The index has no dividends. So the gain without dividends is compared with the index, and the gain with dividends with the deposit.
+- Index: closing value of the day, or of the last trading day up to five days before. Deposit: rate of the central bank valid on each day, 365 days, interest added at the end of the month. If a decision in between is missing, there is no figure.
+- Per year: the one rate that fits to all payments and their days. Only if the money was invested for 365 days or longer on average.
+- Older index values and deposit rates can be prepared in private files. They are used only after one click by the owner. No extra request.
+- Purchases have an optional field for fees. Empty means: included in the price.
+- Gold and silver are not part of it. The iPhone shows the result, but no prepared figures.
+
 ## Sales in "My portfolio"
 
 - "Add a sale": company, date, shares, price, and all fees and taxes taken off. Stored in `settings.json` under `trades`, as `sell` of the company. Entries without sales stay as they were.
@@ -208,7 +219,7 @@
 
 - New page "Gold, silver, oil" in every copy, also on the iPhone, and one line on the Overview: closing price in dollars, changes over a day, a month and a year, highest and lowest of 12 months, chart. Gold and silver also in euros and Egyptian pounds per gram, with the calculation. World prices only, no shop prices. The demo has invented ones.
 - **EODHD** (`local/markets.ts`): gold, silver, dollars in pounds and Brent, one request a day each, never repeated on the same day. They wait while the shares, the index and Hidden gems need the requests, and enough stay free for all tries of the evening. A test runs nine days with 1, 8, 15 and 19 companies: never more than 20 requests a day, and the prices of the shares are exactly the same as without this page.
-- **Not tested yet: whether the free plan includes these four.** The first questions are asked on a Friday or Saturday, after the own prices and Hidden gems. What is not included gets a dash with the reason and is never asked for again.
+- **Tested on 1 January 2027: the free plan includes all four.** The first questions are asked on a Friday or Saturday, after the own prices and Hidden gems. What is not included gets a dash with the reason and is never asked for again.
 - **Euro:** reference rates of the European Central Bank, without a key. Its terms allow free use if it is named as the source.
 - **Brent, if EODHD has none:** the public table of the U.S. Energy Information Administration, without a key or account. It comes once a week.
 - A price that moves by more than 20% in a day waits until the next day confirms it. An exchange rate more than five days older than the price is not used.
