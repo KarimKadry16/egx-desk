@@ -63,7 +63,15 @@ const COMPANY: Spec = {
       list: {
         needed: ['key', 'printed', 'unit', 'day', 'period', 'report', 'page'],
         fields: {
-          ...{ key: id, newer: yes, part: id, printed: text(100), unit: number(0.01, 1e9), divide: number(1e-6, 1e6) },
+          ...{
+            key: id,
+            newer: yes,
+            fresh: yes,
+            part: id,
+            printed: text(100),
+            unit: number(0.01, 1e9),
+            divide: number(1e-6, 1e6),
+          },
           ...{ currency: { is: (x) => typeof x === 'string' && /^[A-Z]{3}$/.test(x) }, day, from: day },
           ...{ period: text(200), report: id, page: number(1, 9999), remark: text(1500), note: text(1500) },
         },

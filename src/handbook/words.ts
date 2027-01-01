@@ -9,7 +9,7 @@ export const WORDS: Word[] = [
   },
   {
     word: 'Debt to equity',
-    text: 'The debt of a company compared with its equity. Debt of EGP 10 million and equity of EGP 25 million give 0.4.',
+    text: 'The debt of a company compared with its equity. Debt means loans and bank credit, without lease obligations. Debt of EGP 10 million and equity of EGP 25 million give 0.4.',
   },
   {
     word: 'Deposit rate',
@@ -57,8 +57,17 @@ export const WORDS: Word[] = [
     text: 'How much of a piece is gold, in 24 parts. 24 karat is almost pure gold. 21 karat is 21 / 24, which is 87.5%.',
   },
   {
+    word: 'Lease obligations',
+    text: 'The rent a company must still pay under contracts for shops, land or machines. They are shown beside the debt, never as a part of it. Blue Quay has loans of EGP 8 million and lease obligations of EGP 1 million, so its debt is EGP 8 million.',
+  },
+  {
     word: 'Model value',
     text: 'What a share is worth by a formula and its assumptions. With other assumptions it is another number, so it is an estimate and no price target.',
+  },
+  {
+    word: 'One-off gain',
+    also: ['one-off gains'],
+    text: 'A gain that does not come from the daily business and may not come again, for example from selling a building. Amber Mills earns EGP 12 million, and EGP 2 million of it come from a sold building. Without this gain it is EGP 10 million.',
   },
   {
     word: 'Ounce',

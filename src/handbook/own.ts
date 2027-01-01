@@ -43,6 +43,12 @@ const MAC: Topic[] = [
     read: [
       'Only figures marked “Correct” are used in the calculations.',
       'If a figure changes later, it has to be checked again.',
+      'A debt of 0 is never printed. The picture shows everything the company owes, so that you can see that no loan is among it.',
+      '“Debt” means loans and bank credit, for every company. “Lease obligations” have their own line and are not a part of it.',
+      '“Interest received” is added to the free cash flow once. Some reports count it inside the cash from operations already. Then it is called “Interest received, already included”, and nothing is added.',
+      'A report in dollars can print its own exchange rates. Then pounds stand beside the dollars: profit and cash flow with the average rate, equity and debt with the rate of the last day. Without a printed rate there is a dash.',
+      'After a one-off gain the page also shows the profit without it. Example with invented numbers: a profit of EGP 12 million with a gain of EGP 2 million becomes EGP 10.45 million, because 22.5% tax is taken off the gain first.',
+      'If a company issued new shares after its last report, P/E and model value stay empty until a yearly report includes them.',
     ],
     not: [
       '“Correct” means that the figure was copied correctly. It does not mean that the report is right or that the company is good.',

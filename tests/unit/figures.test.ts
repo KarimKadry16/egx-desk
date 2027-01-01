@@ -185,6 +185,107 @@ describe('figures from the reports', () => {
     // Without the interest nobody knows whether the dividend is covered after investment
     expect(file('2,500', '')).toMatchObject({ fcf: undefined, src: 'Not known yet' });
   });
+  describe('details from the reports', () => {
+    const firm = (...more: Figure[]) => {
+      const x = invented();
+      x.bank = false;
+      x.figures.push(figure({ key: 'cash', printed: '2,500' }), figure({ key: 'invest', printed: '1,000' }), ...more);
+      return x;
+    };
+    const noted = (r: ReturnType<typeof calc>) => r.stock.report!.notes!.map((n) => n.text).join(' | ');
+    it('never adds interest a second time, and names the page that proves it', () => {
+      const r = calc(firm(figure({ key: 'interestIn', printed: '600', page: 14 })));
+      expect(r.stock).toMatchObject({ fcf: 1.5, ocf: 2.5, interestIn: true });
+      expect(r.stock.open?.fcf).toBeUndefined();
+      expect(r.stock.report!.notes![0]).toEqual({
+        text: 'Interest received is already inside the cash from operations, so it is not added again:',
+        source: ['Invented report 2025, page 14', 'https://example.com/report.pdf'],
+      });
+      const added = calc(firm(figure({ key: 'interest', printed: '600', page: 9 })));
+      expect(added.stock.fcf).toBe(2.1);
+      expect(added.stock.interestIn).toBeUndefined();
+      expect(noted(added)).toContain('under investments');
+      // Both entered by mistake: never twice. Not confirmed: no free cash flow, and the reason
+      const both = firm(figure({ key: 'interest', printed: '600' }), figure({ key: 'interestIn', printed: '600' }));
+      expect(calc(both).stock.fcf).toBe(1.5);
+      const checks = all(both);
+      delete checks.interestIn;
+      const open = calc(both, { checks });
+      expect(open.stock.fcf).toBeUndefined();
+      expect(open.stock.open!.fcf).toContain('please check “Interest received, already included”');
+    });
+    it('says that the dividend needs the interest, also if it is already inside', () => {
+      const file = firm(figure({ key: 'interestIn', printed: '600' }));
+      file.figures.find((f) => f.key === 'cash')!.printed = '3,100';
+      expect(calc(file).stock).toMatchObject({ fcf: 2.1, src: 'Mixed' });
+    });
+    it('debt is zero only with a page, and leases stay outside the debt', () => {
+      expect(calc(firm()).stock.de).toBeUndefined();
+      const none = calc(firm(figure({ key: 'debt', printed: '0' })));
+      expect(none.stock.de).toBe(0);
+      expect(none.stock.open?.debt).toBeUndefined();
+      const r = calc(firm(figure({ key: 'debt', printed: '5,000' }), figure({ key: 'leases', printed: '300 + 200' })));
+      expect(r.stock.de).toBe(0.25);
+      expect(noted(r)).toContain('Lease obligations are not in it. They are EGP 500 on 31 Dec 2025');
+    });
+    it('shows pounds beside dollars only with the rate of the same report', () => {
+      const file = firm(
+        figure({ key: 'rateAverage', printed: '0.0200', currency: 'USD', page: 33 }),
+        figure({ key: 'rateEnd', printed: '0.0250', currency: 'USD', page: 33 }),
+      );
+      for (const f of file.figures) if (f.currency) f.currency = 'USD';
+      const r = calc(file);
+      const shown = Object.fromEntries(r.stock.report!.rows.map((x) => [x.name, x.pounds]));
+      expect(shown.Profit).toBe('about EGP 250,000, with the average rate in the same report (page 33)');
+      expect(shown.Equity).toBe('about EGP 800,000, with the rate of the last day in the same report (page 33)');
+      expect(shown['Earnings per share']).toContain('about EGP 250.00');
+      // No rate for the year before or for the day of the payment: a dash, never a guess
+      expect(shown['Profit, one year earlier']).toContain('–');
+      expect(shown['Dividend per share']).toContain('–, the report prints no rate');
+      expect(r.missing).toContain('only for information');
+      for (const k of ['eps', 'dps', 'bv', 'fcf', 'g', 'b'] as const) expect(r.stock[k]).toBeUndefined();
+      const checks = all(file);
+      delete checks.rateAverage;
+      const open = calc(file, { checks }).stock.report!.rows.find((x) => x.name === 'Profit')!;
+      expect(open.pounds).toContain('no confirmed rate');
+    });
+    it('shows the profit without a one-off gain after tax, and its growth', () => {
+      const nine = { newer: true, day: '2026-09-30', period: 'January to September 2026' };
+      const before = { newer: true, day: '2025-09-30' };
+      const file = firm(
+        figure({ ...nine, key: 'profit', printed: '5,000' }),
+        figure({ ...before, key: 'profitBefore', printed: '3,000' }),
+        figure({ ...nine, key: 'gain', printed: '1,000', page: 5 }),
+        figure({ ...before, key: 'gainBefore', printed: '100' }),
+      );
+      // 5,000 - 775 = 4,225; 3,000 - 77.5 = 2,922.5
+      const text = noted(calc(file));
+      expect(text).toContain('the profit is EGP 4,225 after tax in January to September 2026');
+      expect(text).toContain('one year earlier EGP 2,922.5: +44.6%. The printed profit changed by +66.7%');
+      expect(text).toContain('22.5%');
+      const checks = all(file);
+      delete checks['new-gain'];
+      expect(calc(file, { checks }).stock.report!.notes).toBeUndefined();
+    });
+    it('a few new shares after the last report stop every comparison with the price', () => {
+      const added = { key: 'shares', newer: true, currency: undefined, printed: '1,042', day: '2026-11-02' } as const;
+      const file = invented();
+      file.figures.push(figure(added));
+      expect(calc(file).missing).toBe('');
+      file.figures.at(-1)!.fresh = true;
+      const r = calc(file);
+      expect(r.missing).toContain('Not reliable yet: the number of shares changed by 4.2% on 2 Nov 2026 (new shares)');
+      expect(r.stock.eps).toBeUndefined();
+      expect(r.stock.inside!.before).toBe('2 Nov 2026');
+      // Before the check as well. Over when a yearly report includes them.
+      const checks = all(file);
+      delete checks['new-shares'];
+      expect(calc(file, { checks }).missing).toContain('4.2%');
+      const next = invented(Object.fromEntries(file.figures.map((f) => [f.key, { day: '2026-12-31' }])));
+      next.figures.push(figure({ ...added, fresh: true }));
+      expect(calc(next).missing).not.toContain('number of shares changed');
+    });
+  });
   it('keeps remarks beside the figure, P/E and dividend yield, but only when these are shown', () => {
     const file = invented({ profit: { remark: 'One-off gain.' }, dps: { remark: 'Before tax.' } });
     const r = calc(file);

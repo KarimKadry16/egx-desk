@@ -59,6 +59,11 @@
 - Equity is used on the same basis for every company: before the profit of the year is paid out. If a report has already deducted the payouts, the program adds the printed amount back. The calculated figure is marked as the one that is used, and the printed one stays beside it. Remarks about the equity, such as a reservation of the auditor, stand beside it on the stock page and in the summary table.
 - If a company itself states its profit without a one-off item, the growth score uses that profit. The printed growth stays visible.
 - A second P/E covers the last 12 months. It is added up from printed profits only, says its period and that it is before the part for employees and the board, and is never used for scores or the model value. If the periods do not make exactly 12 months, it is not shown.
+- Interest received counts once. A report shows it either under investments (then it is added) or already inside the cash from operations (then it is not). The page of the report that proves it is linked on the page of the company.
+- One definition of debt for every company: loans and bank credit. Lease obligations stand on their own line. A debt of 0 needs a page and a picture like every other figure.
+- A report in another currency can carry the rates it prints itself. Pounds then stand beside the printed figures, only for information: the average rate for the period, the closing rate for one day. A figure without a printed rate gets a dash.
+- A gain from selling fixed assets in the newer results: the profit without it, after 22.5% tax, and its growth stand beside the printed ones. It is marked as calculated and never used for a score or the model value.
+- New shares after the last report stop P/E and model value however few they are, also before they are checked, until a yearly report includes them. The limit of 5% for other changes stays.
 - Differences of up to 1% between dividend and earnings or cash flow count as equal, in local mode and in the demo. If a company pays out all of its profit, the page still says so.
 - Return on equity is earnings per share divided by equity per share, as in the mockup.
 - Confirmed splits adjust the number of shares, profit, equity and dividend per share. Any other change of the number of shares above 5% stops the valuation.

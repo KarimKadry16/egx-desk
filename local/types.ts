@@ -404,12 +404,18 @@ export type FigureKey =
   | 'cash'
   | 'invest'
   | 'interest'
+  | 'interestIn'
   | 'debt'
+  | 'leases'
   | 'liquid'
   | 'staff'
   | 'paidOut'
   | 'deducted'
-  | 'profitPlain';
+  | 'profitPlain'
+  | 'gain'
+  | 'gainBefore'
+  | 'rateAverage'
+  | 'rateEnd';
 /** private/local/figures.json, one entry per ticker */
 export interface CompanyFigures {
   bank?: boolean;
@@ -444,6 +450,11 @@ export interface Figure {
   newer?: boolean;
   /** a second newer period, for example "half": shown, but the main newer results are the ones without it */
   part?: string;
+  /**
+   * only for a number of shares: new shares that came after the last report. However few they are, nothing is compared
+   * with the price until a yearly report includes them. Counts before the owner has checked it, to be careful.
+   */
+  fresh?: boolean;
   /** a fact that must stay visible beside the figure, for example a one-off gain */
   remark?: string;
   /** exactly as printed, for example "1,234,000". Two printed figures can be added: "1,000 + 200" */

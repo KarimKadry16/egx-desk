@@ -175,7 +175,7 @@ export const both = (own: boolean): Topic[] => [
         ? [
             'Growth figures appear about three months after the end of a quarter. If one is still missing after 100 days, or the interest rate is older than 60 days, a line reminds you.',
             'Below some questions stands the answer for your own shares. Example with invented numbers: 2 of 3 companies have a higher profit than one year before. The companies that are not counted are named with the reason.',
-            'A report in US dollars counts where figures of the same report are compared, for example debt with equity. The currency stands beside it. P/E and model value need an exchange rate and stay empty.',
+            'A report in US dollars counts where figures of the same report are compared, for example debt with equity. The currency stands beside it. Pounds are only shown with the rate printed in the same report. P/E and model value stay empty.',
             'Profit and inflation: the page compares the growth of the profit with the rise of the average price index in the same months.',
             'If growth rates you entered differ too much from the loaded ones, they are not used, and the page says so.',
           ]
