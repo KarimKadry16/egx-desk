@@ -17,6 +17,7 @@ import { COMPARE, compare } from './views/compare';
 import { cycle } from './views/cycle';
 import { listenGold } from './views/gold-box';
 import { diary, hasDiary, listenDiary } from './views/diary';
+import { listenTechnical, technicalPage } from './views/technical';
 import { groups } from './views/groups';
 import { handbook, meaning, play, results, type Back } from './views/handbook';
 import { ideas } from './views/ideas';
@@ -44,6 +45,7 @@ const TABS: Tab[] = [
   { id: 'ideas', title: 'Find stocks', view: ideas },
   { id: 'planner', title: 'Portfolio planner', view: planner },
   { id: 'summary', title: 'Summary table', view: summary },
+  { id: 'technical', title: 'Technical check', view: technicalPage },
   { id: 'markets', title: 'Gold, silver, oil', view: markets },
   { id: 'cycle', title: 'Economic cycle', view: cycle },
 ];
@@ -185,6 +187,7 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
   listenMetals(context, render);
   listenGold(context, render);
   listenDiary(context, render);
+  listenTechnical(context);
   context.ownCycle?.listen(context);
   document.addEventListener('input', (e) => {
     const field = e.target as HTMLInputElement;

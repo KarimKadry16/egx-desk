@@ -162,6 +162,27 @@ const VIDEOS: Scene[] = [
     },
   },
   {
+    ...{ id: 'technical', copy: 'both', site: 'demo', hash: 'technical' },
+    async play(s, page) {
+      const one = page.locator('#t-XBNK');
+      await s.say('First look at the company figures. Then at the technical check.', 3.5);
+      await s.explain('One sentence says what the price has done.', one.locator('[data-sentence]'), 4, FRAME);
+      await s.explain('The table shows each fact with its number.', one.locator('table'), 5, FRAME);
+      await s.explain('If days are missing, it says so.', page.locator('#t-XFRT table'), 4, FRAME);
+      await s.explain('Did such rules help? Read the number of cases first.', page.locator('#tech-result'), 5, FRAME);
+      await s.say('Enter your own fee.', 0.8);
+      await s.type(page.locator('#tech-fee'), '1');
+      await page.locator('#tech-fee').blur();
+      await s.explain(
+        'The result changes at once. Fewer than 30 cases prove nothing.',
+        page.locator('#tech-result'),
+        5,
+        FRAME,
+      );
+      await s.say('This is no forecast and no advice.', 3);
+    },
+  },
+  {
     ...{ id: 'metals', copy: 'both', site: 'own', kind: 'metals', hash: 'portfolio' },
     async play(s, page) {
       const form = page.locator('form[data-new="metal"]');

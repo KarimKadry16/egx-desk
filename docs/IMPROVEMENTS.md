@@ -131,3 +131,4 @@
 | Low       | The videos are not yet tried on a real iPhone                                                                                      | The owner, once                                                         |
 | Low       | Figures of a company without a price are shown one by one on "Check figures", but its page with all results needs the price        | As soon as its price is loaded                                          |
 | Low       | The diary cannot notice that the owner's own condition for selling has come true: it does not understand texts                     | Stays as it is: no language model in the program                        |
+| Low       | The past test of the technical check covers about one year, so most rules have too few cases                                       | Grows by itself: older prices are kept                                  |

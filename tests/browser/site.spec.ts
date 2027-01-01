@@ -36,6 +36,7 @@ const TABS = [
   'ideas',
   'planner',
   'summary',
+  'technical',
   'markets',
   'cycle',
   'handbook',
@@ -304,7 +305,7 @@ test('Handbook: every page has a “?” that opens its topic, and the way back'
 test('Handbook: all topics open, fit the screen and are accessible', async ({ page }) => {
   await page.goto('/#h-all');
   const topics = await page.locator('.hb-start a').evaluateAll((l) => l.map((a) => a.getAttribute('href')!));
-  expect(topics.length).toBe(19);
+  expect(topics.length).toBe(20);
   for (const t of topics) {
     await page.goto('/' + t);
     await expect(page.locator('#topic')).toHaveAttribute('data-topic', t.slice(3));
@@ -334,13 +335,13 @@ test('Handbook: the menu opens the first topic, with all topics beside it or beh
   const all = page.getByRole('link', { name: 'All topics' });
   if (page.viewportSize()!.width > 900) {
     await expect(all).toBeHidden();
-    await expect(list.locator('a')).toHaveCount(19);
+    await expect(list.locator('a')).toHaveCount(20);
     await expect(list.locator('[aria-current]')).toHaveText('The first page');
     await list.getByRole('link', { name: 'News in three lengths' }).click();
   } else {
     await expect(list).toBeHidden();
     await all.click();
-    await expect(page.locator('.hb-start a')).toHaveCount(19);
+    await expect(page.locator('.hb-start a')).toHaveCount(20);
     await expect(topic).toHaveCount(0);
     await page.locator('.hb-start').getByRole('link', { name: 'News in three lengths' }).click();
   }
@@ -470,4 +471,25 @@ test('investment diary: a new note, a changed one, the reminder beside the compa
   await page.goto('/#s-XSNK');
   await expect(page.locator('#a-XSNK [data-diary-box]')).toContainText('Read my own reason again');
   await expect(page.locator('#a-XTEL [data-diary-link]')).toBeVisible();
+});
+
+test('technical check: facts, missing days, and a fee that changes the past test', async ({ page }) => {
+  await page.goto('/#technical');
+  await expect(page.locator('main')).toContainText('First the company figures, then this page.');
+  await expect(page.locator('#t-XBNK [data-sentence]')).toContainText('The trend is');
+  await expect(page.locator('#t-XFRT [data-facts]')).toContainText('Not enough data: 130 of 200 trading days');
+  const cell = page.locator('[data-rule=support] td').nth(2);
+  const before = await cell.innerText();
+  const fee = page.getByLabel('Fee for each purchase and each sale, %');
+  await expect(fee).toHaveValue('0.5');
+  await fee.fill('2');
+  await fee.blur();
+  await expect(cell).not.toHaveText(before);
+  await fee.fill('50');
+  await fee.blur();
+  await expect(page.locator('#tech-wrong')).toContainText('Not saved');
+  await page.reload();
+  await expect(fee).toHaveValue('2');
+  await page.locator('#t-XBNK').getByRole('link', { name: 'First look at the company figures' }).click();
+  await expect(page.locator('#a-XBNK')).toBeVisible();
 });
