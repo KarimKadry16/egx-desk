@@ -238,6 +238,9 @@ describe('the page and the click', () => {
     expect(w.wait()).toBeUndefined();
     expect(w.part()).toContain('Your shares gained less than a bank deposit and the EGX30.');
     expect(w.part()).toContain('All 2 purchases are compared, in all four lines.');
+    const one = copy({ index: [VALUE], rate: [RATE] }, { XAAA: TRADES.XAAA! });
+    one.confirm(one.wait()!.seal);
+    expect(one.part()).toContain('Your one purchase is compared, in all four lines.');
   });
   it('a wrong day, a day that is stored already, no source or no safe link is never offered', () => {
     const bad = [

@@ -141,7 +141,9 @@ export function worthPart(c: Context, b: Book) {
         out.length
           ? html`<b>${same.length} of ${held.length} purchases are compared.</b> All four lines are only about these.
               Left out: ${out.map((x) => `${x.t}${x.d ? ` of ${dayText(x.d)}` : ''} (${WHY[x.why]})`).join('; ')}.`
-          : html`All ${many(held.length)} are compared, in all four lines.`
+          : held.length === 1
+            ? 'Your one purchase is compared, in all four lines.'
+            : html`All ${many(held.length)} are compared, in all four lines.`
       }
       ${problems.length ? `Without ${problems.map((x) => x.t).join(', ')}: the reason is shown at the company.` : ''}
     </p>
