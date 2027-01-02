@@ -409,6 +409,7 @@ export type FigureKey =
   | 'leases'
   | 'liquid'
   | 'staff'
+  | 'staffIn'
   | 'paidOut'
   | 'deducted'
   | 'profitPlain'

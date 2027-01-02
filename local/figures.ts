@@ -31,6 +31,10 @@ const NAMES: Record<FigureKey, [name: string, meaning: string]> = {
     'Part of the profit for employees and the board',
     'This part does not belong to the shareholders. It is deducted from the earnings per share.',
   ],
+  staffIn: [
+    'Paid to employees and the board, already taken off',
+    'The report has already taken this money off the cash from operations. It is shown here as proof, and is not subtracted a second time.',
+  ],
   paidOut: [
     'Total profit paid out',
     'The dividend together with the part for employees and the board. The dividend is subtracted to find that part.',
@@ -103,6 +107,7 @@ const OF_THE_YEAR: FigureKey[] = [
   'interest',
   'interestIn',
   'staff',
+  'staffIn',
   'rateAverage',
 ];
 /** Why a figure must not stand for the last full year: a short period, or another year than the profit */
@@ -293,10 +298,15 @@ export function companyFigures({
   const inside = find('interestIn');
   const received = num(inside ? 'interestIn' : 'interest');
   const interest = inside ? (received == null ? undefined : 0) : received;
-  // One definition everywhere: with interest received once, without the part for employees and the board
+  // Some reports take the payments to employees and the board off the cash from operations already. Then nothing is subtracted.
+  const staffInside = find('staffIn');
+  const taken = num('staffIn');
+  const staffOff = !!staffInside && taken != null && taken > 0;
+  const minus = staffInside && taken == null ? undefined : staffOff ? 0 : staffWaits ? undefined : deduct ? staff : 0;
+  // One definition everywhere: with interest received once, without the part for employees and the board, also once
   const fcf =
-    cash != null && invest != null && interest != null && !staffWaits
-      ? per(cash + interest - invest - (deduct ? staff : 0))
+    cash != null && invest != null && interest != null && minus != null
+      ? per(cash + interest - invest - minus)
       : undefined;
   const epsDigits = epsFigure && !calculated ? digits(epsFigure) : 2;
   const dpsDigits = paid ? digits(paid) : 2;
@@ -369,7 +379,7 @@ export function companyFigures({
     if (!above(dps, ocf))
       return {
         src: 'Operational, but not covered after investment',
-        why: `Cash from operations covers the dividend, but free cash flow does not${fcf > 0 ? `: it is ${((fcf / dps) * 100).toFixed(0)}% of the dividend` : ''}. Investments${deduct ? ' and the part of the profit for employees and the board are' : ' are'} deducted from it.`,
+        why: `Cash from operations covers the dividend, but free cash flow does not${fcf > 0 ? `: it is ${((fcf / dps) * 100).toFixed(0)}% of the dividend` : ''}. Investments${deduct && !staffOff ? ' and the part of the profit for employees and the board are' : ' are'} deducted from it.`,
       };
     return {
       src: 'Not covered by cash flow',
@@ -403,6 +413,12 @@ export function companyFigures({
             ? 'Interest received is already inside the cash from operations, so it is not added again:'
             : 'The report shows the interest received under investments, not inside the cash from operations. So it is added once:',
         source: sourceOf(proof),
+      });
+    const staffProof = good('staffIn') ?? good('staffIn', true);
+    if (!file.bank && staffProof && amount(staffProof) > 0)
+      found.push({
+        text: 'Payments to employees and the board are already taken off the cash from operations, so they are not subtracted again:',
+        source: sourceOf(staffProof),
       });
     const loans = good('debt');
     if (!file.bank && loans) {
@@ -582,12 +598,15 @@ export function companyFigures({
       const basis = `Bank formula: equity of EGP ${bv.toFixed(2)} a share, plus the profit above the required return. The approved growth rate is not used in this formula. The bank kept ${(keep * 100).toFixed(0)}% of its profit in the last full year (${epsFigure?.period ?? year!.period}: earnings EGP ${eps.toFixed(epsDigits)}, dividend EGP ${dps.toFixed(dpsDigits)} a share). The formula assumes the same share for every year.`;
       return { g, keep, basis, approved, risk: growth.risk };
     }
-    if (fcf == null) return open('Cash from operations, investments and interest received');
+    if (fcf == null)
+      return open(
+        `Cash from operations, investments${staffInside ? ', interest received and the payments to employees and the board' : ' and interest received'}`,
+      );
     const names = ['earnings per share', 'free cash flow per share'] as const;
     const [b, other] = eps <= fcf ? [eps, fcf] : [fcf, eps];
     const [bDigits, otherDigits] = eps <= fcf ? [epsDigits, 2] : [2, epsDigits];
     const [used, left] = eps <= fcf ? names : [names[1], names[0]];
-    const basis = `Starting figure: ${used}, EGP ${b.toFixed(bDigits)}. It is the lower one; ${left} would be EGP ${other.toFixed(otherDigits)}. Free cash flow is cash from operations ${inside ? '(which already contains the interest received)' : 'plus interest received'} minus investments${deduct ? ', and minus the part of the profit for employees and the board' : ''}.`;
+    const basis = `Starting figure: ${used}, EGP ${b.toFixed(bDigits)}. It is the lower one; ${left} would be EGP ${other.toFixed(otherDigits)}. Free cash flow is cash from operations ${inside ? '(which already contains the interest received)' : 'plus interest received'} minus investments${staffOff ? '. The payments to employees and the board are already taken off' : deduct ? ', and minus the part of the profit for employees and the board' : ''}.`;
     return {
       g,
       b,
@@ -626,7 +645,14 @@ export function companyFigures({
       debt: file.bank ? undefined : need(['debt'], ['equity']),
       dps: need(['dps']),
       eps: need(['eps']),
-      fcf: file.bank ? undefined : need(['cash'], ['invest'], [inside ? 'interestIn' : 'interest']),
+      fcf: file.bank
+        ? undefined
+        : need(
+            ['cash'],
+            ['invest'],
+            [inside ? 'interestIn' : 'interest'],
+            ...(staffInside ? [['staffIn'] as [FigureKey]] : []),
+          ),
       profit: need(['profit', hasNewer], ['profitBefore', hasNewer]),
     };
     const left = Object.entries(open).filter(([, x]) => x);
@@ -664,7 +690,15 @@ export function companyFigures({
             },
           }
         : {}),
-      ...(file!.bank ? { bank: 1 } : { ocf, fcf, de, ...(inside ? { interestIn: true as const } : {}) }),
+      ...(file!.bank
+        ? { bank: 1 }
+        : {
+            ocf,
+            fcf,
+            de,
+            ...(inside ? { interestIn: true as const } : {}),
+            ...(staffOff ? { staffIn: true as const } : {}),
+          }),
       ...valuation(),
     });
   if (!file) return { stock, missing };

@@ -214,6 +214,34 @@ describe('figures from the reports', () => {
       expect(open.stock.fcf).toBeUndefined();
       expect(open.stock.open!.fcf).toContain('please check “Interest received, already included”');
     });
+    it('never subtracts the part for employees a second time, and names the page that proves it', () => {
+      const more = (...x: Figure[]) =>
+        firm(figure({ key: 'interest', printed: '0' }), figure({ key: 'staff', printed: '500' }), ...x);
+      const inside = (x: Partial<Figure> = {}) => more(figure({ key: 'staffIn', printed: '450', page: 12, ...x }));
+      // 2,500 - 1,000 and, only if the report has not done it yet, - 500
+      expect(calc(more()).stock).toMatchObject({ eps: 4.5, fcf: 1 });
+      expect(calc(more()).stock.staffIn).toBeUndefined();
+      const r = calc(inside());
+      expect(r.stock).toMatchObject({ eps: 4.5, fcf: 1.5, staffIn: true });
+      expect(r.stock.open?.fcf).toBeUndefined();
+      expect(r.stock.report!.notes!.find((n) => n.text.includes('not subtracted again'))!.source).toEqual([
+        'Invented report 2025, page 12',
+        'https://example.com/report.pdf',
+      ]);
+      // Not confirmed, or of another period: no free cash flow, and the reason
+      const checks = all(inside());
+      delete checks.staffIn;
+      const open = calc(inside(), { checks }).stock;
+      expect(open.fcf).toBeUndefined();
+      expect(open.open!.fcf).toContain('please check “Paid to employees and the board, already taken off”');
+      expect(calc(inside({ day: '2024-12-31' })).stock.fcf).toBeUndefined();
+      // Nothing was taken off: the usual rule
+      expect(calc(inside({ printed: '0' })).stock).toMatchObject({ fcf: 1 });
+      // The free cash flow no longer waits for the other amount, the earnings per share do
+      const waits = all(inside());
+      delete waits.staff;
+      expect(calc(inside(), { checks: waits }).stock).toMatchObject({ eps: 5, fcf: 1.5 });
+    });
     it('says that the dividend needs the interest, also if it is already inside', () => {
       const file = firm(figure({ key: 'interestIn', printed: '600' }));
       file.figures.find((f) => f.key === 'cash')!.printed = '3,100';

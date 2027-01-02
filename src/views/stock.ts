@@ -99,7 +99,13 @@ export function stock(c: Context, t: string, inList = false) {
                                 from operations
                                 ${s.interestIn ? '(which already contains the interest received)' : 'plus interest received'}
                                 minus
-                                investments${s.printed?.eps != null ? ', and minus the part of the profit for employees and the board' : ''}.
+                                investments${
+                                  s.staffIn
+                                    ? '. The payments to employees and the board are already taken off'
+                                    : s.printed?.eps != null
+                                      ? ', and minus the part of the profit for employees and the board'
+                                      : ''
+                                }.
                               </p>`
                             : ''
                         }`
