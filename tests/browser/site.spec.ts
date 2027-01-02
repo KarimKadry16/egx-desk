@@ -39,6 +39,7 @@ const TABS = [
   'technical',
   'markets',
   'cycle',
+  'whatif',
   'handbook',
 ];
 const slide = (page: Page, selector: string, value: number) =>
@@ -305,7 +306,7 @@ test('Handbook: every page has a “?” that opens its topic, and the way back'
 test('Handbook: all topics open, fit the screen and are accessible', async ({ page }) => {
   await page.goto('/#h-all');
   const topics = await page.locator('.hb-start a').evaluateAll((l) => l.map((a) => a.getAttribute('href')!));
-  expect(topics.length).toBe(20);
+  expect(topics.length).toBe(21);
   for (const t of topics) {
     await page.goto('/' + t);
     await expect(page.locator('#topic')).toHaveAttribute('data-topic', t.slice(3));
@@ -335,13 +336,13 @@ test('Handbook: the menu opens the first topic, with all topics beside it or beh
   const all = page.getByRole('link', { name: 'All topics' });
   if (page.viewportSize()!.width > 900) {
     await expect(all).toBeHidden();
-    await expect(list.locator('a')).toHaveCount(20);
+    await expect(list.locator('a')).toHaveCount(21);
     await expect(list.locator('[aria-current]')).toHaveText('The first page');
     await list.getByRole('link', { name: 'News in three lengths' }).click();
   } else {
     await expect(list).toBeHidden();
     await all.click();
-    await expect(page.locator('.hb-start a')).toHaveCount(20);
+    await expect(page.locator('.hb-start a')).toHaveCount(21);
     await expect(topic).toHaveCount(0);
     await page.locator('.hb-start').getByRole('link', { name: 'News in three lengths' }).click();
   }
@@ -492,4 +493,14 @@ test('technical check: facts, missing days, and a fee that changes the past test
   await expect(fee).toHaveValue('2');
   await page.locator('#t-XBNK').getByRole('link', { name: 'First look at the company figures' }).click();
   await expect(page.locator('#a-XBNK')).toBeVisible();
+});
+
+test('What if? shows an event with its cases and studies, and saves nothing', async ({ page }) => {
+  await page.goto('/#whatif');
+  await page.getByRole('button', { name: 'The pound falls strongly' }).click();
+  await expect(page.locator('#whatif-event h2').first()).toHaveText('The pound falls strongly');
+  await expect(page.locator('[data-asset="demo index"]')).toContainText(/How sure: (low|medium)/);
+  await expect(page.locator('#whatif-studies [data-side=against]')).toContainText('Only the summary read');
+  await expect(page.locator('#whatif-score')).toContainText(/\d+ of \d+ finished expectations were right/);
+  await expect(page.locator('#whatif-enter, #whatif-fresh')).toHaveCount(0);
 });

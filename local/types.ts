@@ -1,5 +1,7 @@
 import type { Entries, SavedCycle } from '../src/calc/cycle.ts';
 import type { PriceEvent, Row } from '../src/calc/prices.ts';
+import type { EventId } from '../src/calc/what-if-events.ts';
+import type { Meeting, Saved, Typed } from '../src/calc/what-if.ts';
 import type { Settings } from '../src/state.ts';
 import type { Analyst, Data, DayValue, NewsHeadline, SharesCount, Source, Stock } from '../src/data/types.ts';
 
@@ -112,6 +114,23 @@ export type CycleProposed = Record<
   'growth' | 'jobs' | 'rate',
   { q?: string; d?: string; v?: number; by?: number; source?: string; url?: string }[] | undefined
 >;
+/** private/local/what-if.json */
+export interface WhatIfFile {
+  typed: Typed[];
+  meetings: Meeting[];
+  /** events the owner did not want to use */
+  refused: { e: EventId; d: string }[];
+  saved: Saved[];
+  /** the prepared dates the owner has confirmed. They are not offered again. */
+  confirmed?: string;
+}
+/** private/local/risk-index.json: Geopolitical Risk Index, one value for each day */
+export interface RiskFile {
+  rows: DayValue[];
+  tried?: string;
+  ok?: string;
+  error?: string;
+}
 /** One closing value of the index from before the stored prices. private/local/index-older.json, worth-proposed.json */
 export interface IndexValue {
   d: string;

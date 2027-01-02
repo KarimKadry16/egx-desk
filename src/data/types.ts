@@ -3,6 +3,7 @@ import type { Technical } from '../calc/technical';
 import type { CyclePage } from '../calc/cycle';
 import type { Piece } from '../calc/metals';
 import type { PriceEvent } from '../calc/prices';
+import type { WhatIfPage } from '../calc/what-if';
 import type { Trades } from '../calc/real';
 
 // The shape of the data file. The public site uses demo/data.json.
@@ -75,6 +76,8 @@ export interface Stock {
   de?: number;
   /** the newest checked profit and that of the same time one year before, EGP. `plain`: without a one-off gain the company states. */
   result?: Result;
+  /** loans against cash at the end of the year, in the currency of the report. Only to be compared with each other. */
+  loans?: { more: boolean; day: string };
   /** last profit growth, % */
   grow?: number;
   bank?: number;
@@ -381,6 +384,8 @@ export interface Data {
   cycle: CyclePage;
   /** “Was it worth it?”: what the own purchases are compared with */
   worth?: WorthPage;
+  /** “What if?”: events, past cases and saved expectations */
+  whatIf?: WhatIfPage;
   BRIEF: { a: Section; b: Section[]; c: Section[]; l: Source[] };
   META: Meta;
 }

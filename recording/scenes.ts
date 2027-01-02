@@ -251,6 +251,26 @@ const VIDEOS: Scene[] = [
     },
   },
   {
+    ...{ id: 'whatif', copy: 'both', site: 'demo', hash: 'whatif' },
+    async play(s, page) {
+      const index = page.locator('[data-asset="demo index"]');
+      await s.say('What happened after an event before? 1. Choose an event.', 1);
+      await s.click(page.locator('[data-event=worse]'), 0.5, page.locator('#whatif-event'));
+      await s.explain('2. Up, down or unclear, and how sure.', index.locator('[data-expect]'), 4.5, FRAME);
+      await s.explain(
+        '3. The range after 1, 5 and 20 trading days. Only 4 cases prove little.',
+        index.locator('.wi-spans'),
+        5.5,
+        FRAME,
+      );
+      await s.explain('4. Studies that disagree stand there too.', page.locator('[data-side=against]'), 5, FRAME);
+      await s.explain('5. The scorecard shows what was right and wrong.', page.locator('#whatif-score'), 5, {
+        top: 70,
+      });
+      await s.say('Nobody knows what happens next time. This is no forecast and no advice.', 4);
+    },
+  },
+  {
     ...{ id: 'cycle', copy: 'both', site: 'demo', hash: 'overview', hide: '#cycle-sectors' },
     async play(s, page) {
       const box = page.locator('#cycle-box');

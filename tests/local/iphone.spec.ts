@@ -94,6 +94,7 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
     'summary',
     'markets',
     'cycle',
+    'whatif',
     'figures',
     'gems',
   ])
@@ -109,7 +110,13 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
       const left = await phone.evaluate(() => ({
         buttons: [...document.querySelectorAll<HTMLElement>('#view button')]
           .filter(
-            (b) => b.offsetParent && !b.dataset.read && !b.dataset.f && !('today' in b.dataset) && !b.dataset.phase,
+            (b) =>
+              b.offsetParent &&
+              !b.dataset.read &&
+              !b.dataset.f &&
+              !('today' in b.dataset) &&
+              !b.dataset.phase &&
+              !b.dataset.event,
           )
           .map((b) => b.textContent),
         fields: [...document.querySelectorAll<HTMLInputElement>('#view :is(input, select)')].filter((x) => !x.disabled)
@@ -132,6 +139,11 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
         await expect(phone.locator('#cycle-check h2')).toHaveText('What to check: upswing');
         await expect(phone.locator('#view')).not.toContainText('please confirm', { useInnerText: true });
         await expect(phone.locator('#cycle-enter')).toBeHidden();
+      }
+      if (tab === 'whatif') {
+        await phone.getByRole('button', { name: 'Oil jumps' }).click();
+        await expect(phone.locator('#whatif-event h2').first()).toHaveText('Oil jumps');
+        await expect(phone.locator('#whatif-enter, #whatif-fresh')).toHaveCount(0);
       }
       if (tab === 'portfolio') expect(await phone.locator('main').innerText()).not.toMatch(/gold|silver|Austria|€/i);
       if (['watchlist', 'portfolio'].includes(tab)) {

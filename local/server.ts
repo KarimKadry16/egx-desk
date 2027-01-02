@@ -13,6 +13,7 @@ import { cairo } from './calendar.ts';
 import { Cpi } from './cpi.ts';
 import { Cycle } from './cycle.ts';
 import { actWorth } from './worth.ts';
+import { actWhatIf } from './what-if.ts';
 import { saveKey } from './key.ts';
 import { actGems, gemId, gemSeal, noteGems, partProblem } from './gems.ts';
 import { Iphone } from './iphone.ts';
@@ -273,6 +274,7 @@ export function localServer({
         '/api/cpi',
         '/api/cycle',
         '/api/worth',
+        '/api/whatif',
         '/api/iphone',
         '/api/gems',
         '/api/markets',
@@ -339,6 +341,8 @@ export function localServer({
       if (path === '/api/cycle') return send(200, JSON.stringify({ messages: [cycle.act(JSON.parse(text || '{}'))] }));
       if (path === '/api/worth')
         return send(200, JSON.stringify({ messages: [actWorth(store, now(), JSON.parse(text || '{}'))] }));
+      if (path === '/api/whatif')
+        return send(200, JSON.stringify({ messages: [actWhatIf(store, now(), JSON.parse(text || '{}'))] }));
       if (path === '/api/iphone')
         return send(200, JSON.stringify({ messages: [await iphone.act(JSON.parse(text || '{}'))] }));
       if (auto.busy)

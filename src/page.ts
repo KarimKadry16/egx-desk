@@ -30,6 +30,7 @@ import { planner } from './views/planner';
 import { summary } from './views/summary';
 import { closeToday, fillToday, listenToday } from './views/today';
 import { watchlist } from './views/watchlist';
+import { listenWhatIf, whatIf } from './views/what-if';
 import { readButtons } from './views/widgets';
 
 type Tab = { id: string; title: string; view: (c: Context) => Html; reading?: boolean };
@@ -48,6 +49,7 @@ const TABS: Tab[] = [
   { id: 'technical', title: 'Technical check', view: technicalPage },
   { id: 'markets', title: 'Gold, silver, oil', view: markets },
   { id: 'cycle', title: 'Economic cycle', view: cycle },
+  { id: 'whatif', title: 'What if?', view: whatIf },
 ];
 const at = (id: string) => document.getElementById(id)!;
 
@@ -120,6 +122,24 @@ type Local = {
   tabs: Tab[];
 };
 
+/** Jumps to a part. If the font arrives a moment later, the text above gets another height, so it jumps once more. */
+function goTo(id: string) {
+  const jump = () => document.getElementById(id)?.scrollIntoView();
+  jump();
+  const { hash } = location;
+  const own = new AbortController();
+  // Not if the reader has already begun to scroll
+  for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'])
+    addEventListener(e, () => own.abort(), { once: true, passive: true, signal: own.signal });
+  void document.fonts.load('16px "Cairo Variable"').then(() => {
+    // After the font is there, the page needs one drawing to take its new height
+    requestAnimationFrame(() => {
+      if (!own.signal.aborted && location.hash === hash) jump();
+      own.abort();
+    });
+  });
+}
+
 /** `topics` and `videos`: the Handbook of this copy */
 export function start(data: Data, topics: Topic[], videos: Map<string, Video>, local?: Local) {
   const context: Context = {
@@ -178,7 +198,7 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
     scrollable();
     if (keep) scrollTo(0, y);
     else if (returned) returned();
-    else if (jump) document.getElementById('a-' + jump)?.scrollIntoView();
+    else if (jump) goTo('a-' + jump);
     else scrollTo(0, 0);
   };
   listen(context, render);
@@ -188,6 +208,7 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
   listenGold(context, render);
   listenDiary(context, render);
   listenTechnical(context);
+  listenWhatIf(context, render);
   context.ownCycle?.listen(context);
   document.addEventListener('input', (e) => {
     const field = e.target as HTMLInputElement;

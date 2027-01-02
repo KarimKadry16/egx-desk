@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseEnv } from 'node:util';
+import type { Meeting } from '../src/calc/what-if.ts';
 import type { Settings } from '../src/state.ts';
 import type { Certificate } from './certificate.ts';
 import type {
@@ -35,6 +36,8 @@ import type {
   NewsFile,
   NewsNames,
   ShortNames,
+  RiskFile,
+  WhatIfFile,
   NoticeFile,
   PriceFile,
   RequestEntry,
@@ -271,6 +274,20 @@ export class Store {
   saveIndexOlder = (x: IndexValue[]) => this.write('index-older.json', x);
   worthProposed = () => this.read<{ index?: IndexValue[] }>('worth-proposed.json', {});
   cycleProposed = () => this.read<Partial<CycleProposed>>('cycle-proposed.json', {});
+
+  /** “What if?”: events entered by hand, saved expectations, and the risk index */
+  whatIf = (): WhatIfFile => ({
+    ...{ typed: [], meetings: [], refused: [], saved: [] },
+    ...this.read<Partial<WhatIfFile>>('what-if.json', {}),
+  });
+  changeWhatIf(change: (f: WhatIfFile) => void) {
+    const f = this.whatIf();
+    change(f);
+    this.write('what-if.json', f);
+  }
+  whatIfPrepared = () => this.read<{ meetings?: Meeting[] }>('what-if-proposed.json', {});
+  risk = (): RiskFile => ({ rows: [], ...this.read<Partial<RiskFile>>('risk-index.json', {}) });
+  saveRisk = (f: RiskFile) => this.replace(this.path('risk-index.json'), JSON.stringify(f));
 
   /** world prices of gold, silver and oil, and two exchange rates */
   markets = (): Partial<Record<MarketId, MarketFile>> => this.read('markets.json', {});

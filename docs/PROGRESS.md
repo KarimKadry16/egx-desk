@@ -154,6 +154,16 @@
 - More shares sold than owned on that day are refused, also when a purchase is changed or removed later.
 - A dividend that arrives after everything was sold belongs to the shares sold last.
 
+## What if? (every copy)
+
+- New page: eleven events (interest rates in Egypt and the USA, pound, oil, crises, inflation), and for the index, each company, gold and oil: expected up, down or unclear, how sure, and the range after 1, 5 and 20 trading days beside what is usual. No forecast, no advice, never one exact number.
+- The rules are in `src/calc/what-if.ts`, the events in `src/calc/what-if-events.ts`. Studies decide the direction; the stored prices only make it surer or unclear. Each study says whether all of it or only its summary was read, and those that disagree are shown too.
+- Under 10 cases the page never says more than "low", and the number of cases stands directly beside the result. A single case has no range.
+- Events come from the stored prices, inflation and "Economic cycle". Changes of the US interest rate are entered by hand. The user confirms each new event; headlines are only marked by fixed words.
+- Scorecard: each confirmed expectation is saved as it was, counted from the first close after saving, and checked after 20 trading days. Events that were refused or taken back stay counted in sight. It changes no rule.
+- The Geopolitical Risk Index (CC BY) is a free file, loaded once a week without a key (`local/risk.ts`). No EODHD request is needed for this page.
+- The iPhone only looks. In the demo everything is invented, also the studies. The real ones are in `src/calc/what-if-sources.ts`, which only the private copies use.
+
 ## Technical check (every copy)
 
 - Five facts for each company from the stored closing prices, adjusted for confirmed splits: trend against the average of 200 days (2%), nearest support and resistance (near: 3%), RSI of 14 days (70 and 30), volume of 5 days against the 60 days before, usual daily swing of 14 days. One simple sentence. Too few days: "not enough data".

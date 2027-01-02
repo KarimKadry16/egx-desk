@@ -264,7 +264,7 @@ async function run() {
     // Not while the owner is typing
     const typed = [
       ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form], [data-cycle-form], [data-diary-form]) :is(input, textarea)',
+        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form], [data-cycle-form], [data-diary-form], [data-whatif-form]) :is(input, textarea)',
       ),
     ].some((x) => x.value !== x.defaultValue);
     if (seen(fresh) === shown || typed || document.activeElement?.matches('input, select, textarea')) return;
@@ -367,7 +367,7 @@ async function run() {
       const done = await post(part, body);
       const message: string = (await done.json()).messages?.[0] ?? '';
       if (!done.ok || message === 'Not saved.') throw new Error();
-      if (['Saved.', 'Removed.'].includes(message)) take(await (await fetch('/api/page')).json());
+      if (/^(Saved|Removed)/.test(message)) take(await (await fetch('/api/page')).json());
       unsaved(false);
       return message;
     } catch {
@@ -385,6 +385,28 @@ async function run() {
     const message = await cycle(body);
     const place = document.querySelector(`#${form.id} [role="status"]`);
     if (place) place.textContent = message;
+  });
+  /** What if?: yes or no to an event, entries by hand. The page stays where it is. */
+  document.addEventListener('submit', async (e) => {
+    const form = (e.target as Element).closest<HTMLFormElement>('[data-whatif-form]');
+    if (!form) return;
+    e.preventDefault();
+    const message = await cycle({ [form.dataset.whatifForm!]: Object.fromEntries(new FormData(form)) }, 'whatif');
+    const place = document.querySelector(`#${form.id} [role="status"]`);
+    if (place) place.textContent = message;
+  });
+  document.addEventListener('click', async (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-whatif]');
+    if (!b) return;
+    const { whatif, e: event, d, seal } = b.dataset;
+    if (whatif === 'back' && !confirm('Take this expectation back? It stays in the list, but it is not counted.'))
+      return;
+    const body = whatif === 'confirm' ? seal : whatif === 'removeDate' ? d : { e: event, d };
+    b.disabled = true;
+    await cycle({ [whatif!]: body }, 'whatif');
+    b.disabled = false; // after a failure the old button is still there
+    const next = document.getElementById(whatif === 'yes' || whatif === 'back' ? 'whatif-score' : 'whatif-enter');
+    if (!document.contains(b)) next?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: whatif !== 'yes' });
   });
   /** iPhone at home: switch, password, certificate. Only on the Mac. */
   const phoneStep = async (body: unknown) => {

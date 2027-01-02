@@ -12,6 +12,7 @@ const TABS = [
   'summary',
   'markets',
   'cycle',
+  'whatif',
   'handbook',
 ];
 

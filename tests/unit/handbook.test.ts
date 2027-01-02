@@ -18,6 +18,7 @@ const COMMON = [
   'summary',
   'markets',
   'cycle',
+  'whatif',
   'portfolio',
   'technical',
 ];

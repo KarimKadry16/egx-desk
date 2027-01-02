@@ -144,6 +144,7 @@ test('first start, key, companies, prices, and an update that keeps everything',
     'summary',
     'markets',
     'cycle',
+    'whatif',
     'figures',
   ]) {
     await page.goto(`${HOME}#${tab}`);
