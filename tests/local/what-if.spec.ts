@@ -25,6 +25,7 @@ test('an event is confirmed, its expectation saved, and checked after 20 trading
   await form.getByRole('button', { name: 'Save' }).click();
   // A rise was less than 20 trading days before, so only a cut is new
   await expect(form.getByRole('status')).toContainText('No expectation is offered');
+  await expect(page.locator('[data-whatif=remove]')).toHaveCount(1);
   await form.locator('[name=e]').selectOption('fedDown');
   await form.locator('[name=d]').fill('2026-12-27');
   await form.locator('[name=source]').fill('Invented office');

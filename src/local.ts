@@ -367,7 +367,7 @@ async function run() {
       const done = await post(part, body);
       const message: string = (await done.json()).messages?.[0] ?? '';
       if (!done.ok || message === 'Not saved.') throw new Error();
-      if (['Saved.', 'Removed.'].includes(message)) take(await (await fetch('/api/page')).json());
+      if (/^(Saved|Removed)/.test(message)) take(await (await fetch('/api/page')).json());
       unsaved(false);
       return message;
     } catch {
