@@ -120,6 +120,21 @@ test('load prices, decide about a split, change the watchlist', async ({ page },
   await expect(page.locator('#own')).toContainText('XDDD added. Load the prices next.');
   await page.getByRole('button', { name: 'Load new prices (up to 1 request)' }).click();
   await expect(page.locator('#a-XDDD')).toContainText('– Only 4 trading days so far.');
+  // Without shares a company is only watched by itself. The choice by hand stays after a reload.
+  await page.locator('#watching summary').click();
+  const choice = page.locator('#watching-XDDD');
+  await expect(choice.locator('option:checked')).toHaveText('By itself: only watching');
+  const saved = page.waitForResponse((r) => r.url().endsWith('/api/settings'));
+  await choice.selectOption('Own company');
+  expect((await saved).ok()).toBe(true);
+  await expect(choice).toBeFocused();
+  const axe = await new AxeBuilder({ page }).include('#watching').analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await page.locator('#watching').screenshot({ path: info.outputPath('watching.png') });
+  await page.reload();
+  await expect(page.locator('#watching-XDDD option:checked')).toHaveText('Own company');
+  await page.locator('#watching summary').click();
+  await page.locator('#watching-XDDD').selectOption('By itself: only watching');
   await page.click('[data-rm="XDDD"]');
   await expect(page.locator('#own')).toContainText('Watchlist saved.');
   await page.reload();

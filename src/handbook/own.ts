@@ -343,6 +343,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
       what: 'One part for each company: price, figures, model value, dividend, signal, levels and the main risk.',
       steps: [
         'Type a ticker on “Watchlist” and press “Add company”. Example: XAAA.',
+        'Open “My own companies, or only watching” on “Watchlist”. A company without shares counts as only watching by itself. You can change it for each company.',
         'Click the company in the menu.',
         'Choose “30 seconds”, “3 minutes” or “Full article”.',
         'On “Analyse stocks” you look at a company without adding it. If something is missing, one sentence says what it is and how you get it. You can also enter the figures yourself and press “Calculate”.',
@@ -354,6 +355,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
       read: [
         'A dash means that a figure is missing. The reason is beside it.',
         'A P/E of 8 means that you pay eight years of today’s earnings.',
+        'Prices of your own companies and the index are loaded first, those you only watch last. If the requests of a day are used up, a watched company waits for another day.',
         ...some(!mac, 'Values need company figures. You get them with a file, or you enter them yourself.'),
       ],
       not: ['A low P/E alone does not make a share cheap. Earnings can fall or contain a one-off gain.'],
