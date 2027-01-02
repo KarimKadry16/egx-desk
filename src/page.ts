@@ -122,6 +122,24 @@ type Local = {
   tabs: Tab[];
 };
 
+/** Jumps to a part. If the font arrives a moment later, the text above gets another height, so it jumps once more. */
+function goTo(id: string) {
+  const jump = () => document.getElementById(id)?.scrollIntoView();
+  jump();
+  const { hash } = location;
+  const own = new AbortController();
+  // Not if the reader has already begun to scroll
+  for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'])
+    addEventListener(e, () => own.abort(), { once: true, passive: true, signal: own.signal });
+  void document.fonts.load('16px "Cairo Variable"').then(() => {
+    // After the font is there, the page needs one drawing to take its new height
+    requestAnimationFrame(() => {
+      if (!own.signal.aborted && location.hash === hash) jump();
+      own.abort();
+    });
+  });
+}
+
 /** `topics` and `videos`: the Handbook of this copy */
 export function start(data: Data, topics: Topic[], videos: Map<string, Video>, local?: Local) {
   const context: Context = {
@@ -180,7 +198,7 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
     scrollable();
     if (keep) scrollTo(0, y);
     else if (returned) returned();
-    else if (jump) document.getElementById('a-' + jump)?.scrollIntoView();
+    else if (jump) goTo('a-' + jump);
     else scrollTo(0, 0);
   };
   listen(context, render);
