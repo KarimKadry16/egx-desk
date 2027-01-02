@@ -40,10 +40,10 @@
   }
  },
  "both/value": {
-  "look": "303c44433609b99d",
-  "seconds": 34,
+  "look": "d0760c226681b053",
+  "seconds": 33,
   "files": {
-   "both/value.webm": "c1504fb8fca1ea3acbb0c58ea34e236c195cc252169e041cfa2054f5d305fdd3",
+   "both/value.webm": "6fce329dffa65ca7656cbb9879db9eb00af30679f1aeb378709689929e74a91a",
    "both/value.webp": "a09af0bed88cbdb9f53857f8d93c73267734fa2dc8fe512885cc4a5beb053ffa"
   }
  },
@@ -164,14 +164,14 @@
   }
  },
  "demo/opinions": {
-  "look": "0621aab9a4537a1f",
+  "look": "74114704d05ec97b",
   "text": "The box “Published analyst rating” shows an invented rating, the number of analysts, the date, and the average target against the price.",
   "files": {
    "demo/opinions.webp": "23934c881e8ab3791402f01ef8db9fe5ead837aea377e75cbf1075de370c8e39"
   }
  },
  "both/levels": {
-  "look": "a04b74a35d51e45d",
+  "look": "0befb39471a51429",
   "text": "A chart of the last weeks with two dashed lines above the price, called resistance, and two below it, called support. The numbers stand at the right.",
   "files": {
    "both/levels.webp": "aca8a6fb58104cdd80c7cbfbdb4a29c403cdd8148c5eb72b359b9b2ac0117f89"
@@ -265,6 +265,14 @@
   "files": {
    "both/technical.webm": "79c3207eddfa219e81db2ec2c8a807127c870669b5ba578b6236a2faf5ff3eef",
    "both/technical.webp": "2a2100e1cea3bfcf3d8e8e7398a6057f015ed863a68048f7ba408b9632d44be8"
+  }
+ },
+ "both/whatif": {
+  "look": "8c6ebec0f9855c8e",
+  "seconds": 32,
+  "files": {
+   "both/whatif.webm": "10558e285797b8cf1d7d6eec890b8f78417ba1325047fce70b24b4b67b64c5b5",
+   "both/whatif.webp": "6dd68d3f850c152372476c9a3174a780c5131a82e331ca9a0e6d6921bda95c30"
   }
  }
 }
