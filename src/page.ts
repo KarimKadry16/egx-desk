@@ -220,7 +220,7 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
   });
   document.addEventListener('click', (e) => {
     const word = (e.target as Element).closest<HTMLElement>('[data-word]');
-    if (word) meaning(word);
+    if (word) meaning(word, topics);
     const film = (e.target as Element).closest<HTMLElement>('[data-film]');
     if (film) play(film);
     const phase = (e.target as Element).closest<HTMLElement>('[data-phase]')?.dataset.phase;

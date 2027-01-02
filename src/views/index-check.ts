@@ -35,7 +35,9 @@ export function indexCheck(cpi: CpiPage, { rows, last }: { rows: Row[]; last: st
       ${(['correct', 'wrong'] as const).map((k) => html`<button data-cpi="${x.m}" data-land="${land}" data-seal="${x.seal}" data-answer="${k}" aria-pressed="${x.answer === k}">${k === 'correct' ? 'Correct' : 'Wrong'}</button>`)}
     </div>`;
   return html`<section class="panel" id="${austria ? 'austria-check' : 'index-check'}" style="margin-top:18px">
-    <h2>${austria ? 'Price index of Austria to check' : 'Price index to check'}</h2>
+    <h2 data-help="${austria ? 'metals' : 'portfolio'}">
+      ${austria ? 'Price index of Austria to check' : 'Price index to check'}
+    </h2>
     <p>
       ${
         austria

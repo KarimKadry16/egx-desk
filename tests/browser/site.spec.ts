@@ -301,6 +301,18 @@ test('Handbook: every page has a “?” that opens its topic, and the way back'
   }
   await page.goto('/#summary');
   await expect(page.locator('#view [data-help="levels"] + .help')).toBeVisible();
+  // The boxes of the first page have their own topics
+  for (const [box, topic] of [
+    ['cycle-box', 'cycle'],
+    ['gold-box', 'metals'],
+  ]) {
+    await page.goto('/#overview');
+    await page.locator(`#${box} .help`).click();
+    await expect(page.locator('#topic')).toHaveAttribute('data-topic', topic!);
+  }
+  await page.goto('/#h-words');
+  await expect(page.locator('#topic')).toContainText('Ready-made piece:');
+  await expect(page.locator('#topic')).not.toContainText(/test signal|EODHD/i);
 });
 
 test('Handbook: all topics open, fit the screen and are accessible', async ({ page }) => {

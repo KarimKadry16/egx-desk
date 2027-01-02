@@ -1,6 +1,5 @@
 // Order, search and the marks inside the texts of the Handbook
 import type { Chapter, Topic, Word } from './types';
-import { WORDS } from './words';
 
 const ORDER =
   'start first prices live today notices news stock check file year splits value opinions levels technical summary groups compare find gems markets cycle whatif signals reserve planner inflation portfolio worth sales diary metals share iphone backup autostart privacy problems words'.split(
@@ -23,6 +22,9 @@ export const available = (topics: Topic[], pages: string[]) =>
 
 export const topicOf = (topics: Topic[], page: string) => topics.find((x) => x.pages.includes(page));
 
+/** The words of this copy, from its glossary */
+export const wordsOf = (topics: Topic[]) => topics.find((x) => x.words)?.words ?? [];
+
 /** All texts of a topic, without its title */
 export const textsOf = (x: Topic) => [
   ...[x.what, ...x.steps, ...x.read, ...x.not],
@@ -44,8 +46,9 @@ export function search(topics: Topic[], question: string): { words: Word[]; hits
     (' ' + simple(text).replace(/[^\p{L}\p{N}]+/gu, ' ')).includes(' ' + part);
   const all = (text: string) => parts.every((p) => begins(text, p));
   // “pe” is meant as P/E, not as the beginning of “per”
-  const same = WORDS.filter((w) => letters(w.word) === letters(question));
-  const words = same.length ? same : WORDS.filter((w) => all(w.word));
+  const known = wordsOf(topics);
+  const same = known.filter((w) => letters(w.word) === letters(question));
+  const words = same.length ? same : known.filter((w) => all(w.word));
   const hits = topics.flatMap((topic) => {
     // The words themselves are shown above the topics
     const texts = topic.id === 'words' ? [topic.what] : textsOf(topic).map(plain);
@@ -58,27 +61,32 @@ export function search(topics: Topic[], question: string): { words: Word[]; hits
 }
 
 export type Piece = { text: string; bold: boolean; word?: Word };
-const names = WORDS.flatMap((w) => [w.word, ...(w.also ?? [])].map((name) => ({ name: name.toLowerCase(), w })));
-const pattern = new RegExp(
-  `(?<![\\w-])(${names
-    .map((x) => x.name.replace('/', '\\/'))
-    .sort((a, b) => b.length - a.length)
-    .join('|')})(?![\\w-])`,
-  'gi',
-);
+/** What to look for in a text: made once for each list of words */
+const made = new WeakMap<Word[], { names: Map<string, Word>; pattern: RegExp }>();
+function marksOf(words: Word[]) {
+  const known = made.get(words);
+  if (known) return known;
+  const names = new Map(words.flatMap((w) => [w.word, ...(w.also ?? [])].map((x) => [x.toLowerCase(), w] as const)));
+  // The longest first, so that “price index” is not found as “index”
+  const list = [...names.keys()].sort((a, b) => b.length - a.length).map((x) => x.replace('/', '\\/'));
+  const x = { names, pattern: new RegExp(`(?<![\\w-])(${list.join('|') || '(?!)'})(?![\\w-])`, 'gi') };
+  made.set(words, x);
+  return x;
+}
 /** Cuts a text at **bold** and at the words of the glossary. Each word is marked once in a topic (`seen`). */
-export function pieces(text: string, seen: Set<Word> | null): Piece[] {
+export function pieces(text: string, seen: Set<Word> | null, words: Word[]): Piece[] {
+  const { names, pattern } = marksOf(words);
   return text.split('**').flatMap((part, i) => {
     const bold = i % 2 === 1;
     if (bold || !seen) return part ? [{ text: part, bold }] : [];
     const out: Piece[] = [];
     let from = 0;
     for (const m of part.matchAll(pattern)) {
-      const word = names.find((x) => x.name === m[0].toLowerCase())!.w;
-      // Not inside the name of a button, and not in “price index”
+      const word = names.get(m[0].toLowerCase())!;
+      // Not inside the name of a button
       const before = part.slice(0, m.index);
       const quoted = before.lastIndexOf('“') > before.lastIndexOf('”');
-      if (seen.has(word) || quoted || /price $/.test(before)) continue;
+      if (seen.has(word) || quoted) continue;
       seen.add(word);
       out.push({ text: before.slice(from), bold }, { text: m[0], bold, word });
       from = m.index + m[0].length;

@@ -2,6 +2,7 @@
 import { both } from './both';
 import { diaryTopic } from './diary';
 import type { Topic } from './types';
+import { WORDS } from './words';
 
 export const demoTopics: Topic[] = [
   {
@@ -9,15 +10,17 @@ export const demoTopics: Topic[] = [
     title: 'The first page',
     chapter: 'Start',
     pages: ['overview'],
-    what: 'A short report about the invented market, a sample portfolio, a chart of the index and the latest news.',
+    what: 'A short report about the invented market: the economic cycle, world prices, a sample portfolio, invented gold, a chart of the index and the latest news.',
     steps: [
       'Look at the date at the top.',
       'Choose “30 seconds”, “3 minutes” or “Full article”. The longer versions add more explanations.',
       'Open “Enter my holdings” and type a number of shares and what you paid for one share. The ring changes at once.',
       'Click a company in the menu for its own page.',
+      'Press a “?” beside a title. It opens the right topic of this Handbook.',
     ],
     read: [
       'The ring shows how much of the portfolio each company is. The number in the middle is the gain or loss since the purchase, without dividends.',
+      'In the box “My gold” the button “Hide amounts” hides grams and money. The percentages stay.',
     ],
     not: ['It does not say why a price moved, or what will happen next.'],
   },
@@ -125,5 +128,5 @@ export const demoTopics: Topic[] = [
     not: ['Nothing in the demo is about a real company, even if a name sounds familiar.'],
   },
   diaryTopic(false),
-  ...both(false),
+  ...both(false, WORDS),
 ];

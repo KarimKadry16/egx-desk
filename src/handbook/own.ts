@@ -2,7 +2,9 @@
 // The public demo does not contain this file.
 import { both } from './both';
 import { diaryTopic } from './diary';
-import type { Copy, Topic } from './types';
+import type { Copy, Topic, Word } from './types';
+import { WORDS } from './words';
+import { MAC_WORDS, OWN_WORDS } from './words-own';
 
 const MAC: Topic[] = [
   {
@@ -47,7 +49,9 @@ const MAC: Topic[] = [
       '“Check buying” needs all six conditions. “Check selling” needs two, and one of them must be the lower profit or your own reason. Everything else is “Hold”, also when a figure is missing.',
       'An unclear event counts as met, but it is marked.',
       'Example with invented numbers: you have shares for EGP 9,000 and would buy for EGP 1,000. Then the company is 1,000 of 10,000, which is 10%.',
+      '“Too large” beside a company is a warning of its own and no signal: it is more than 25% of your shares.',
       'After 20 trading days a signal is compared with simply holding, after your fees. Several signals of one share within 20 trading days count once.',
+      'Under “What became of the test signals” stands when the rules are looked at again.',
     ],
     not: [
       'It is no advice. In the test with past prices the rules were not proven.',
@@ -144,7 +148,11 @@ const MAC: Topic[] = [
       'The line at the top of the Mac page says that it is on, and when an iPhone was last here.',
       '“Switched on, but closed” means that the Mac is not in your home network.',
     ],
-    not: ['The iPhone cannot change anything.', 'Whoever holds your unlocked iPhone can see your holdings.'],
+    not: [
+      'The iPhone cannot change anything.',
+      'Your gold and silver, diary, cash reserve and test signals are not on the iPhone.',
+      'Whoever holds your unlocked iPhone can see your holdings.',
+    ],
     more: [
       {
         title: 'If the page does not load',
@@ -205,6 +213,8 @@ const WINDOWS: Topic[] = [
   },
 ];
 
+const fromAToZ = (list: Word[]) => list.sort((a, b) => a.word.localeCompare(b.word));
+
 /** Topics for one private copy. The page leaves out those whose page this copy does not have. */
 export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
   const mac = copy === 'mac';
@@ -218,14 +228,18 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
       title: 'Start and first page',
       chapter: 'Start',
       pages: ['overview'],
-      what: 'New notices, the state of the prices, the largest price moves, the most important headlines, your portfolio and a chart of the index.',
+      what: 'New notices, the state of the prices, the economic cycle, world prices, the largest price moves, the most important headlines, your portfolio and a chart of the index.',
       steps: [
         `Open ${program}.`,
         'Keep the small text window open, because closing it stops EGX Desk.',
         'Read the first page from top to bottom.',
         'Click a company in the menu for its own page.',
+        'Press a “?” beside a title. It opens the right topic of this Handbook.',
       ],
-      read: ['Look at the dates first. The index and the companies can be from different days. The page then says so.'],
+      read: [
+        'Look at the dates first. The index and the companies can be from different days. The page then says so.',
+        'The box “My gold” appears as soon as you enter gold or silver on “My portfolio”. “Hide amounts” hides grams and money there.',
+      ],
       not: ['It does not say why a price moved, or what will happen next.'],
     },
     {
@@ -486,7 +500,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
       title: 'Backup, and putting it back',
       chapter: 'Privacy and help',
       pages: ['backup'],
-      what: 'One locked file with everything you entered: companies, purchases, dividends, settings, checked figures and prices.',
+      what: 'One locked file with everything you entered, for example companies, purchases, sales, dividends, gold and silver, settings and checked figures. The stored prices are in it too.',
       steps: [
         'Open “Backup and start”, choose a password with at least 12 characters, type it twice and press “Make the backup”.',
         'Write the password down and keep it away from the file.',
@@ -498,7 +512,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
       read: [
         'After 30 days the first page reminds you.',
         'A good test: open your new file with “Show what is in it”. “There is nothing to put back, and the backup is fine.” means that it is complete.',
-        'What is replaced is kept in a folder of its own, so a mistake can be undone.',
+        'Putting it back replaces what you entered after the day of the backup. The files of today are kept in a folder of their own, so a mistake can be undone.',
       ],
       not: [
         'Nobody can open the file without the password, and EGX Desk cannot find it out.',
@@ -573,6 +587,6 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
           : 'Do not delete files in the folder with your data to repair something.',
       ],
     },
-    ...both(true),
+    ...both(true, fromAToZ([...WORDS, ...OWN_WORDS, ...(mac ? MAC_WORDS : [])])),
   ];
 }

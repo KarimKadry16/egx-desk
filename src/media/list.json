@@ -16,11 +16,11 @@
   }
  },
  "both/metals": {
-  "look": "0c6d889c9ecfdfbd",
-  "seconds": 38,
+  "look": "d657a4f2eba13df2",
+  "seconds": 45,
   "files": {
-   "both/metals.webm": "52b0a54c6cca33c90061d32dcf30a9c9a178be1b578a57046a2e32de8c79ba63",
-   "both/metals.webp": "016b8dfd93a0d5e838643368681f0e92c3ec7e1a51eeea13081993ca348e1846"
+   "both/metals.webm": "37ad1cd9693dc8241170e4c93a49e4db09d6a7c77c9886a2992fb529262a449c",
+   "both/metals.webp": "54da51bd13b472637963ffe65813723480f1a3e2dad91dfe925a4ffbe2cf46ae"
   }
  },
  "both/markets": {
@@ -56,10 +56,10 @@
   }
  },
  "demo/first": {
-  "look": "7a3624b63f439147",
+  "look": "64719ff19c705824",
   "seconds": 35,
   "files": {
-   "demo/first.webm": "0f9128f54af73cf8457c9b66d3d6afe4b5e0489ffe6e2f2f428f8886aceb5080",
+   "demo/first.webm": "daafb683b1df814fad0a1e47a6df6ce65ff5fd24bd15552a6e545bf6a9d7328e",
    "demo/first.webp": "65542618a61607c104cf67bb83aa213a74fa07ef0694559e3e4c9551848aa18f"
   }
  },
@@ -80,10 +80,10 @@
   }
  },
  "own/first": {
-  "look": "f51024c2580bdee6",
+  "look": "d06f58ab2ffe48d5",
   "seconds": 41,
   "files": {
-   "own/first.webm": "4959efc07444204081d3169f6494b3654c1a37c29ad67c6de3466fc47affef3b",
+   "own/first.webm": "f996429874cc7a327773ac679a1003a293e1cbcc4913db9c8d03a09e7f68a825",
    "own/first.webp": "abc1d1d4286c0cce2a50892c907d94e6fafffa43f91f3c59f83e38389047fffb"
   }
  },
@@ -112,11 +112,11 @@
   }
  },
  "own/splits": {
-  "look": "c0f38d3e0058925c",
-  "seconds": 31,
+  "look": "76ac42ded22b3c36",
+  "seconds": 32,
   "files": {
-   "own/splits.webm": "1de2062f624b31b216395f12ff50cf025216beba550a1ce46d37492c16d31595",
-   "own/splits.webp": "5fe05e75ffb1db0987f96b4e34a64a3c1e028af6403c744a1a186d628fcf323f"
+   "own/splits.webm": "9af4e46eddbd1d1f0a71309a29f1afe65231df2ff6b7f9972f37c7659505ce26",
+   "own/splits.webp": "15a69cde052e6e2bad34e16fb106fdd22ec4c8b9adeb7f2b1bc044808cb0fdb6"
   }
  },
  "own/compare": {
@@ -136,7 +136,7 @@
   }
  },
  "own/prices": {
-  "look": "6053fa322579f9af",
+  "look": "1f5715f3fc14f6c1",
   "text": "The red bar “Old prices” at the top gives the day of the stored prices and the reason. Below it stands the part “My prices” with the button “Load new prices”.",
   "files": {
    "own/prices.webp": "164a32c2558d19e6763c3dbac6f7b0838397bdef421b5f81a9d1a51ed56b5faf"
@@ -199,7 +199,7 @@
   }
  },
  "demo/privacy": {
-  "look": "32c62eea6f53222d",
+  "look": "1c9193139a25cc4c",
   "text": "The orange bar at the top of the public demo says: “Demo data: everything here is invented”.",
   "files": {
    "demo/privacy.webp": "b331aca60c7c94dba79af26175da96e319a6fbc764e9bae5718fbce0e9f047b6"
@@ -228,10 +228,10 @@
   }
  },
  "both/cycle": {
-  "look": "9a10e56ca90e1cac",
+  "look": "23f754e5cf8fdb65",
   "seconds": 42,
   "files": {
-   "both/cycle.webm": "86fcd4a7286c0970b0920943d67bdc56726e33dd8ab8828cc58a780398cf6bdf",
+   "both/cycle.webm": "ee7d66b97d96c593f6ed7f16081106f6ed561c20c61f9e2f17a5984ded81c290",
    "both/cycle.webp": "ff6eccff2bdd4f037de9bdeb364b807df4ba588280de8c033cbcde35f31bc0b0"
   }
  },
@@ -281,6 +281,22 @@
   "files": {
    "own/signals.webm": "4c92e49c4f544f2e063ac8b9c5c01861c021c794c6d7ab89cf631fc9e9de7931",
    "own/signals.webp": "40c188eb5cc84aa119fc7fa802692f58dbc5110578c9fbcd897a325913b4a8ad"
+  }
+ },
+ "own/backup": {
+  "look": "86c8a38255589357",
+  "seconds": 33,
+  "files": {
+   "own/backup.webm": "21313b77469f87ba66daa7a89472c3612b2c279594062f11965c7575e3b0576c",
+   "own/backup.webp": "07cb17c13e88f039b6e05a387f6cd91747b7f6922f827dc3f55960b7642241c4"
+  }
+ },
+ "own/autostart": {
+  "look": "af0c2e1dcf99d757",
+  "seconds": 27,
+  "files": {
+   "own/autostart.webm": "9a80699aa95f124393809b6d5714969e8ad97150804d3f7fde0e8d3c28598d17",
+   "own/autostart.webp": "4440454233cea2300d3066737128c39b41afa04a65a6cb058cb32a9759452923"
   }
  }
 }

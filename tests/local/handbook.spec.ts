@@ -22,7 +22,8 @@ for (const port of [4196, 4199])
     }
     // Parts of a page have their own topics
     await page.goto(home + '#overview');
-    for (const t of ['prices', 'notices']) await expect(page.locator(`[data-help=${t}] + .help`)).toBeVisible();
+    for (const t of ['prices', 'notices', 'cycle'])
+      await expect(page.locator(`[data-help=${t}] + .help`)).toBeVisible();
 
     await page.goto(home + '#handbook');
     await expect(page.locator('#topic h2')).toHaveText('Start and first page');

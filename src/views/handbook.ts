@@ -1,16 +1,16 @@
 // The page "Handbook": contents, search, one topic at a time
-import { CHAPTERS, pieces, search } from '../handbook';
+import { CHAPTERS, pieces, search, wordsOf } from '../handbook';
 import type { Topic, Word } from '../handbook/types';
 import type { Video } from '../handbook/videos';
-import { WORDS } from '../handbook/words';
 import { html, type Html } from '../ui/html';
 
 /** The page from which the reader came with a “?” or the menu */
 export type Back = { hash: string; title: string };
-type Seen = Set<Word> | null;
+/** The words of this copy, and which of them are marked already. Null: nothing is marked. */
+type Seen = { words: Word[]; seen: Set<Word> } | null;
 
 const write = (text: string, seen: Seen): Html =>
-  html`${pieces(text, seen).map((x) =>
+  html`${pieces(text, seen?.seen ?? null, seen?.words ?? []).map((x) =>
     x.word
       ? html`<button class="word" data-word="${x.word.word}" aria-expanded="false">${x.text}</button>`
       : x.bold
@@ -100,7 +100,7 @@ export function play(button: HTMLElement) {
 
 function card(x: Topic, topics: Topic[], video?: Video) {
   // Each word of the glossary is marked once. In the glossary itself nothing is marked.
-  const seen: Seen = x.id === 'words' ? null : new Set();
+  const seen: Seen = x.words ? null : { words: wordsOf(topics), seen: new Set() };
   const i = topics.indexOf(x);
   const [before, after] = [topics[i - 1], topics[i + 1]];
   return html`<article id="topic" data-topic="${x.id}">
@@ -171,13 +171,13 @@ export function handbook(
 }
 
 /** A click on a word shows its meaning below the text, a second click takes it away */
-export function meaning(button: HTMLElement) {
+export function meaning(button: HTMLElement, topics: Topic[]) {
   const place = button.closest('li, p')!;
   const open = button.getAttribute('aria-expanded') === 'true';
   for (const b of place.querySelectorAll('[data-word]')) b.setAttribute('aria-expanded', 'false');
   place.querySelector('.meaning')?.remove();
   if (open) return;
-  const w = WORDS.find((x) => x.word === button.dataset.word);
+  const w = wordsOf(topics).find((x) => x.word === button.dataset.word);
   if (!w) return;
   button.setAttribute('aria-expanded', 'true');
   const box = document.createElement('span');

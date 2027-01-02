@@ -1,7 +1,7 @@
 // Buttons of "Backup and start". The password goes only to the program on this computer and is never stored.
 import type { BackupContents } from '../local/types';
 import { html, type Html } from './ui/html';
-import { restoreView } from './views/backup';
+import { filesText, restoreView } from './views/backup';
 
 type Tools = {
   post: (path: string, body: unknown, more?: Record<string, string>) => Promise<Response>;
@@ -72,7 +72,7 @@ export function listenBackup({ post, refresh, restored }: Tools) {
       form.reset();
       await refresh();
       const status = document.querySelector('[data-backup-form=make] [role=status]');
-      if (status) status.textContent = `Backup made: ${count} files. ${where}`;
+      if (status) status.textContent = `Backup made: ${filesText(count)}. ${where}`;
     } catch (e) {
       await handle?.remove?.().catch(() => {});
       say(e instanceof TypeError ? NO_ANSWER : (e as Error).message || 'The backup was not saved.');
@@ -111,7 +111,7 @@ export function listenBackup({ post, refresh, restored }: Tools) {
       const x = await send('restore');
       if (!x.restored) return result(note(x.messages?.[0] ?? 'That did not work.'));
       restored(
-        `The backup is back: ${x.restored.changed} files. ${x.restored.kept ? `The earlier files are in ${x.restored.kept}.` : ''}`,
+        `The backup is back: ${filesText(x.restored.changed)}. ${x.restored.kept ? `The earlier files are in ${x.restored.kept}.` : ''}`,
       );
     } catch {
       result(note(NO_ANSWER));

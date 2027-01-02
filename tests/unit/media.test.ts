@@ -110,7 +110,7 @@ describe('videos in the Handbook', () => {
       const made = SCENES.filter((x) => x.copy === copy || x.copy === 'both').map((x) => x.id);
       const none = topics.map((x) => x.id).filter((id) => !made.includes(id));
       expect(none.filter((id) => !waiting.includes(id)).sort()).toEqual(
-        copy === 'demo' ? ['words'] : ['autostart', 'backup', 'today', 'words'],
+        copy === 'demo' ? ['words'] : ['today', 'words'],
       );
     }
   });

@@ -1,8 +1,8 @@
 // Topics that every copy has. `own`: a private copy with real companies, not the public demo.
-import type { Topic } from './types';
-import { WORDS } from './words';
+import type { Topic, Word } from './types';
 
-export const both = (own: boolean): Topic[] => [
+/** `words`: the glossary of this copy, from A to Z */
+export const both = (own: boolean, words: Word[]): Topic[] => [
   {
     id: 'value',
     title: 'Model value and my signal',
@@ -232,6 +232,7 @@ export const both = (own: boolean): Topic[] => [
         ? [
             'If “Did this happen?” appears, check the event and press “Yes, save the expectation” or “No, do not use it”.',
             'Look at “Scorecard: was it right?” after 20 trading days.',
+            'Go to “Next dates of the central banks”. If dates were prepared for you, compare them with their source, then press “Use these dates”.',
           ]
         : ['Look at “Scorecard: was it right?”. It shows what was right and what was wrong.']),
     ],
@@ -245,6 +246,8 @@ export const both = (own: boolean): Topic[] => [
       ...(own
         ? [
             'The program sees oil, pound, inflation and the risk index by itself. Changes of the US interest rate you enter under “Enter something by hand”, those of Egypt on “Economic cycle”.',
+            'The risk index is the Geopolitical Risk Index. It looks at the whole world, not only at one region.',
+            'On the day of a strategy meeting no decision about interest rates is planned.',
             'Each price that is loaded is kept, so the number of cases grows with time.',
           ]
         : []),
@@ -323,14 +326,14 @@ export const both = (own: boolean): Topic[] => [
     what: 'What your coins, bars and jewellery are worth at the world price, and what you gained in the currency you paid in.',
     steps: [
       'Open “My portfolio” and go to “Add gold or silver”.',
-      'Choose the kind, and the metal and purity. 24 karat is already chosen.',
-      'Enter the number of equal pieces and the grams of one piece. For jewellery leave out the stones.',
+      'For a common bar or coin choose a “Ready-made piece”. It fills in kind, purity and grams. You can still change everything.',
+      'For all other pieces choose the kind, and the metal and purity. Then enter the grams of one piece. For jewellery leave out the stones.',
+      'Enter the number of equal pieces.',
       own
         ? 'Choose the currency you paid in. It decides which price index is used.'
         : 'Choose the currency you paid in. Euros are already chosen.',
-      'Enter the date and the total paid, with making charges and tax. Write these two also in their own fields if you know them.',
-      'For a common bar or coin choose a “Ready-made piece”. It fills in kind, purity and grams; you can still change everything.',
-      'For the second line, go to “What a dealer would pay”. Enter the price for one piece, its date and the dealer, then press “Save price”.',
+      'Enter the date and the total paid, with making charges and tax. Write these two also in their own fields if you know them. Then press “Add this”.',
+      'For the second line go to “What a dealer would pay”. Enter the price for one piece, its date and the dealer, then press “Save price”.',
       'The box “My gold” on “Overview” then shows the same figures. “Hide amounts” hides grams and money there; the percentages stay.',
       ...(own
         ? [
@@ -345,7 +348,7 @@ export const both = (own: boolean): Topic[] => [
       'The gain in euros does not change when only the Egyptian pound moves.',
       '“Total in each currency” adds shares and what you bought in pounds, and separately what you bought in euros. Pounds and euros are never added.',
       'Without the total paid, for example a gift, you see only the value. It is counted in the total, but not in the gain.',
-      'Example for the second line: the world price of a coin is €350 and a dealer pays €336. The difference is −€14 or −4%.',
+      'Example for the second line: at the world price a gold bar is worth €500, and a dealer pays €480. The difference is −€20 or −4%.',
       'A dealer price older than 30 days, or a missing one, is left out and named. It is never estimated.',
       '“Please check the purity” appears if an entry says 24 karat but has the weight of a ducat, a sovereign or a Krugerrand. Nothing is changed.',
       'Without the date of purchase a piece is in the gain, but not in the gain after inflation. The page and the box “My gold” say how many pieces are missing there and why. A date is never estimated.',
@@ -378,7 +381,8 @@ export const both = (own: boolean): Topic[] => [
       'In the other topics these words are underlined with dots. Click one to read its meaning there.',
       'Here you find all of them from A to Z.',
     ],
-    read: WORDS.map((w) => `**${w.word}:** ${w.text}`),
+    read: words.map((w) => `**${w.word}:** ${w.text}`),
+    words,
     not: ['No single figure shows whether a share is a good investment.'],
   },
 ];

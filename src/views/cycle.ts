@@ -122,7 +122,7 @@ export function cycleBox({ data }: Context) {
   return html`<section class="panel cycle" id="cycle-box">
     <div>
       <div class="dim">Economic cycle in ${page.place}</div>
-      <h2>${title(a)}</h2>
+      <h2 data-help="cycle">${title(a)}</h2>
       <p>${sentence(a)}</p>
       <div class="facts">
         ${fact(a.growth === undefined ? '–' : percent(a.growth), a.q ? `growth, ${quarterText(a.q)}` : 'growth')}
