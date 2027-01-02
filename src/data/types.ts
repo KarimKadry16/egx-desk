@@ -39,6 +39,8 @@ export interface Stock {
   wait?: string;
   /** the interest received is already inside the cash from operations */
   interestIn?: true;
+  /** The report has already taken the payments to employees and the board off the cash from operations */
+  staffIn?: true;
   /** figures from the company's reports, as shown on the page */
   report?: { rows: ReportRow[]; newer: ReportRow[]; notes?: ReportNote[] };
   /** what the reader must know about P/E, dividend yield and the age of the figures */

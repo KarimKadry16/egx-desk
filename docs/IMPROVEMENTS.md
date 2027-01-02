@@ -107,6 +107,7 @@
 | World prices | Medium | It was not known whether the free EODHD plan includes gold, silver, pounds and Brent. Tested on 1 January 2027: all four are included | first real test |
 | Gold and silver | Medium | A piece with a purchase price but without a date was left out of the normal gain, although only the gain after inflation needs the date | now counted; both pages say how many pieces are missing after inflation and why |
 | Economic cycle | Medium | A company with a report in another currency was left out of all answers, with an unclear reason, although figures of one report can be compared without an exchange rate | now counted, with the currency beside it; missing figures are named |
+| Company figures | Medium | If a report had already taken the payments to employees and the board off the cash from operations, the program would have subtracted them a second time from the free cash flow | `figures.test.ts` |
 
 ## Open
 
