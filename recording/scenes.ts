@@ -265,7 +265,7 @@ const VIDEOS: Scene[] = [
       );
       await s.explain('4. Studies that disagree stand there too.', page.locator('[data-side=against]'), 5, FRAME);
       await s.explain('5. The scorecard shows what was right and wrong.', page.locator('#whatif-score'), 5, {
-        top: 90,
+        top: 70,
       });
       await s.say('Nobody knows what happens next time. This is no forecast and no advice.', 4);
     },
