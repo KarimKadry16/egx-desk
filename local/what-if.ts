@@ -27,7 +27,7 @@ const isDay = (x: unknown): x is string =>
   typeof x === 'string' && /^20\d\d-\d\d-\d\d$/.test(x) && new Date(x + 'T00:00Z').toJSON()?.slice(0, 10) === x;
 
 /** The index, gold, oil and every company of the watchlist, with closing prices adjusted for splits */
-function assets(store: Store): Asset[] {
+export function assets(store: Store): Asset[] {
   const world = store.markets();
   const shares = store.watchlist().map((t): Asset => {
     const events = store.companies()[t]?.events ?? [];

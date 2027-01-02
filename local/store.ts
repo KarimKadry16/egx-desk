@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseEnv } from 'node:util';
+import type { SignalFile } from '../src/calc/signals.ts';
 import type { Meeting } from '../src/calc/what-if.ts';
 import type { Settings } from '../src/state.ts';
 import type { Certificate } from './certificate.ts';
@@ -285,6 +286,18 @@ export class Store {
     change(f);
     this.write('what-if.json', f);
   }
+  /** Test signals, only on the owner's Mac */
+  signals = (): SignalFile => ({
+    ...{ happened: {}, saved: [] },
+    ...this.read<Partial<SignalFile>>('signals.json', {}),
+  });
+  changeSignals(change: (f: SignalFile) => void) {
+    const f = this.signals();
+    change(f);
+    this.write('signals.json', f);
+  }
+  /** The result of the test with past prices, written by hand */
+  signalsPast = () => this.read<{ lines?: string[] }>('signals-past.json', {});
   whatIfPrepared = () => this.read<{ meetings?: Meeting[] }>('what-if-proposed.json', {});
   risk = (): RiskFile => ({ rows: [], ...this.read<Partial<RiskFile>>('risk-index.json', {}) });
   saveRisk = (f: RiskFile) => this.replace(this.path('risk-index.json'), JSON.stringify(f));

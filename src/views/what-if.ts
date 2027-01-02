@@ -20,7 +20,7 @@ import type { Context } from '../state';
 import { dayText, f } from '../ui/format';
 import { html, link, type Html } from '../ui/html';
 
-const signed = (x: number) => {
+export const signed = (x: number) => {
   const text = f(Math.abs(x), 1);
   return `${text === f(0, 1) ? '' : x > 0 ? '+' : '−'}${text}%`;
 };

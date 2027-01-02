@@ -25,7 +25,7 @@ const COMMON = [
 const DIARY = 'diary';
 // The browser tests check that every page of the menu really has its “?”
 const PAGES = {
-  mac: [...COMMON, DIARY, 'figures', 'share', 'gems', 'iphone', 'backup'],
+  mac: [...COMMON, DIARY, 'figures', 'share', 'signals', 'gems', 'iphone', 'backup'],
   windows: [...COMMON, 'figures', 'welcome', 'backup'],
   demo: [...COMMON, DIARY],
 };

@@ -30,6 +30,31 @@ const MAC: Topic[] = [
     ],
   },
   {
+    id: 'signals',
+    title: 'Test signals',
+    chapter: 'Compare and judge',
+    pages: ['signals'],
+    what: 'Signals from your own fixed rules: “Check buying”, “Check selling” or “Hold”. They are a test and not proven. The page shows every condition and later checks itself.',
+    steps: [
+      'Enter “Amount I would buy for, in EGP” and press “Save amount”.',
+      'Enter your cash reserve on “Economic cycle”.',
+      'Write on “Investment diary” what would make you sell.',
+      'Confirm an event on “What if?”. The signals are calculated with the close of the third trading day after it.',
+      'Open “The conditions” of a company. If your own reason for selling has happened, press “Yes, this has happened”.',
+    ],
+    read: [
+      'A tick means met, a cross not met, a question mark that something is missing. The text below says what.',
+      '“Check buying” needs all six conditions. “Check selling” needs two, and one of them must be the lower profit or your own reason. Everything else is “Hold”, also when a figure is missing.',
+      'An unclear event counts as met, but it is marked.',
+      'Example with invented numbers: you have shares for EGP 9,000 and would buy for EGP 1,000. Then the company is 1,000 of 10,000, which is 10%.',
+      'After 20 trading days a signal is compared with simply holding, after your fees. Several signals of one share within 20 trading days count once.',
+    ],
+    not: [
+      'It is no advice. In the test with past prices the rules were not proven.',
+      'Nothing is bought or sold, and no rule changes by itself. The page is only on this Mac.',
+    ],
+  },
+  {
     id: 'check',
     title: 'Check figures',
     chapter: 'My companies',

@@ -1,8 +1,8 @@
 // The investment diary: why a share was bought, and what would be a reason to sell. Older notes are never changed.
 import type { Stock } from '../data/types';
 import type { Assumptions } from '../settings';
-import { signalOf, SIGNALS, worse } from './cycle-own';
-import { goodDay } from './days';
+import { signalOf, SIGNALS, worse } from './cycle-own.ts';
+import { goodDay } from './days.ts';
 
 export interface DiaryNote {
   /** "2026-12-24" */
