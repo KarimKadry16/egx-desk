@@ -130,7 +130,9 @@ export function whatIfPage(store: Store, now: Date): WhatIfPage {
     ...{ refused: file.refused.length, typed: file.typed },
     meetings: [
       ...file.meetings,
-      ...CALENDARS.flatMap(({ bank, source, url, days }) => days.map((d) => ({ bank, d, source, url }))),
+      ...CALENDARS.flatMap(({ bank, source, url, days, strategy }) =>
+        days.map((d) => ({ bank, d, source, url, ...(strategy?.includes(d) ? { strategy: true as const } : {}) })),
+      ),
     ]
       .filter((x) => x.d >= today)
       .sort((a, b) => a.d.localeCompare(b.d)),

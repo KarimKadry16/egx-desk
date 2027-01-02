@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, relative, sep } from 'node:path';
-import { Auto, goodTime, loadAndNote } from './auto.ts';
+import { actHoliday, Auto, goodTime, loadAndNote } from './auto.ts';
 import { BACKUP_MAX, BackupError, backupStatus, contents, makeBackup, unpack } from './backup.ts';
 import { compose, forPhone } from './compose.ts';
 import type { Eodhd } from './eodhd.ts';
@@ -127,6 +127,7 @@ export function localServer({
       return ['Saved.'];
     }
     if (path === '/api/auto') {
+      if (body?.holiday !== undefined || body?.open !== undefined) return [actHoliday(store, now(), body)];
       const { on, first } = body ?? {};
       if (typeof on !== 'boolean' && !goodTime(first)) return ['Not saved.'];
       store.changeAuto((a) => {

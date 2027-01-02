@@ -276,7 +276,8 @@ export function isFresh(d: string, rows: DayValue[], today: string, old: string[
 // ---------- the page ----------
 
 export type Typed = { e: EventId; d: string; source: string; url?: string };
-export type Meeting = { bank: string; d: string; source: string; url?: string };
+/** `strategy`: a meeting about the strategy of the bank, without a planned rate decision */
+export type Meeting = { bank: string; d: string; source: string; url?: string; strategy?: true };
 export interface WhatIfPage {
   today: string;
   /** name of the index, and the first stored day */

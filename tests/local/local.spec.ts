@@ -55,6 +55,23 @@ test('load prices, decide about a split, change the watchlist', async ({ page },
   await expect(page.locator('#own')).toContainText('New prices for XAAA, XBBB, XCCC, EGX30.', { timeout: 20_000 });
   await expect(page.locator('#own')).toContainText('6 of 20 free requests used today');
   await expect(page.locator('#own')).toContainText('a share split of 2 for 1');
+  // A holiday of the exchange: saved with its announcement, and removed again
+  const holidays = page.locator('#holidays');
+  await holidays.locator('summary').click();
+  await holidays.getByLabel('Day').fill('2027-01-12');
+  await holidays.getByLabel('Name').fill('Invented holiday');
+  await holidays.getByLabel('Link to the announcement').fill('https://example.com/closed');
+  for (const width of [360, 1300]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await holidays.screenshot({ path: info.outputPath(`holidays-${width}.png`) });
+  }
+  await holidays.getByRole('button', { name: 'Save holiday' }).click();
+  await expect(page.locator('#own-note')).toContainText('12 Jan 2027 does not count as a trading day.');
+  await expect(holidays.locator('summary')).toContainText('1 entered');
+  await holidays.locator('summary').click();
+  await holidays.getByRole('button', { name: /Remove Invented holiday/ }).click();
+  await expect(holidays.locator('summary')).toContainText('none entered');
   await page.goto('/#s-XBBB');
   await expect(page.locator('#a-XBBB')).toContainText('– Waiting for your decision');
   await page.getByRole('button', { name: 'Real split: adjust older prices' }).click();

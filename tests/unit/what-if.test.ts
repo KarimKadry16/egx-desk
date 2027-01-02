@@ -289,6 +289,17 @@ describe('the program', () => {
     expect(page.meetings.filter((x) => x.bank === 'Central Bank of Egypt').map((x) => x.d)).toEqual(['2027-02-11']);
     expect(w.act({ removeDate: '2027-02-11' })).toBe('Removed.');
   });
+  it('knows the meetings of 2027 from the official calendars, and marks the one about the strategy', () => {
+    const w = prepare();
+    const of = (bank: string) => whatIfPage(w.store, w.clock.now).meetings.filter((x) => x.bank === bank);
+    expect(of('European Central Bank').at(-1)).toMatchObject({ d: '2027-12-16' });
+    expect(of('European Central Bank')).toHaveLength(8);
+    expect(
+      of('US Fed')
+        .filter((x) => x.strategy)
+        .map((x) => x.d),
+    ).toEqual(['2027-10-27']);
+  });
   it('the iPhone can look, but is asked nothing; no request to EODHD', () => {
     const w = prepare();
     const page = compose(w.store, w.api, w.clock.now);

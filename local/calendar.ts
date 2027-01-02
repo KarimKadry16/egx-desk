@@ -21,19 +21,20 @@ export function atCairo(day: string, time: string) {
   }
   return new Date(at);
 }
-export const isTradingDay = (day: string) => weekday(day) <= 4;
+/** `closed`: holidays of the exchange that the owner has entered from an official announcement */
+export const isTradingDay = (day: string, closed: string[] = []) => weekday(day) <= 4 && !closed.includes(day);
 /** This day, or the last trading day before it */
-export function tradingDay(day: string) {
-  while (!isTradingDay(day)) day = addDays(day, -1);
+export function tradingDay(day: string, closed: string[] = []) {
+  while (!isTradingDay(day, closed)) day = addDays(day, -1);
   return day;
 }
 
-/** Last day whose closing prices are final. Public holidays are not known here. */
+/** Last day whose closing prices are final. A weekend or holiday is not skipped here. */
 export function lastFinalDay(now: Date) {
   const { day, time } = cairo(now);
   return time >= FINAL_FROM ? day : addDays(day, -1);
 }
-export const dueDay = (now: Date) => tradingDay(lastFinalDay(now));
+export const dueDay = (now: Date, closed: string[] = []) => tradingDay(lastFinalDay(now), closed);
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "2026-12-24" as "24 Dec" */

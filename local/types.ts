@@ -43,6 +43,15 @@ export interface AutoFile {
   arrivals: { day: string; seen: string; notBefore?: string }[];
   /** last load that brought new prices */
   loaded?: string;
+  /** holidays of the exchange, entered by the owner from an official announcement */
+  closed?: Holiday[];
+}
+export interface Holiday {
+  /** "2027-03-10" */
+  d: string;
+  name: string;
+  /** the announcement */
+  url: string;
 }
 export interface AutoStatus {
   on: boolean;
@@ -57,6 +66,8 @@ export interface AutoStatus {
   loaded?: string;
   /** noted days, and after two weeks a text and perhaps a better time */
   arrival: { days: number; text?: string; time?: string };
+  /** holidays of the exchange, also those of the last 30 days */
+  closed: Holiday[];
 }
 export interface NoticeSettings {
   /** price move in a day, % */

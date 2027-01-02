@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Auto, autoStatus, nextStep, suggestion, wanted } from '../../local/auto.ts';
+import { actHoliday, Auto, autoStatus, nextStep, suggestion, wanted } from '../../local/auto.ts';
 import { atCairo, cairo } from '../../local/calendar.ts';
 import { compose } from '../../local/compose.ts';
 import type { AutoFile } from '../../local/types.ts';
@@ -57,6 +57,52 @@ const busiest = (w: World) => {
   for (const r of w.store.requests()) n.set(r.day, (n.get(r.day) ?? 0) + 1);
   return Math.max(...n.values());
 };
+
+describe('holidays of the exchange, entered by the owner', () => {
+  const holiday = (d = MONDAY) => ({ holiday: { d, name: 'Invented holiday', url: 'https://example.com/closed' } });
+  it('a holiday costs no request, and no price is called old', async () => {
+    const { w, run, last } = await start();
+    expect(actHoliday(w.store, w.clock.now, holiday())).toBe('Saved. 28 Dec 2026 does not count as a trading day.');
+    const asked = await run(
+      [MONDAY, '09:00'],
+      ['2026-12-29', '19:00'],
+      (time, day) => {
+        // From the close of the next trading day on, its own prices are awaited
+        if (day === MONDAY || time < '15:00')
+          expect(autoStatus(w.store, 20, w.clock.now).old, `${day} ${time}`).toBe('');
+        if (day === '2026-12-29' && time === '18:00') deliver(w, '2026-12-29');
+      },
+      60,
+    );
+    expect(asked).toEqual(['29 18:00 4']);
+    expect(last('XAAA')).toBe('2026-12-29');
+    expect(compose(w.store, w.api, w.clock.now).status.auto.closed).toHaveLength(1);
+  });
+  it('without the entry the prices are called old, and after removing it again too', async () => {
+    const { w } = await start();
+    w.clock.now = atCairo(MONDAY, '20:00');
+    const old = () => compose(w.store, w.api, w.clock.now).status.auto.old;
+    expect(old()).toContain('not from 28 Dec 2026');
+    actHoliday(w.store, w.clock.now, holiday());
+    expect(old()).toBe('');
+    expect(actHoliday(w.store, w.clock.now, { open: MONDAY })).toContain('Removed.');
+    expect(old()).toContain('not from 28 Dec 2026');
+    expect(actHoliday(w.store, w.clock.now, { open: MONDAY })).toBe('Not saved.');
+  });
+  it('refuses what cannot be a holiday or has no announcement', async () => {
+    const { w } = await start();
+    const act = (x: object) => actHoliday(w.store, w.clock.now, { holiday: { ...holiday().holiday, ...x } });
+    expect(act({ d: '2027-01-01' })).toContain('always closed on Friday');
+    expect(act({ d: '2027-02-30' })).toContain('enter a day');
+    expect(act({ d: '2020-01-06' })).toContain('enter a day');
+    expect(act({ name: ' ' })).toContain('enter the name');
+    for (const url of ['', 'http://example.com', 'javascript:alert(1)'])
+      expect(act({ url })).toContain('official announcement');
+    expect(act({ d: SUNDAY })).toContain('there are prices of 27 Dec 2026');
+    expect(act({ d: 5 })).toContain('Not saved');
+    expect(w.store.closed()).toEqual([]);
+  });
+});
 
 describe('automatic loading', () => {
   it('asks with one request, the most traded company, and loads the rest once the day is there', async () => {
@@ -191,8 +237,8 @@ describe('Cairo time', () => {
     ['2026-11-01', '16:00'],
   ])('18:00 on %s is %s in Greenwich', (day, utc) => {
     expect(atCairo(day, '18:00').toISOString()).toBe(`${day}T${utc}:00.000Z`);
-    expect(wanted(new Date(`${day}T${utc}:00Z`), '18:00')).toBe(day);
-    expect(wanted(new Date(Date.parse(`${day}T${utc}:00Z`) - 60e3), '18:00')).not.toBe(day);
+    expect(wanted(new Date(`${day}T${utc}:00Z`), '18:00', [])).toBe(day);
+    expect(wanted(new Date(Date.parse(`${day}T${utc}:00Z`) - 60e3), '18:00', [])).not.toBe(day);
   });
 });
 

@@ -274,7 +274,7 @@ async function run() {
     // Not while the owner is typing
     const typed = [
       ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form], [data-cycle-form], [data-diary-form], [data-whatif-form], [data-dealer-form], [data-signal-form]) :is(input, textarea)',
+        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form], [data-cycle-form], [data-diary-form], [data-whatif-form], [data-dealer-form], [data-signal-form], [data-holiday-form]) :is(input, textarea)',
       ),
     ].some((x) => x.value !== x.defaultValue);
     if (seen(fresh) === shown || typed || document.activeElement?.matches('input, select, textarea')) return;
@@ -522,6 +522,10 @@ async function run() {
   document.addEventListener('submit', (e) => {
     const form = e.target as HTMLFormElement;
     const field = String(new FormData(form).get('value') ?? '').trim();
+    if (form.dataset.holidayForm !== undefined) {
+      e.preventDefault();
+      return void step('auto', { holiday: Object.fromEntries(new FormData(form)) });
+    }
     if (form.dataset.packForm === 'key') return void step('key', { key: field });
     if (form.dataset.packForm === 'company')
       return void step('watchlist', { tickers: [...page.data.DEFAULT, field.toUpperCase().split(' ')[0]!] });
@@ -618,7 +622,7 @@ async function run() {
         d.step === 'decide'
           ? { t: d.t, date: d.date, split: d.split === '1' }
           : d.step === 'auto'
-            ? { ...(d.on ? { on: d.on === 'true' } : {}), first: d.first }
+            ? { ...(d.open ? { open: d.open } : {}), ...(d.on ? { on: d.on === 'true' } : {}), first: d.first }
             : {},
       );
     } else if (d.settle) {

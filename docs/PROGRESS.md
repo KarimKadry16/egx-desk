@@ -163,6 +163,12 @@
 - It is as private as the entries themselves: not on the phone, in notices, in shared figures or in the ZIP. Tests fail otherwise. The demo uses an invented dealer.
 - Handbook: part of the topic “My gold and silver”.
 
+## Holidays of the exchange (private copies)
+
+- Under "My prices": day, name and link to the announcement. That day then counts as no trading day: no request, no red bar. It can be removed again.
+- Nothing is entered in advance. A day with stored prices, a Friday or a Saturday is refused.
+- "What if?": the strategy meeting of the US Fed in October 2027 is marked, and the last meeting of the European Central Bank in 2027 is added.
+
 ## What if? (every copy)
 
 - New page: eleven events (interest rates in Egypt and the USA, pound, oil, crises, inflation), and for the index, each company, gold and oil: expected up, down or unclear, how sure, and the range after 1, 5 and 20 trading days beside what is usual. No forecast, no advice, never one exact number.

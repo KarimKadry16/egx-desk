@@ -224,6 +224,8 @@ export class Store {
 
   /** automatic loading: switch, time, tries and arrival times */
   auto = (): AutoFile => ({ on: true, first: '18:00', tries: [], arrivals: [], ...this.read('auto.json', {}) });
+  /** days on which the exchange is closed */
+  closed = () => (this.auto().closed ?? []).map((x) => x.d);
   changeAuto(change: (a: AutoFile) => void) {
     const a = this.auto();
     change(a);

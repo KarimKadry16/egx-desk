@@ -137,14 +137,16 @@ export const FED_CHANGES: { e: EventId; d: string }[] = [
   { e: 'fedUp', d: '2026-12-09' },
 ];
 /** Official calendars, read on 2 January 2027 */
-export const CALENDARS = [
+export const CALENDARS: { bank: string; source: string; url: string; days: string[]; strategy?: string[] }[] = [
   {
     ...{ bank: 'US Fed', source: 'Federal Reserve, calendar', url: FED_PAGE },
     days: '2027-01-27 2027-03-17 2027-04-28 2027-06-09 2027-07-28 2027-09-15 2027-10-27 2027-11-17'.split(' '),
+    // "Monetary Policy Strategy Meeting" in the calendar of 30 December 2026
+    strategy: ['2027-10-27'],
   },
   {
     ...{ bank: 'European Central Bank', source: 'calendar of the bank', url: ECB_PAGE },
-    days: '2027-02-04 2027-03-18 2027-04-29 2027-06-10 2027-07-22 2027-09-09 2027-10-28'.split(' '),
+    days: '2027-02-04 2027-03-18 2027-04-29 2027-06-10 2027-07-22 2027-09-09 2027-10-28 2027-12-16'.split(' '),
   },
 ];
 export const RISK: [name: string, url: string] = [

@@ -11,7 +11,7 @@ export const loadProblem = (e: unknown) =>
 
 /** Companies and index without the prices of the last trading day: the oldest first, then the most traded */
 export function waiting(store: Store, now: Date) {
-  const due = dueDay(now);
+  const due = dueDay(now, store.closed());
   const last = (t: string) => lastDay(store.prices(t)?.rows);
   const shares = store
     .watchlist()

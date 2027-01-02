@@ -1,12 +1,14 @@
 // Loads new prices by itself while the program is running. All times are times in Cairo.
 import { lookup } from 'node:dns/promises';
+import { safeUrl } from '../src/calc/url.ts';
+import { isDay } from '../src/calc/real.ts';
 import { addDays, atCairo, cairo, dueDay, FINAL_FROM, fullLabel, isTradingDay, tradingDay } from './calendar.ts';
 import type { Eodhd } from './eodhd.ts';
 import { compose } from './compose.ts';
 import { loadAll, loadNeeds, waiting } from './load.ts';
 import { look, message, notifyMac, type Notify } from './notices.ts';
 import { INDEX, LIMIT, type Store } from './store.ts';
-import type { AutoFile, AutoStatus, Try } from './types.ts';
+import type { AutoFile, AutoStatus, Holiday, Try } from './types.ts';
 
 /** Tries on the evening of a trading day, tries on a later day, and the time between two */
 export const EVENING = 4;
@@ -34,13 +36,13 @@ const newest = (store: Store) =>
     .map((t) => lastOf(store, t))
     .reduce((a, b) => (a > b ? a : b), '');
 /** The day whose prices are wanted: today only from the first try on, before that the trading day before */
-export function wanted(now: Date, first: string) {
+export function wanted(now: Date, first: string, closed: string[]) {
   const { day, time } = cairo(now);
-  return tradingDay(time >= first ? day : addDays(day, -1));
+  return tradingDay(time >= first ? day : addDays(day, -1), closed);
 }
-function nextEvening(now: Date, first: string) {
+function nextEvening(now: Date, first: string, closed: string[]) {
   let { day } = cairo(now);
-  while (!isTradingDay(day) || atCairo(day, first) <= now) day = addDays(day, 1);
+  while (!isTradingDay(day, closed) || atCairo(day, first) <= now) day = addDays(day, 1);
   return atCairo(day, first);
 }
 
@@ -58,8 +60,9 @@ export function nextStep(store: Store, left: number, now: Date): Step {
   if (!watch.length) return { why: 'empty' };
   if (!store.key()) return { why: 'key' };
   const { day: today, time } = cairo(now);
-  const day = wanted(now, a.first);
-  const later = nextEvening(now, a.first);
+  const closed = store.closed();
+  const day = wanted(now, a.first, closed);
+  const later = nextEvening(now, a.first, closed);
   const index = lastOf(store, INDEX);
   if (index >= day && watch.every((t) => lastOf(store, t) >= day)) return { why: 'done', next: later };
 
@@ -105,7 +108,7 @@ export function nextStep(store: Store, left: number, now: Date): Step {
  */
 export function ownFirst(store: Store, left: number, now: Date) {
   const { day: today } = cairo(now);
-  const due = dueDay(now);
+  const due = dueDay(now, store.closed());
   const last = newest(store);
   const { shares, index } = waiting(store, now);
   if (!shares.length && !index) return { ready: true, keep: 0, day: due, due };
@@ -123,7 +126,7 @@ export function ownFirst(store: Store, left: number, now: Date) {
 /** Loads, and notes the result and when the prices of a day were seen for the first time */
 export async function loadAndNote(store: Store, api: Eodhd, now: Date, auto: boolean): Promise<string[]> {
   const before = newest(store);
-  const day = auto ? wanted(now, store.auto().first) : dueDay(now);
+  const day = auto ? wanted(now, store.auto().first, store.closed()) : dueDay(now, store.closed());
   const r = await loadAll(store, api, now);
   if (!r.asked) return r.messages;
   const after = newest(store);
@@ -194,8 +197,8 @@ export function autoStatus(store: Store, left: number, now: Date, fault = ''): A
           : fault ||
             (failed ? `The last try on ${when(new Date(failed.at))} did not work: ${failed.text}` : '') ||
             (s.why === 'requests' ? 'Not enough free requests are left today.' : '');
-  const due = dueDay(now);
-  const day = wanted(now, a.first);
+  const due = dueDay(now, store.closed());
+  const day = wanted(now, a.first, store.closed());
   // Somebody looked after the close and found nothing newer: then the exchange may have been closed
   const looked = a.tries.findLast((x) => x.result === 'none' && Date.parse(x.at) >= +atCairo(due, FINAL_FROM));
   let old = '';
@@ -219,7 +222,34 @@ export function autoStatus(store: Store, left: number, now: Date, fault = ''): A
     ...(s.next && !['off', 'key', 'empty'].includes(s.why) ? { next: when(s.next) } : {}),
     ...(a.loaded ? { loaded: when(new Date(a.loaded)) } : {}),
     arrival: suggestion(a),
+    closed: (a.closed ?? []).filter((x) => x.d >= addDays(cairo(now).day, -30)),
   };
+}
+
+const text = (x: unknown, most: number) => (typeof x === 'string' && x.trim().length <= most ? x.trim() : '');
+/** Saves or removes a holiday of the exchange. Nothing is known in advance: the owner enters what is announced. */
+export function actHoliday(store: Store, now: Date, body: { holiday?: unknown; open?: unknown }): string {
+  const list = store.auto().closed ?? [];
+  const keep = (closed: Holiday[]) => store.changeAuto((a) => (a.closed = closed));
+  if (body.open !== undefined) {
+    if (!list.some((x) => x.d === body.open)) return 'Not saved.';
+    keep(list.filter((x) => x.d !== body.open));
+    return 'Removed. The day counts as a trading day again.';
+  }
+  const x = (body.holiday ?? {}) as Partial<Holiday>;
+  const d = text(x.d, 10);
+  const today = cairo(now).day;
+  if (!isDay(d) || d < addDays(today, -30) || d > addDays(today, 400))
+    return 'Not saved: enter a day of the last 30 days or of the next year.';
+  if (!isTradingDay(d)) return 'Not saved: the exchange is always closed on Friday and Saturday.';
+  const name = text(x.name, 60);
+  if (!name) return 'Not saved: enter the name of the holiday.';
+  const url = text(x.url, 300);
+  if (!safeUrl(url)) return 'Not saved: enter the address of the official announcement. It begins with https://.';
+  if (store.watchlist().some((t) => store.prices(t)?.rows.some((r) => r[0] === d)))
+    return `Not saved: there are prices of ${fullLabel(d)}, so the exchange was open.`;
+  keep([...list.filter((y) => y.d !== d), { d, name, url }].sort((a, b) => a.d.localeCompare(b.d)));
+  return `Saved. ${fullLabel(d)} does not count as a trading day.`;
 }
 
 /** Is the provider reachable? Asks only for its address, which costs no request. */

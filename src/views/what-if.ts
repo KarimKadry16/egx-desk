@@ -322,7 +322,11 @@ const meetings = (page: WhatIfPage) =>
             ${page.meetings
               .slice(0, 8)
               .map(
-                (x) => html`<li><b>${dayText(x.d)}</b>: ${x.bank} (${x.url ? link(x.source, x.url) : x.source})</li>`,
+                (x) =>
+                  html`<li>
+                    <b>${dayText(x.d)}</b>: ${x.bank}${x.strategy ? ', strategy meeting, no rate decision planned' : ''}
+                    (${x.url ? link(x.source, x.url) : x.source})
+                  </li>`,
               )}
           </ul>`
         : html`<p>No date is known. Please look at the calendars of the central banks.</p>`
