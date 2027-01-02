@@ -1,6 +1,7 @@
 import type { Diary } from './calc/diary';
 import { FEE } from './calc/technical';
 import { isPiece, type Piece } from './calc/metals';
+import { goodPrices, type DealerPrices } from './calc/dealer';
 import { owned, type Row, type Trades } from './calc/real';
 import type { OwnRating } from './calc/ratings';
 import type { CpiPage, Data, Holdings, Stock } from './data/types';
@@ -35,6 +36,8 @@ export interface Settings {
   metals: Piece[];
   /** “My gold” on the first page: 'hide' without grams and money. Never sent to the iPhone. */
   goldBox: 'show' | 'hide';
+  /** what a dealer pays for one piece, by kind of piece */
+  dealer: DealerPrices;
   assume: Assumptions;
   type: GroupLines;
   plan: PlanSettings;
@@ -85,6 +88,7 @@ export function createState(data: Data, files?: Files) {
     trades: load<Trades>('trades', data.TRADES ?? {}),
     metals: load<Piece[]>('metals', data.METALS ?? []).filter(isPiece),
     goldBox: load<'show' | 'hide'>('goldBox', 'show'),
+    dealer: goodPrices(load('dealer', { ...data.DEALER })),
     assume: { ...ASSUMPTIONS, ...load('assume', {}) },
     type: { ...GROUP_LINES, ...load('type', {}) },
     plan: { ...structuredClone(PLAN), ...load('plan', {}) },
@@ -133,6 +137,8 @@ export type Context = {
   panel?: () => Html;
   /** the owner's Mac: own figures on “Economic cycle” */
   ownCycle?: OwnCycleParts;
+  /** the owner's own copy: links for looking up dealer prices by hand */
+  dealers?: { name: string; url: string; what: string }[];
   /** private copies: comparing the price indexes with the official figures */
   indexCheck?: (cpi: CpiPage, used: { rows: Row[]; last: string }, austria?: boolean) => Html;
 };

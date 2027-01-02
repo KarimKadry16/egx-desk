@@ -11,11 +11,13 @@ import {
   type Item,
   type Metal,
 } from '../calc/metals';
+import { readyOf } from '../calc/dealer';
 import { gains, newest, type Index } from '../calc/real';
 import type { Context } from '../state';
 import { dayText, f, pc } from '../ui/format';
 import { html, link, type Html } from '../ui/html';
 import { colour, inflationNote, usable, WHY } from './gain-parts';
+import { dealerLine, dealerPart, purityHint, readyChoice } from './dealer';
 import { monthText } from './inflation';
 
 const LAND = { EUR: 'Austria', EGP: 'Egypt' } as const;
@@ -173,6 +175,7 @@ function fields(p: Partial<Item['p']>, today: string, at: At) {
       ${must ? 'required' : ''}
     />`;
   return html`<div class="sl">
+    ${readyChoice(p, mark('type'))}
     ${field(
       'Kind',
       html`<select ${mark('kind')}>
@@ -201,7 +204,8 @@ function fields(p: Partial<Item['p']>, today: string, at: At) {
   </div>`;
 }
 
-function entry(c: Context, { p, i, now, value, row }: Item, waits: boolean) {
+function entry(c: Context, item: Item, waits: boolean, list: Item[]) {
+  const { p, i, now, value, row } = item;
   const m = c.data.markets;
   const { cur } = p;
   const { name, part } = purity(p);
@@ -217,7 +221,7 @@ function entry(c: Context, { p, i, now, value, row }: Item, waits: boolean) {
       : html`<b>–</b> (${waits && p.d ? 'the price index waits for your check' : WHY[row?.why ?? 'index']}).`;
   return html`<details id="piece-${i}">
     <summary>
-      ${KINDS[p.kind]}, ${name}, ${p.n > 1 ? `${p.n} × ` : ''}${f(p.g, p.g % 1 ? 2 : 0)} g:
+      ${readyOf(p)?.name ?? `${KINDS[p.kind]}, ${name}`}, ${p.n > 1 ? `${p.n} × ` : ''}${f(p.g, p.g % 1 ? 2 : 0)} g:
       ${value === undefined ? '–' : sum(value, cur)}${g?.price ? ` (${pc(g.price.pct!)})` : ''}
     </summary>
     <div class="panel" style="margin-top:12px">
@@ -232,6 +236,7 @@ function entry(c: Context, { p, i, now, value, row }: Item, waits: boolean) {
             : html`<b>No value today.</b> ${why}`
         }
       </p>
+      ${dealerLine(c, item, list)} ${purityHint(p)}
       ${
         g?.price && row
           ? html`<p style="margin:12px 0 0" data-gain-text>
@@ -275,7 +280,8 @@ export function metalsPart(c: Context, list: Item[], index: Record<Currency, Ind
     )}
     ${rate ? html`<p class="small dim" data-euro>One euro was $${f(rate[1], 4)} on ${dayText(rate[0])}. ${link(...m.euro.source)}.</p>` : ''}
     ${group(c, list, 'EUR', index.EUR, waits)} ${group(c, list, 'EGP', index.EGP, false)}
-    ${list.length ? html`<h3 style="margin:18px 0 6px">Entries</h3>` : ''}${list.map((x) => entry(c, x, waits && x.p.cur === 'EUR'))}
+    ${list.length ? html`<h3 style="margin:18px 0 6px">Entries</h3>` : ''}${list.map((x) => entry(c, x, waits && x.p.cur === 'EUR', list))}
+    ${dealerPart(c, list)}
     <form class="panel" data-new="metal" style="margin-top:18px">
       <h2>Add gold or silver</h2>
       <p class="small dim">

@@ -285,6 +285,6 @@ export function forPhone(page: Page): Page {
   const { fresh: _ask, prepared: _dates, ...whatIf } = rest.whatIf!;
   const data = { ...rest, worth, whatIf };
   if (!page.settings) return { ...page, data };
-  const { metals: _own, goldBox: _box, reserve: _cash, diary: _notes, ...settings } = page.settings;
+  const { metals: _own, goldBox: _box, dealer: _prices, reserve: _cash, diary: _notes, ...settings } = page.settings;
   return { ...page, data, settings };
 }

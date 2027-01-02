@@ -154,6 +154,15 @@
 - More shares sold than owned on that day are refused, also when a purchase is changed or removed later.
 - A dividend that arrives after everything was sold belongs to the shares sold last.
 
+## Own gold and silver: ready-made pieces and dealer prices (every copy)
+
+- Common bars and coins fill in kind, purity and grams. Weights and purity come from the mints; everything can still be entered by hand.
+- A hint asks to check the purity if an entry says 24 karat but has the weight of a ducat, a sovereign or a Krugerrand. Nothing is changed.
+- “What a dealer would pay” is a second line below the world price. Each price is typed in with its date and source. The difference is shown in money and percent, for each piece and in total.
+- A price that is missing or older than 30 days is left out of both sums and named. Nothing is estimated and nothing is loaded from a dealer.
+- It is as private as the entries themselves: not on the phone, in notices, in shared figures or in the ZIP. Tests fail otherwise. The demo uses an invented dealer.
+- Handbook: part of the topic “My gold and silver”.
+
 ## What if? (every copy)
 
 - New page: eleven events (interest rates in Egypt and the USA, pound, oil, crises, inflation), and for the index, each company, gold and oil: expected up, down or unclear, how sure, and the range after 1, 5 and 20 trading days beside what is usual. No forecast, no advice, never one exact number.

@@ -8449,6 +8449,18 @@
    "cur": "EUR"
   }
  ],
+ "DEALER": {
+  "coin-g24-10": {
+   "p": 322,
+   "d": "2026-12-21",
+   "source": "Invented dealer"
+  },
+  "bar-s999-250": {
+   "p": 140,
+   "d": "2026-10-05",
+   "source": "Invented dealer"
+  }
+ },
  "cycle": {
   "place": "Demoland (invented country)",
   "rules": {

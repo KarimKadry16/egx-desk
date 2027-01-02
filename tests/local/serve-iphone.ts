@@ -34,6 +34,7 @@ w.store.changeSettings(
       XBBB: { buy: [{ d: '2026-10-08', n: 300, p: 95.5 }], div: [] },
     },
     // Must never arrive on the iPhone
+    dealer: { 'bar-g24-77.75': { p: 2345.67, d: '2026-12-20', source: 'NEVER-ON-DEALER' } },
     metals: [{ kind: 'bar', what: 'g24', n: 1, g: 77.75, cur: 'EUR', d: '2025-02-03', paid: 3456.78 }],
     reserve: { cash: 98765.4, spend: 4321.5, months: 6, sector: 40 },
     diary: { XAAA: [{ d: '2026-10-08', why: 'NEVER-ON-THE-IPHONE', sell: '' }] },

@@ -119,6 +119,7 @@ type Local = {
   panel: () => Html;
   indexCheck: Context['indexCheck'];
   ownCycle?: Context['ownCycle'];
+  dealers?: Context['dealers'];
   tabs: Tab[];
 };
 
@@ -148,6 +149,7 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
     panel: local?.panel,
     indexCheck: local?.indexCheck,
     ownCycle: local?.ownCycle,
+    dealers: local?.dealers,
   };
   // With only the owner's companies there is nothing to find
   const own = TABS.filter((x) => x.id !== 'diary' || hasDiary(context)).map((x) =>

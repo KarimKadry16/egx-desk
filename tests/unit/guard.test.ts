@@ -76,6 +76,8 @@ describe('privacy guard', { timeout: 30_000 }, () => {
     for (const x of ['20 grams of gold for €1,200', 'width 20, height 1350'])
       expect(findProblems('a', x, known, '')).toEqual([]);
     expect(localEntries({ metals: 'x' }, null).metals).toEqual([]);
+    const dealer = localEntries({ dealer: { a: { p: 1234.56 }, b: null } }, null);
+    expect(findProblems('a', 'price 1234.56', { ...terms, figures: dealer.figures }, '')).toHaveLength(1);
     // Own words of the investment diary, also with other signs between them
     const mine = localEntries(
       { diary: { XAAA: [{ d: '2026-01-07', why: 'I like the quiet harbour of this firm', sell: '' }], XBBB: 'x' } },

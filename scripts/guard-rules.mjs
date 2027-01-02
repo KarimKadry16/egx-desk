@@ -76,7 +76,8 @@ export function localEntries(settings, figuresFile) {
   const pairs = [...Object.values(settings?.hold ?? {}), ...bought].filter((x) => x?.[0] > 0 && x?.[1] > 0);
   const printed = Object.values(figuresFile ?? {}).flatMap((c) => c.figures.map((f) => f.printed));
   const metals = (Array.isArray(settings?.metals) ? settings.metals : []).filter(Boolean);
-  const amounts = metals.flatMap((x) => [x.g, x.paid, x.making, x.tax]).filter((x) => x > 0);
+  const dealer = Object.values(settings?.dealer ?? {}).map((x) => x?.p);
+  const amounts = [...metals.flatMap((x) => [x.g, x.paid, x.making, x.tax]), ...dealer].filter((x) => x > 0);
   return {
     holdings: pairs.map((x) => x.slice(0, 2).join(',')),
     figures: figures([...printed, ...amounts].join(' ; ')),

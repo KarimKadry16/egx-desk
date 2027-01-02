@@ -329,6 +329,8 @@ export const both = (own: boolean): Topic[] => [
         ? 'Choose the currency you paid in. It decides which price index is used.'
         : 'Choose the currency you paid in. Euros are already chosen.',
       'Enter the date and the total paid, with making charges and tax. Write these two also in their own fields if you know them.',
+      'For a common bar or coin choose a “Ready-made piece”. It fills in kind, purity and grams; you can still change everything.',
+      'For the second line, go to “What a dealer would pay”. Enter the price for one piece, its date and the dealer, then press “Save price”.',
       'The box “My gold” on “Overview” then shows the same figures. “Hide amounts” hides grams and money there; the percentages stay.',
       ...(own
         ? [
@@ -343,10 +345,13 @@ export const both = (own: boolean): Topic[] => [
       'The gain in euros does not change when only the Egyptian pound moves.',
       '“Total in each currency” adds shares and what you bought in pounds, and separately what you bought in euros. Pounds and euros are never added.',
       'Without the total paid, for example a gift, you see only the value. It is counted in the total, but not in the gain.',
+      'Example for the second line: the world price of a coin is €350 and a dealer pays €336. The difference is −€14 or −4%.',
+      'A dealer price older than 30 days, or a missing one, is left out and named. It is never estimated.',
+      '“Please check the purity” appears if an entry says 24 karat but has the weight of a ducat, a sovereign or a Krugerrand. Nothing is changed.',
       'Without the date of purchase a piece is in the gain, but not in the gain after inflation. The page and the box “My gold” say how many pieces are missing there and why. A date is never estimated.',
     ],
     not: [
-      'It is no offer of a dealer. A dealer usually pays less than the world price.',
+      'It is no offer of a dealer. The second line is only as good as the price you entered, and a dealer may pay less for damaged pieces.',
       'A collector may pay more for a rare coin. EGX Desk does not know that.',
       'It is no forecast and no advice to buy or sell.',
     ],
