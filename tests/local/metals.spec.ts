@@ -120,7 +120,7 @@ test('gold in "My portfolio": enter, check the index, gains, total, change and r
   await expect(page).toHaveURL(/#portfolio$/);
   await expect(page.locator('#metals')).toBeInViewport();
   // Nothing about it on the other pages
-  for (const tab of ['watchlist', 'news', 'analyse', 'planner', 'cycle']) {
+  for (const tab of ['watchlist', 'news', 'analyse', 'planner', 'cycle', 'whatif']) {
     await page.goto('/#' + tab);
     await expect(page.locator('main h1')).toBeVisible();
     expect(await page.locator('main').innerText()).not.toMatch(/my gold|making charges|karat/i);

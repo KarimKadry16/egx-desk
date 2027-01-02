@@ -401,6 +401,7 @@ test('settings move into a file, figures are checked, ratings are entered', asyn
       'summary',
       'markets',
       'cycle',
+      'whatif',
       'groups',
       'ideas',
       'planner',

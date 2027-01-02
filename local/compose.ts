@@ -8,6 +8,7 @@ import type { Eodhd } from './eodhd.ts';
 import { cpiPage } from './cpi.ts';
 import { cyclePage } from './cycle.ts';
 import { worthPage } from './worth.ts';
+import { whatIfPage } from './what-if.ts';
 import { companyAnalysts } from './analysts.ts';
 import { companyFigures } from './figures.ts';
 import { gemsPage } from './gems.ts';
@@ -228,6 +229,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
         ...(store.pack ? {} : { OWN: true as const }),
         cycle: cyclePage(store, now),
         worth: worthPage(store, now),
+        whatIf: whatIfPage(store, now),
         markets: marketsPage(store, api.left(), now),
       },
       INDEX: shown.map((r) => [short(r[0]), r[4]]),
@@ -280,7 +282,8 @@ export function forPhone(page: Page): Page {
   const { METALS: _list, cpiEuro: _index, OWN: _mac, ...rest } = page.data;
   // There is nothing to confirm on a phone that only looks
   const { proposed: _wait, ...worth } = rest.worth ?? { name: '', closes: [], older: [] };
-  const data = { ...rest, worth };
+  const { fresh: _ask, prepared: _dates, ...whatIf } = rest.whatIf!;
+  const data = { ...rest, worth, whatIf };
   if (!page.settings) return { ...page, data };
   const { metals: _own, goldBox: _box, reserve: _cash, diary: _notes, ...settings } = page.settings;
   return { ...page, data, settings };

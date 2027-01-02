@@ -102,6 +102,8 @@ export function createState(data: Data, files?: Files) {
     news: 'All',
     /** the phase chosen on “Economic cycle”; empty: the one of today */
     phase: '',
+    /** the event chosen on “What if?” */
+    event: '',
   };
   const save = (key: Exclude<keyof typeof state, 'news'>) => {
     if (files) return key === 'watch' ? files.saveWatch(state.watch) : files.save({ [key]: state[key] });

@@ -9,7 +9,9 @@ import { loginHere } from './login.ts';
 import { Markets } from './markets.ts';
 import { News } from './news.ts';
 import { localServer } from './server.ts';
+import { Risk } from './risk.ts';
 import type { Store } from './store.ts';
+import { checkWhatIf } from './what-if.ts';
 import type { Pack } from './types.ts';
 
 // Always the same address, because the browser keeps holdings and settings per address
@@ -71,5 +73,15 @@ export function run({ store, pages, port = PORT, pack }: Options) {
     cycle.start();
     markets.start();
     iphone.start();
+    new Risk(store).start();
+    const check = () => {
+      try {
+        checkWhatIf(store);
+      } catch {
+        // A damaged file is shown on the page
+      }
+    };
+    check();
+    setInterval(check, 10 * 60e3);
   });
 }

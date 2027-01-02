@@ -30,6 +30,7 @@ import { planner } from './views/planner';
 import { summary } from './views/summary';
 import { closeToday, fillToday, listenToday } from './views/today';
 import { watchlist } from './views/watchlist';
+import { listenWhatIf, whatIf } from './views/what-if';
 import { readButtons } from './views/widgets';
 
 type Tab = { id: string; title: string; view: (c: Context) => Html; reading?: boolean };
@@ -48,6 +49,7 @@ const TABS: Tab[] = [
   { id: 'technical', title: 'Technical check', view: technicalPage },
   { id: 'markets', title: 'Gold, silver, oil', view: markets },
   { id: 'cycle', title: 'Economic cycle', view: cycle },
+  { id: 'whatif', title: 'What if?', view: whatIf },
 ];
 const at = (id: string) => document.getElementById(id)!;
 
@@ -188,6 +190,7 @@ export function start(data: Data, topics: Topic[], videos: Map<string, Video>, l
   listenGold(context, render);
   listenDiary(context, render);
   listenTechnical(context);
+  listenWhatIf(context, render);
   context.ownCycle?.listen(context);
   document.addEventListener('input', (e) => {
     const field = e.target as HTMLInputElement;

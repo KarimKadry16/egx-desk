@@ -3,6 +3,8 @@
 import { writeFileSync } from 'node:fs';
 import { EGYPT } from '../src/calc/cycle.ts';
 import { technical } from '../src/calc/technical.ts';
+import { follow, moves, outcome, usualOf } from '../src/calc/what-if.ts';
+import { EVENTS, IDS } from '../src/calc/what-if-events.ts';
 
 const iso = (x) => new Date(x + ' UTC').toISOString().slice(0, 10);
 const round = (x, n = 2) => +x.toFixed(n);
@@ -303,6 +305,7 @@ Object.keys(STOCKS)
 // More than two invented years before these days, with trading volume, only for the technical check.
 // XFRT is "newly listed", so that the page shows what is missing.
 const TECH = {};
+const CLOSES = {};
 Object.keys(DAILY).forEach((t, k) => {
   const rnd = random(4000 + k);
   const year = (day) => iso(day + ' 2026');
@@ -330,6 +333,7 @@ Object.keys(DAILY).forEach((t, k) => {
     ]);
   }
   TECH[t] = technical(rows);
+  CLOSES[t] = rows.map((r) => [r[0], r[4]]);
 });
 for (const t in STOCKS) {
   const s = STOCKS[t];
@@ -652,6 +656,83 @@ const INDEX = [
   ['24 Dec 26', 10150],
 ];
 
+// “What if?”: two invented years of daily prices, and invented events and studies. Only the rules are the real ones.
+const walk = (seed, end, swing, open) => {
+  const rnd = random(seed);
+  const rows = [['2026-12-24', end]];
+  for (let d = new Date('2026-12-23T00:00Z'); rows.length < 560; d.setUTCDate(d.getUTCDate() - 1))
+    if (open(d.getUTCDay()))
+      // Pulled back to the last price, so that the series stays near it
+      rows.unshift([
+        d.toISOString().slice(0, 10),
+        round(rows[0][1] + (end - rows[0][1]) * 0.03 + rows[0][1] * (rnd() - 0.5) * swing, 1),
+      ]);
+  return rows;
+};
+const week = (d) => d > 0 && d < 6;
+const oil = walk(7003, 42.5, 0.09, week);
+const ASSETS = [
+  { t: 'demo index', kind: 'index', rows: walk(7001, 10150, 0.03, (d) => d < 5) },
+  { t: 'gold', kind: 'gold', rows: walk(7002, 1555.2, 0.025, week) },
+  { t: 'oil', kind: 'oil', rows: oil },
+  ...Object.keys(CLOSES).map((t) => ({ t, kind: 'share', rows: CLOSES[t] })),
+];
+const HAPPENED = {
+  rateUp: ['2025-09-11', '2026-12-10'],
+  rateDown: ['2025-02-06', '2025-05-15'],
+  pound: ['2025-03-17', '2026-04-20'],
+  fedUp: ['2026-06-10'],
+  fedDown: ['2025-04-30', '2025-07-16', '2025-10-08'],
+  ...{ oilUp: moves(oil, 10), oilDown: moves(oil, -10) },
+  worse: ['2025-06-02', '2025-11-10', '2026-03-16', '2026-10-12'],
+  better: ['2025-08-04', '2026-01-19', '2026-05-18'],
+  cpiUp: ['2025-06-10', '2026-02-10'],
+  cpiDown: ['2025-12-10'],
+};
+const before = (day) => ASSETS.map((a) => ({ ...a, rows: a.rows.filter((r) => r[0] <= day) }));
+const savedOn = (e, d) => ({
+  ...{ e, d, at: d },
+  list: before(d)
+    .map((a) =>
+      outcome(
+        e,
+        a,
+        HAPPENED[e].filter((x) => x < d),
+      ),
+    )
+    .map(({ t, kind, expect: { dir, until, sure }, cases }) => ({ t, kind, dir, until, sure, n: cases.length })),
+});
+const saved = [savedOn('fedUp', '2026-06-10'), savedOn('worse', '2026-10-12'), savedOn('rateUp', '2026-12-10')];
+follow(saved, ASSETS);
+const whatIf = {
+  ...{ today: '2026-12-24', index: 'Demo index', since: ASSETS[0].rows[0][0], saved, refused: 1, typed: [], risk: {} },
+  events: Object.fromEntries(IDS.map((e) => [e, ASSETS.map((a) => outcome(e, a, HAPPENED[e], usualOf(a.rows)))])),
+  // Invented studies. Where the real ones agree on a direction, these do too.
+  studies: Object.fromEntries(
+    IDS.map((e) => [
+      e,
+      e === 'better'
+        ? []
+        : [
+            {
+              ...{ who: 'Invented study A', read: 'full', side: 'for', url: LINK },
+              says: EVENTS[e].view.index
+                ? `Share prices mostly went ${EVENTS[e].view.index.dir} afterwards.`
+                : 'Share prices moved a little afterwards.',
+            },
+            {
+              ...{ who: 'Invented study B', read: 'summary', side: 'against', url: LINK },
+              says: 'No reliable effect on share prices.',
+            },
+          ],
+    ]),
+  ),
+  meetings: [
+    { bank: 'Demo bank', d: '2027-01-14', source: 'Invented calendar', url: LINK },
+    { bank: 'Another demo bank', d: '2027-02-11', source: 'Invented calendar', url: LINK },
+  ],
+};
+
 const data = {
   STOCKS,
   DAILY,
@@ -677,6 +758,7 @@ const data = {
   DIARY,
   METALS,
   cycle,
+  whatIf,
   META,
 };
 writeFileSync(new URL('../demo/data.json', import.meta.url), JSON.stringify(data, null, 1) + '\n');

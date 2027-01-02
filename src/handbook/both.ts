@@ -217,6 +217,45 @@ export const both = (own: boolean): Topic[] => [
     ],
   },
   {
+    id: 'whatif',
+    title: 'What if?',
+    chapter: 'Compare and judge',
+    pages: ['whatif'],
+    what: 'What happened to the index, your companies, gold and oil after an event, for example when interest rates rise, and what studies say about it.',
+    steps: [
+      'Open “What if?” and choose an event.',
+      'Read “Counts when”. The sizes are fixed, so that not every small change is an event.',
+      'Look at each price: expected up, down or unclear, how sure, and the range after 1, 5 and 20 trading days.',
+      'Read the number of cases beside each range before you believe it.',
+      'Go to “What studies say”. Studies that disagree stand there too, and each one says whether all of it was read or only its summary.',
+      ...(own
+        ? [
+            'If “Did this happen?” appears, check the event and press “Yes, save the expectation” or “No, do not use it”.',
+            'Look at “Scorecard: was it right?” after 20 trading days.',
+          ]
+        : ['Look at “Scorecard: was it right?”. It shows what was right and what was wrong.']),
+    ],
+    read: [
+      'Example: −4.0% to +3.0% with 4 cases means that the worst of four cases was 4% lower after this time, and the best one 3% higher. The next case can lie outside.',
+      'The grey bar shows what is usual without looking at events. If both bars look alike, the event changed little.',
+      'With fewer than 10 cases, “How sure” is always low. With a single case there is no range.',
+      '“Unclear” is a real answer. It means that the studies disagree, or that there are none.',
+      'The reason beside a company comes only from confirmed figures, for example more loans than cash. It does not change the expectation.',
+      'The scorecard keeps every expectation as it was on its day. One that is taken back stays in the list.',
+      ...(own
+        ? [
+            'The program sees oil, pound, inflation and the risk index by itself. Changes of the US interest rate you enter under “Enter something by hand”, those of Egypt on “Economic cycle”.',
+            'Each price that is loaded is kept, so the number of cases grows with time.',
+          ]
+        : []),
+    ],
+    not: [
+      'It is no forecast and no advice to buy or sell. Nobody knows what happens next time.',
+      'Oil, pound and crises often move together. The program cannot say which of them moved a price.',
+      'It does not understand headlines. It only looks for fixed words, and you decide.',
+    ],
+  },
+  {
     id: 'worth',
     title: 'Was it worth it?',
     chapter: 'My money',

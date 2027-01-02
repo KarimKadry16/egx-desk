@@ -133,3 +133,5 @@
 | Low       | Figures of a company without a price are shown one by one on "Check figures", but its page with all results needs the price        | As soon as its price is loaded                                          |
 | Low       | The diary cannot notice that the owner's own condition for selling has come true: it does not understand texts                     | Stays as it is: no language model in the program                        |
 | Low       | The past test of the technical check covers about one year, so most rules have too few cases                                       | Grows by itself: older prices are kept                                  |
+| Low       | What if?: one year of prices gives too few cases, and the exact day on which inflation is published is not stored                  | Grows by itself: older prices are kept                                  |
+| Low       | What if?: the calendars of the central banks end in 2027, and changes of the US interest rate are entered by hand                  | At the end of 2027                                                      |

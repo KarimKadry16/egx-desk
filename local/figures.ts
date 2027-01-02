@@ -619,6 +619,9 @@ export function companyFigures({
   const stock: Partial<Stock> = file
     ? { report: { rows: rows(false), newer: rows(true), ...(notes().length ? { notes: notes() } : {}) } }
     : {};
+  const [owed, atHand] = [good('debt'), good('liquid')];
+  if (file && !file.bank && owed && atHand && owed.day === atHand.day && owed.currency === atHand.currency)
+    stock.loans = { more: amount(owed) > amount(atHand), day: owed.day };
   // A company that states a one-off gain itself: growth without it
   const change = (x?: number) => (x != null && before! > 0 ? (x / before! - 1) * 100 : undefined);
   const plain = num('profitPlain');
