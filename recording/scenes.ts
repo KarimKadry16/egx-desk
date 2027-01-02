@@ -225,12 +225,13 @@ const VIDEOS: Scene[] = [
       await s.type(dealer.locator('[name=p]'), '480');
       await s.type(dealer.locator('[name=source]'), 'Shop');
       await s.click(dealer.locator('button'), 0.5, page.locator('[data-dealer-total] b').nth(1));
-      await s.explain(
-        'The dealer pays €20 or 4% less than the world price.',
-        page.locator('[data-dealer-total]'),
-        4.5,
-        high,
-      );
+      const total = page.locator('[data-dealer-total]');
+      await s.say('The dealer pays €20 or 4% less than the world price.', 0.5);
+      await s.show(total, 150);
+      // Close to the line, so that the frame does not cut through the heading above it
+      await s.mark(total, 1);
+      await s.wait(4.5);
+      await s.remember();
       await s.say('4. Jewellery is in no list. Choose kind and purity, and enter the grams.', 0.8);
       await s.show(form);
       await s.choose(field('kind'), 'jewellery');
