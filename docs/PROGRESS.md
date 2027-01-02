@@ -260,11 +260,11 @@
 
 ## Handbook
 
-- New page "Handbook" in every copy: contents, one page for each topic, search while typing, glossary. Without internet, without new libraries. 13 topics in the demo, 26 on the Mac, 24 in the Windows copy.
+- New page "Handbook" in every copy: contents, one page for each topic, search while typing, glossary. Without internet, without new libraries. 21 topics in the demo, 37 on the Mac, 32 in the Windows copy.
 - The menu opens the topic about the first page at once, with all topics on the left. On a narrow screen "All topics" opens the list.
 - Each copy shows only the topics whose pages it has. The public demo does not contain the private texts.
 - A small "?" beside the title of each page and beside important parts opens the topic. "Back" returns to the same place, also with a form that is only half filled in.
-- **Videos:** silent, with captions, in the topic itself. They load only after a click, and the steps in the text say the same. 17 videos. While something is explained, the pointer stands beside the caption and covers nothing.
+- **Videos:** silent, with captions, in the topic itself. They load only after a click, and the steps in the text say the same. 27 videos. While something is explained, the pointer stands beside the caption and covers nothing.
 - **Pictures:** 12 topics have one picture with a description instead. "Today's prices" (a table of TradingView) and the glossary have only text.
 - **Made by a script** (`recording/`), only at GitHub: public code, invented companies, no internet. The script refuses to record on a computer with private files, and stops at any other company or outside address.
 - **Every pull request plays all steps** (workflow "Videos"). A button that has gone stops it. If a page looks different, its video is recorded again and handed over as the file "videos", which belongs into `src/media/`. Try the steps here without recording: `node recording/record.ts check FOLDER`, after building `dist/` and `dist-test/`.
@@ -331,7 +331,7 @@ These replace earlier plans, such as a private website with a login.
 
 The texts are now in the program: `src/handbook/`. They are kept only there, so that there are never two versions.
 
-- `own.ts`: the private copies (Mac and Windows). `demo.ts`: the public demo. `both.ts`: topics for every copy. `words.ts`: the glossary.
+- `own.ts`: the private copies (Mac and Windows). `demo.ts`: the public demo. `both.ts`: topics for every copy. `words.ts`: the glossary for every copy. `words-own.ts`: words that only the private copies or only the Mac need, so the demo and the copy for Windows never explain a page they do not have.
 - **Every new feature is added there in the same pull request:** what it shows, step by step, how to read it, what it does not say. Simple English, invented companies only: Amber Mills (XAAA) and Blue Quay (XBBB).
 - A page without a topic, a topic without its page, or the name of a button that does not exist fails a test.
 - A part of a page gets its own "?" with `data-help="topic"` at its heading.

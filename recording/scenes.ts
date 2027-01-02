@@ -27,6 +27,20 @@ export interface Scene {
 }
 const FRAME = { frame: true };
 
+/** Later something is missing: the purchase of Amber Mills */
+const loseAmber = (page: Page) =>
+  page.evaluate(async () => {
+    const { settings } = await (await fetch('/api/page')).json();
+    const { XAAA: _lost, ...trades } = settings.trades;
+    const body = JSON.stringify({ changes: { trades } });
+    const answer = await fetch('/api/settings', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body,
+    });
+    if (!answer.ok) throw new Error('The purchase is still there.');
+  });
+
 const VIDEOS: Scene[] = [
   {
     ...{ id: 'planner', copy: 'both', site: 'demo', hash: 'planner' },
@@ -184,32 +198,45 @@ const VIDEOS: Scene[] = [
   },
   {
     ...{ id: 'metals', copy: 'both', site: 'own', kind: 'metals', hash: 'portfolio' },
+    // The links to real dealers
+    hide: '#dealer ul',
     async play(s, page) {
       const form = page.locator('form[data-new="metal"]');
       const field = (name: string) => form.locator(`[name=${name}]`);
-      await s.explain('“My gold and silver” is a part of “My portfolio”.', page.locator('#metals h2').first(), 2.5);
-      await s.say('1. Choose the kind and the purity. 24 karat is already chosen.', 0.8);
+      await s.explain('“My gold and silver” is a part of “My portfolio”.', page.locator('#metals h2').first(), 2);
+      await s.say('1. For a common bar or coin choose a ready-made piece.', 0.8);
       await s.show(form);
-      await s.choose(field('kind'), 'jewellery');
-      await s.choose(field('what'), 'g21');
-      await s.say('2. Enter the grams, without stones.', 0.5);
-      await s.type(field('g'), '20');
-      await s.say('3. Enter the date and the total you paid, with making charges and tax.', 0.8);
+      await s.choose(field('type'), 'bar10');
+      await s.explain('It fills in kind, purity and grams. You can still change them.', form.locator('.sl'), 3, FRAME);
+      await s.say('2. Enter the date and the total you paid, with making charges and tax.', 0.8);
       await s.type(field('d'), '2025-06-15');
-      await s.type(field('paid'), '1000');
-      await s.type(field('making'), '150');
+      await s.type(field('paid'), '520');
       await s.click(form.locator('button'), 0.5, page.locator('[data-group=EUR]'));
-      const tile = (n: number) => page.locator('[data-group=EUR] .facts > div').nth(n);
       const high = { frame: true, top: 150 };
-      await s.explain('20 g of 21 karat contain 17.5 g of pure gold. At €50 a gram that is €875.', tile(0), 5, high);
-      await s.explain('You paid €1,000, of this €150 making charges. The gain is −12.5%.', tile(1), 4.5, high);
       await s.explain(
-        'The real gain also counts inflation: in Austria for euros, in Egypt for pounds.',
-        tile(2),
+        'At €50 a gram the bar is worth €500. You paid €520, so the gain is −3.8%.',
+        page.locator('[data-group=EUR] .facts'),
+        5,
+        high,
+      );
+      await s.say('3. What would a dealer pay? Enter the price for one piece and the dealer.', 0.8);
+      const dealer = page.locator('[data-dealer-form]');
+      await s.show(page.locator('#dealer'));
+      await s.type(dealer.locator('[name=p]'), '480');
+      await s.type(dealer.locator('[name=source]'), 'Shop');
+      await s.click(dealer.locator('button'), 0.5, page.locator('[data-dealer-total] b').nth(1));
+      await s.explain(
+        'The dealer pays €20 or 4% less than the world price.',
+        page.locator('[data-dealer-total]'),
         4.5,
         high,
       );
-      await s.explain('A dealer usually pays less than the world price. This is no advice.', undefined, 3.5);
+      await s.say('4. Jewellery is in no list. Choose kind and purity, and enter the grams.', 0.8);
+      await s.show(form);
+      await s.choose(field('kind'), 'jewellery');
+      await s.choose(field('what'), 'g21');
+      await s.type(field('g'), '20');
+      await s.explain('20 g of 21 karat contain 17.5 g of pure gold. This is no advice.', undefined, 3.5);
     },
   },
   {
@@ -636,6 +663,87 @@ const VIDEOS: Scene[] = [
       await s.click(reason, 0.5, card.locator('[data-signal-reason=undo]'));
       await s.explain('Later the page compares every signal with simply holding.', page.locator('#signals-checks'), 5);
       await s.explain('The signals can be wrong and are no advice. Nothing is bought or sold.', undefined, 4);
+    },
+  },
+  {
+    ...{ id: 'backup', copy: 'own', site: 'own', kind: 'backup', hash: 'backup' },
+    async play(s, page) {
+      const invented = 'twelve invented words';
+      // No window for choosing a place, no name of a file, and no name of the folder with the earlier files
+      await page.evaluate(() => {
+        const w = window as unknown as { saved: Blob; showSaveFilePicker: unknown };
+        w.showSaveFilePicker = async () => ({
+          createWritable: async () => ({ write: async (x: Blob) => void (w.saved = x), close: async () => {} }),
+          getFile: async () => w.saved,
+        });
+      });
+      await page.addStyleTag({
+        content:
+          'input[type=file] { color: transparent !important; } ::file-selector-button { color: #111 !important; }',
+      });
+      await page.route('**/api/restore', async (r) => {
+        const answer = await r.fetch();
+        const x = (await answer.json()) as { restored?: { kept: string } };
+        if (x.restored) x.restored.kept = '';
+        await r.fulfill({ response: answer, json: x });
+      });
+      const make = page.locator('[data-backup-form=make]');
+      const look = page.locator('[data-backup-form=look]');
+      await s.say('1. Choose a password with at least 12 characters and type it twice.', 1);
+      await s.show(page.locator('#backup'));
+      for (const name of ['password', 'again']) {
+        await s.point(make.locator(`[name=${name}]`), 0.3);
+        await make.locator(`[name=${name}]`).fill(invented);
+        await s.wait(0.6);
+      }
+      await s.say('2. Press “Make the backup” and choose a place, for example a USB stick.', 1);
+      await s.click(make.locator('button'), 0.5, make.getByText('Backup made:'));
+      await s.explain(
+        'Write the password down. Without it nobody can open the file, also not you.',
+        page.locator('#backup'),
+        4.5,
+      );
+      const file = await page.evaluate(async () =>
+        Array.from(new Uint8Array(await (window as unknown as { saved: Blob }).saved.arrayBuffer())),
+      );
+      await loseAmber(page);
+      await s.say('Something was lost? 3. Choose the file, type its password and look into it.', 1);
+      await s.show(page.locator('#restore'));
+      await s.point(look.locator('[name=file]'), 0.2);
+      await look
+        .locator('[name=file]')
+        .setInputFiles({ name: 'invented.egxbackup', mimeType: '', buffer: Buffer.from(file) });
+      await s.wait(0.6);
+      await s.point(look.locator('[name=password]'), 0.3);
+      await look.locator('[name=password]').fill(invented);
+      await s.wait(0.6);
+      const result = page.locator('#restore-result');
+      await s.click(look.locator('button'), 0.5, result.locator('.facts'));
+      await s.explain(
+        '4. Compare the date and the number of purchases. Nothing has changed yet.',
+        result.locator('.facts'),
+        5,
+        { frame: true, top: 120 },
+      );
+      await s.say('5. Press “Put this backup back”. Entries made after that day disappear.', 1.5);
+      await s.click(result.locator('[data-restore]'), 0.5, page.getByText('The backup is back:'));
+      await s.explain('Everything in the backup is there again.', page.locator('#restore'), 3.5);
+    },
+  },
+  {
+    ...{ id: 'autostart', copy: 'own', site: 'own', kind: 'backup', hash: 'backup' },
+    async play(s, page) {
+      const box = page.locator('#login');
+      const button = (name: string) => box.getByRole('button', { name });
+      await s.explain('“Start by itself” is off until you switch it on.', box, 3.5, FRAME);
+      await s.say('1. Press “Switch on”.', 0.8);
+      await s.click(button('Switch on'), 0.5, box.getByText('Switched on.').first());
+      await s.explain('From the next sign-in on, EGX Desk starts by itself.', box, 4.5, FRAME);
+      await s.say('2. Keep the small text window open. Closing it stops EGX Desk.', 4);
+      await s.say('While the computer sleeps, no prices are loaded.', 3.5);
+      await s.say('3. To stop this, press “Switch off”.', 0.8);
+      await s.click(button('Switch off'), 0.5, box.getByText('Switched off.').first());
+      await s.explain('Now you start EGX Desk yourself again.', box, 3, FRAME);
     },
   },
   {

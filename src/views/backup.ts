@@ -92,6 +92,8 @@ export function backupPage(x: BackupStatus, login: LoginStatus, mac: boolean, me
     </section>`;
 }
 
+/** “1 file”, “2 files” */
+export const filesText = (n: number | string | null) => `${n} ${Number(n) === 1 ? 'file' : 'files'}`;
 const line = (name: string, value: string | number) => html`<div><span>${name}</span><b>${value}</b></div>`;
 export const restoreView = (x: BackupContents) =>
   html`<h3 style="margin:18px 0 6px">Backup of ${day(x.made)}</h3>
@@ -101,7 +103,9 @@ export const restoreView = (x: BackupContents) =>
     ${
       x.different
         ? html`<p>
-              ${x.different} of ${x.files} files are different here or missing. They get the content of the backup, so
+              ${x.different} of ${filesText(x.files)}
+              ${x.different === 1 ? 'is different here or missing. It gets' : 'are different here or missing. They get'}
+              the content of the backup, so
               <b>entries you made after ${day(x.made)} disappear from the page.</b> The files of today are kept in a
               folder beside your daily copies.
             </p>

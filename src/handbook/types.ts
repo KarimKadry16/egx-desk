@@ -19,6 +19,8 @@ export type Topic = {
   not: string[];
   /** Parts that only some topics have */
   more?: { title: string; list: string[] }[];
+  /** Only the glossary: the words of this copy, which the other topics explain with a click */
+  words?: Word[];
 };
 
 export type Word = { word: string; also?: string[]; text: string };

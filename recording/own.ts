@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { ratingId, ratingSeal } from '../local/analysts.ts';
 import { figureId, seal } from '../local/figures.ts';
 import { Iphone } from '../local/iphone.ts';
+import { Login } from '../local/login.ts';
 import { localServer } from '../local/server.ts';
 import type { CompanyFigures, FigureKey, GemCompany, GemPart } from '../local/types.ts';
 import { addQuarters } from '../src/calc/cycle.ts';
@@ -29,6 +30,7 @@ export type Kind =
   | 'signals'
   | 'metals'
   | 'late'
+  | 'backup'
   | 'year'
   | 'iphone';
 
@@ -256,6 +258,8 @@ export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>)
   const server = localServer({
     ...{ store: w.store, api: w.api, pages, now: () => w.clock.now },
     ...(iphone ? { iphone } : {}),
+    // Never the real folder for programs that start at sign-in
+    ...(kind === 'backup' ? { login: new Login(join(w.dir, 'start.txt'), 'invented') } : {}),
   });
   iphone?.start();
   server.on('close', () => iphone?.stop());

@@ -1,4 +1,4 @@
-import { backupDue } from '../../src/views/backup.ts';
+import { backupDue, filesText, restoreView } from '../../src/views/backup.ts';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -181,4 +181,22 @@ it('the reminder says “since then” only when there is an older backup', () =
       .replace(/\s+/g, ' ');
   expect(text({})).toContain('everything you entered is lost.');
   expect(text({ last: '2026-11-01T10:00:00Z', days: 60 })).toContain('everything you entered since then is lost.');
+});
+
+it('the page counts one file as “1 file”', () => {
+  expect([filesText(1), filesText('1'), filesText(2), filesText(0)]).toEqual([
+    '1 file',
+    '1 file',
+    '2 files',
+    '0 files',
+  ]);
+  const x = {
+    ...{ made: NOW.toISOString(), files: 28, companies: 2, purchases: 1 },
+    dividends: 1,
+    sales: 0,
+    prices: '',
+  };
+  const text = (different: number) => restoreView({ ...x, different }).text.replace(/\s+/g, ' ');
+  expect(text(1)).toContain('1 of 28 files is different here or missing. It gets the content');
+  expect(text(2)).toContain('2 of 28 files are different here or missing. They get the content');
 });

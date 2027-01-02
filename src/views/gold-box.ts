@@ -94,7 +94,7 @@ export function goldBox(c: Context) {
   const hasGold = list.some((y) => y.now.metal === 'gold');
   return html`<section class="panel" id="gold-box">
     <div class="row" style="justify-content:space-between;align-items:center">
-      <h2 style="margin:0">${hasGold ? 'My gold' : 'My silver'}</h2>
+      <div><h2 data-help="metals" style="margin:0;white-space:nowrap">${hasGold ? 'My gold' : 'My silver'}</h2></div>
       <button data-gold-hide aria-pressed="${hide}">Hide amounts</button>
     </div>
     ${part(c, list, 'gold', hide, last, waits)}
