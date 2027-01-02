@@ -3,7 +3,7 @@ import type { Chapter, Topic, Word } from './types';
 import { WORDS } from './words';
 
 const ORDER =
-  'start first prices live today notices news stock check file year splits value opinions levels technical summary groups compare find gems markets cycle whatif reserve planner inflation portfolio worth sales diary metals share iphone backup autostart privacy problems words'.split(
+  'start first prices live today notices news stock check file year splits value opinions levels technical summary groups compare find gems markets cycle whatif signals reserve planner inflation portfolio worth sales diary metals share iphone backup autostart privacy problems words'.split(
     ' ',
   );
 export const CHAPTERS: Chapter[] = [

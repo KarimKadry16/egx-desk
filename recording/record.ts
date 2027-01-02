@@ -77,6 +77,16 @@ async function play(browser: Browser, x: Scene, keep?: (picture: Buffer) => void
   await page.clock.setFixedTime(x.kind === 'gems' ? FRIDAY : NOW);
   const s = new Stage(page, keep);
   await s.prepare(x.hide, x.keepBar);
+  // After a link to a company the page jumps once more when its font is there. Scrolling before that would be undone.
+  const open = page.goto.bind(page);
+  page.goto = async (...to) => {
+    const answer = await open(...to);
+    await page.evaluate(async () => {
+      await document.fonts.load('16px "Cairo Variable"');
+      for (let i = 0; i < 3; i++) await new Promise((ok) => requestAnimationFrame(ok));
+    });
+    return answer;
+  };
   await page.goto(`${home}#${x.hash}`);
   await page.locator('main h1').first().waitFor();
   // A picture shows only the page: no caption, no pointer

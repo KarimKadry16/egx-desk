@@ -1,7 +1,7 @@
 // Gains of the own purchases and sales: by price, with dividends, and after inflation.
 import type { Holdings } from '../data/types';
-import { isMonth } from './inflation';
-import { splitFactor, type PriceEvent } from './prices';
+import { isMonth } from './inflation.ts';
+import { splitFactor, type PriceEvent } from './prices.ts';
 
 /** One purchase, as it was on that day: number of shares and price per share in EGP */
 export interface Buy {

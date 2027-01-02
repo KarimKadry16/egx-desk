@@ -1,4 +1,4 @@
-import { isDay } from './real';
+import { isDay } from './real.ts';
 
 const FIRST = '1992-01-01';
 /** A complete day that is not in the future */

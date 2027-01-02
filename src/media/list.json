@@ -274,5 +274,13 @@
    "both/whatif.webm": "10558e285797b8cf1d7d6eec890b8f78417ba1325047fce70b24b4b67b64c5b5",
    "both/whatif.webp": "6dd68d3f850c152372476c9a3174a780c5131a82e331ca9a0e6d6921bda95c30"
   }
+ },
+ "own/signals": {
+  "look": "d9bdb2c40d431062",
+  "seconds": 34,
+  "files": {
+   "own/signals.webm": "4c92e49c4f544f2e063ac8b9c5c01861c021c794c6d7ab89cf631fc9e9de7931",
+   "own/signals.webp": "40c188eb5cc84aa119fc7fa802692f58dbc5110578c9fbcd897a325913b4a8ad"
+  }
  }
 }

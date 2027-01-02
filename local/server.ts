@@ -13,6 +13,7 @@ import { cairo } from './calendar.ts';
 import { Cpi } from './cpi.ts';
 import { Cycle } from './cycle.ts';
 import { actWorth } from './worth.ts';
+import { actSignals, checkSignals, signalsPage } from './signals.ts';
 import { actWhatIf } from './what-if.ts';
 import { saveKey } from './key.ts';
 import { actGems, gemId, gemSeal, noteGems, partProblem } from './gems.ts';
@@ -97,6 +98,12 @@ export function localServer({
   const all = () => compose(store, api, now(), auto.status());
   const page = (more: Partial<Page>) => JSON.stringify({ version, ...more, ...all() });
   const safety = () => ({ backup: backupStatus(store, now()), login: login.status() });
+  // Test signals are added here and nowhere else, so that no other copy of the page can contain them
+  const ownPage = () => {
+    const x = all();
+    const more = { ...safety(), iphone: iphone.status(), share: choices(store) };
+    return JSON.stringify({ version, ...more, ...x, signals: signalsPage(store, x.data, now()) });
+  };
   iphone.offer({
     files,
     page: () => JSON.stringify({ version, phone: true, ...forPhone(all()) }),
@@ -257,9 +264,7 @@ export function localServer({
     if (path === '/api/page' && req.method === 'GET')
       return send(
         200,
-        pack
-          ? page({ ...safety(), pack: { ...pack(), folder: store.dir, names: store.symbols() } })
-          : page({ ...safety(), iphone: iphone.status(), share: choices(store) }),
+        pack ? page({ ...safety(), pack: { ...pack(), folder: store.dir, names: store.symbols() } }) : ownPage(),
       );
     if (
       [
@@ -282,7 +287,7 @@ export function localServer({
         '/api/backup',
         '/api/restore',
         '/api/login',
-        ...(pack ? ['/api/key', '/api/shared', '/api/growth'] : ['/api/share']),
+        ...(pack ? ['/api/key', '/api/shared', '/api/growth'] : ['/api/share', '/api/signals']),
       ].includes(path)
     ) {
       const own = hosts.some((h) => req.headers.origin === 'http://' + h);
@@ -342,8 +347,14 @@ export function localServer({
       if (path === '/api/cycle') return send(200, JSON.stringify({ messages: [cycle.act(JSON.parse(text || '{}'))] }));
       if (path === '/api/worth')
         return send(200, JSON.stringify({ messages: [actWorth(store, now(), JSON.parse(text || '{}'))] }));
-      if (path === '/api/whatif')
-        return send(200, JSON.stringify({ messages: [actWhatIf(store, now(), JSON.parse(text || '{}'))] }));
+      if (path === '/api/whatif') {
+        const messages = [actWhatIf(store, now(), JSON.parse(text || '{}'))];
+        // An event confirmed on its third day has its signal at once
+        checkSignals(store, () => all().data.STOCKS);
+        return send(200, JSON.stringify({ messages }));
+      }
+      if (path === '/api/signals')
+        return send(200, JSON.stringify({ messages: [actSignals(store, now(), JSON.parse(text || '{}'))] }));
       if (path === '/api/iphone')
         return send(200, JSON.stringify({ messages: [await iphone.act(JSON.parse(text || '{}'))] }));
       if (auto.busy)

@@ -19,6 +19,7 @@ import { companyFigures, sharePage, type FriendNote, type ShareState } from './v
 import { welcome } from './views/welcome';
 import { DEALERS } from './dealers';
 import { ownCycle } from './views/cycle-own';
+import { signals } from './views/signals';
 import './styles.css';
 import './own.css';
 
@@ -191,7 +192,10 @@ async function run() {
   let sharing: ShareState = { chosen: new Set(), messages: [] };
   iphoneOn(onText(iphone));
   const topics = ownTopics(pack ? 'windows' : 'mac').filter(
-    (x) => (page.data.METALS || x.id !== 'metals') && (page.data.OWN || x.id !== 'reserve'),
+    (x) =>
+      (page.data.METALS || x.id !== 'metals') &&
+      (page.data.OWN || x.id !== 'reserve') &&
+      (page.signals || x.id !== 'signals'),
   );
   const show = start(page.data, topics, videos, {
     files: { saveWatch: (tickers) => (phone ? undefined : void step('watchlist', { tickers })), saved, save },
@@ -207,6 +211,9 @@ async function run() {
         : { id: 'figures', title: 'Check figures', view: () => figures(list, ratings) },
       ...(page.share?.length
         ? [{ id: 'share', title: 'Share figures', view: () => sharePage(page.share ?? [], sharing) }]
+        : []),
+      ...(page.signals
+        ? [{ id: 'signals', title: 'Test signals', view: (c: Context) => signals(page.signals!, c) }]
         : []),
       ...(page.gems
         ? [{ id: 'gems', title: 'Hidden gems', view: (c: Context) => gems(page.gems!, gemsMessage, c) }]
@@ -233,6 +240,7 @@ async function run() {
       p.status,
       p.notices,
       p.gems,
+      p.signals,
       p.pack,
       p.shared,
       p.share,
@@ -266,7 +274,7 @@ async function run() {
     // Not while the owner is typing
     const typed = [
       ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form], [data-cycle-form], [data-diary-form], [data-whatif-form], [data-dealer-form]) :is(input, textarea)',
+        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form], [data-cycle-form], [data-diary-form], [data-whatif-form], [data-dealer-form], [data-signal-form]) :is(input, textarea)',
       ),
     ].some((x) => x.value !== x.defaultValue);
     if (seen(fresh) === shown || typed || document.activeElement?.matches('input, select, textarea')) return;
@@ -279,6 +287,7 @@ async function run() {
     page.status = fresh.status;
     page.notices = fresh.notices;
     if (fresh.gems) page.gems = fresh.gems;
+    if (fresh.signals) page.signals = fresh.signals;
     if (fresh.pack) page.pack = fresh.pack;
     page.shared = fresh.shared;
     page.share = fresh.share;
@@ -409,6 +418,24 @@ async function run() {
     b.disabled = false; // after a failure the old button is still there
     const next = document.getElementById(whatif === 'yes' || whatif === 'back' ? 'whatif-score' : 'whatif-enter');
     if (!document.contains(b)) next?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: whatif !== 'yes' });
+  });
+  /** Test signals: the amount, and whether the own reason for selling has happened */
+  document.addEventListener('submit', async (e) => {
+    const form = (e.target as Element).closest<HTMLFormElement>('[data-signal-form]');
+    if (!form) return;
+    e.preventDefault();
+    const message = await cycle(Object.fromEntries(new FormData(form)), 'signals');
+    const place = document.querySelector('[data-signal-form] [role="status"]');
+    if (place) place.textContent = message;
+  });
+  document.addEventListener('click', async (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-signal-reason]');
+    if (!b) return;
+    const { signalReason, t } = b.dataset;
+    b.disabled = true;
+    await cycle({ [signalReason!]: t }, 'signals');
+    b.disabled = false; // after a failure the old button is still there
+    document.querySelector<HTMLElement>(`[data-signal-reason][data-t="${t}"]`)?.focus({ preventScroll: true });
   });
   /** iPhone at home: switch, password, certificate. Only on the Mac. */
   const phoneStep = async (body: unknown) => {

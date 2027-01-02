@@ -11,6 +11,8 @@ import { News } from './news.ts';
 import { localServer } from './server.ts';
 import { Risk } from './risk.ts';
 import type { Store } from './store.ts';
+import { compose } from './compose.ts';
+import { checkSignals } from './signals.ts';
 import { checkWhatIf } from './what-if.ts';
 import type { Pack } from './types.ts';
 
@@ -77,6 +79,7 @@ export function run({ store, pages, port = PORT, pack }: Options) {
     const check = () => {
       try {
         checkWhatIf(store);
+        checkSignals(store, () => compose(store, api, new Date(), auto.status()).data.STOCKS);
       } catch {
         // A damaged file is shown on the page
       }

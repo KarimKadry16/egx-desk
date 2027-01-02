@@ -73,11 +73,15 @@ test('iPhone at home: switch on, sign in, look, and switch off', async ({ page }
   await page.goto('/#diary');
   await expect(page.locator('#d-XAAA')).toContainText('NEVER-ON-THE-IPHONE');
   await expect(phone.locator('#links a', { hasText: 'Investment diary' })).toHaveCount(0);
+  // And for the test signals
+  await expect(page.locator('#links a', { hasText: 'Test signals' })).toHaveCount(1);
+  await expect(phone.locator('#links a', { hasText: 'Test signals' })).toHaveCount(0);
+  expect(sent).not.toMatch(/"signals"|not proven/);
   await page.goto('/#portfolio');
   await expect(page.locator('#piece-0')).toContainText('77.75 g');
   await phone.goto(PHONE + '/#h-all');
   await expect(phone.locator('main h1')).toBeVisible();
-  expect(await phone.locator('main').innerText()).not.toContain('My gold and silver');
+  expect(await phone.locator('main').innerText()).not.toMatch(/My gold and silver|Test signals/);
 
   const posts: string[] = [];
   phone.on('request', (r) => r.method() !== 'GET' && posts.push(r.url()));

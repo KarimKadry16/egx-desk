@@ -229,7 +229,9 @@ test('first start, key, companies, prices, and an update that keeps everything',
     await page.goto(HOME + t);
     await expect(page.locator('#topic')).toHaveAttribute('data-topic', t.slice(3));
     const words = await page.locator('body').innerText();
-    expect(words, t).not.toMatch(/\bMac\b|iPhone|\.env|private\/|Hidden gems|Check figures|Share figures/);
+    expect(words, t).not.toMatch(
+      /\bMac\b|iPhone|\.env|private\/|Hidden gems|Check figures|Share figures|Test signals|not proven/,
+    );
   }
 
   // A backup without the key, and what is in it

@@ -136,3 +136,14 @@
 #pack a {
   color: var(--dim);
 }
+#view h1 + p:has(.test-tag) {
+  margin-top: 8px;
+}
+.test-tag {
+  display: inline-block;
+  border: 1px solid var(--mid);
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 14px;
+  color: var(--mid);
+}

@@ -1,6 +1,7 @@
 import type { Entries, SavedCycle } from '../src/calc/cycle.ts';
 import type { PriceEvent, Row } from '../src/calc/prices.ts';
 import type { EventId } from '../src/calc/what-if-events.ts';
+import type { SignalsPage } from '../src/calc/signals.ts';
 import type { Meeting, Saved, Typed } from '../src/calc/what-if.ts';
 import type { Settings } from '../src/state.ts';
 import type { Analyst, Data, DayValue, NewsHeadline, SharesCount, Source, Stock } from '../src/data/types.ts';
@@ -362,6 +363,8 @@ export type Page = {
   iphone?: IphoneStatus;
   /** never for the iPhone */
   backup?: BackupStatus;
+  /** test signals: only for the page on the owner's Mac, added by the server and not by `compose` */
+  signals?: SignalsPage;
   login?: LoginStatus;
   /** this page is shown on the iPhone: only for looking */
   phone?: true;
