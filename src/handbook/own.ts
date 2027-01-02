@@ -239,6 +239,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
         'If something is missing, press “Load new prices”.',
         'If not enough requests are left, wait until the time shown there.',
         '“Switch automatic loading off” stops the automatic loading.',
+        'When a holiday of the exchange is announced, open “Holidays of the exchange”. Enter the day, its name and the link to the announcement, then press “Save holiday”. The program then expects no prices of that day.',
       ],
       read: [
         'The red bar “Old prices” means that newer prices should exist, but are not stored. It gives the day of your prices and the reason: loading has stopped, the prices are late, or the exchange was closed.',
@@ -554,7 +555,7 @@ export function ownTopics(copy: Exclude<Copy, 'demo'>): Topic[] {
         `**The small text window was closed.** EGX Desk has stopped. Open it again, then reload the page. While it is closed or the ${computer} sleeps, no prices and no news arrive.`,
         '**“Your last change is not saved yet.”** EGX Desk is not running or was restarted. Open it if needed, reload the page and check your last entry.',
         '**“Please restart EGX Desk”.** The page and the program are from different versions, or the page could not be shown. Close the small window, open EGX Desk again, then reload the page.',
-        '**The red bar “Old prices”.** Read the reason in the bar and under “My prices”. If the prices are late, wait for the next try. On a holiday of the exchange nothing is wrong.',
+        '**The red bar “Old prices”.** Read the reason in the bar and under “My prices”. If the prices are late, wait for the next try. On a holiday of the exchange nothing is wrong: enter it under “My prices”, and the bar goes away.',
         '**No internet.** Stored prices and figures still work. EGX Desk tries again by itself when the connection is back.',
         ...some(
           !mac,

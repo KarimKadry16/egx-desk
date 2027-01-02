@@ -80,19 +80,19 @@
   }
  },
  "own/first": {
-  "look": "44a2bf42efd03166",
+  "look": "f51024c2580bdee6",
   "seconds": 41,
   "files": {
-   "own/first.webm": "c2872cd867c9958acd3d39c1a23771faacd50e10b5532d1b9f6122e380a0a96c",
-   "own/first.webp": "01f2b4302c30e85d1a249e715bcaef73b8c631f8544dac33303dbb8bc5b22997"
+   "own/first.webm": "4959efc07444204081d3169f6494b3654c1a37c29ad67c6de3466fc47affef3b",
+   "own/first.webp": "abc1d1d4286c0cce2a50892c907d94e6fafffa43f91f3c59f83e38389047fffb"
   }
  },
  "own/notices": {
-  "look": "f915156ee550fd4e",
+  "look": "b2532919af0db576",
   "seconds": 27,
   "files": {
-   "own/notices.webm": "9abc49d240e7171d6360eb631ab0c9d8ba6c17d63c9ee57cb218efc73181f86f",
-   "own/notices.webp": "627e67e4048d5dce9038f83bebba794e74ac8255eb05f28f1e7ed022ca4c62ad"
+   "own/notices.webm": "9f6ae92d978452a1cb4eded04c98f15a9c6d57cc53bbf93808fc96ec7dfba0c8",
+   "own/notices.webp": "fa95cb22700d1a5b6ba71a83fa0759e41e35797b56651f6c0a844315aeb4f36e"
   }
  },
  "own/news": {
@@ -112,11 +112,11 @@
   }
  },
  "own/splits": {
-  "look": "78da882718ac9586",
-  "seconds": 32,
+  "look": "c0f38d3e0058925c",
+  "seconds": 31,
   "files": {
-   "own/splits.webm": "5ca2e486f765c54bf1f205b09cb6c8f8ef688439483038cb68ff1ebe9990f72c",
-   "own/splits.webp": "fb874c7fc0309356ad480fdf0d13caf62694e339d4a3314f1d4ef66dcc7884e4"
+   "own/splits.webm": "1de2062f624b31b216395f12ff50cf025216beba550a1ce46d37492c16d31595",
+   "own/splits.webp": "5fe05e75ffb1db0987f96b4e34a64a3c1e028af6403c744a1a186d628fcf323f"
   }
  },
  "own/compare": {
@@ -136,31 +136,31 @@
   }
  },
  "own/prices": {
-  "look": "023807d2e64a6304",
+  "look": "6053fa322579f9af",
   "text": "The red bar “Old prices” at the top gives the day of the stored prices and the reason. Below it stands the part “My prices” with the button “Load new prices”.",
   "files": {
-   "own/prices.webp": "9a17b87c23aea4f2ebb5c7ff471e0a975a5417486fd0e0ae139abb33d52b0f17"
+   "own/prices.webp": "164a32c2558d19e6763c3dbac6f7b0838397bdef421b5f81a9d1a51ed56b5faf"
   }
  },
  "own/live": {
-  "look": "260ad644950575a1",
+  "look": "005f671280b6bbc7",
   "text": "The closing price with its date stands at the top. Below it an empty box marks the place of the TradingView chart of today, which is only for viewing.",
   "files": {
    "own/live.webp": "2eb9a97fba8a9e5137f9c347797354db6f1acf1e5189950468adc2d435f63009"
   }
  },
  "own/year": {
-  "look": "59b7acbe2b961b62",
+  "look": "b0afa27944f1f4d4",
   "text": "The warning “Old figures” says which year is used, that the company moved the end of its year, and when the next full year is over. The signal below says “Uncertain”.",
   "files": {
    "own/year.webp": "8eaffed51d9068a559fe2e302ce5d617320117351317080c524a5b6f7f62a970"
   }
  },
  "own/opinions": {
-  "look": "5eaa10950d13e81b",
+  "look": "bbc4a1c1063bf5cd",
   "text": "Two invented opinions with the house, the rating, the price target against the price, the date and a link. The older one is marked “Old: more than 3 months”.",
   "files": {
-   "own/opinions.webp": "a84cfdc6fc2f8a95d65faff4943ea08060b56a5f6c61d99fae95d477cc1fff92"
+   "own/opinions.webp": "ede8ef47508f5a561d1d48cdd6c6983d33a108b81758652f1a5603c61bf30d64"
   }
  },
  "demo/opinions": {
@@ -268,10 +268,10 @@
   }
  },
  "both/whatif": {
-  "look": "8c6ebec0f9855c8e",
+  "look": "3cbb7794a943adc4",
   "seconds": 32,
   "files": {
-   "both/whatif.webm": "10558e285797b8cf1d7d6eec890b8f78417ba1325047fce70b24b4b67b64c5b5",
+   "both/whatif.webm": "39e6a4ab8a5e7a6e2ed5798f10891d8dff91e8a9a54b956936b047bedab6af58",
    "both/whatif.webp": "6dd68d3f850c152372476c9a3174a780c5131a82e331ca9a0e6d6921bda95c30"
   }
  },

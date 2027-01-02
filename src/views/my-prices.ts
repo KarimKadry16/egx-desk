@@ -1,7 +1,7 @@
 // The panel "My prices" on the first page. Local mode only.
-import type { Status } from '../../local/types';
-import { longDay } from '../ui/format';
-import { html } from '../ui/html';
+import type { Holiday, Status } from '../../local/types';
+import { dayText, longDay } from '../ui/format';
+import { html, link } from '../ui/html';
 
 const requests = (n: number) => `${n} ${n === 1 ? 'request' : 'requests'}`;
 
@@ -11,6 +11,39 @@ function nextRequests(now: Date) {
   const time = next.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   return `${next.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}, ${time}`;
 }
+
+/** Only announced holidays, entered by the owner. So no price is called old because of one. */
+const holidays = (list: Holiday[]) =>
+  html`<details id="holidays" style="margin:14px 0 0">
+    <summary>Holidays of the exchange: ${list.length || 'none'} entered</summary>
+    ${
+      list.length
+        ? html`<ul class="wi-list">
+            ${list.map(
+              (x) =>
+                html`<li>
+                  <b>${dayText(x.d)}</b>, ${x.name} (${link('announcement', x.url)})
+                  <button data-step="auto" data-open="${x.d}" aria-label="Remove ${x.name}, ${dayText(x.d)}">
+                    Remove
+                  </button>
+                </li>`,
+            )}
+          </ul>`
+        : ''
+    }
+    <p class="small dim">
+      Enter a day only when the exchange or the government has announced it. Then the program expects no prices of that
+      day. Without an entry it says that the exchange may have been closed.
+    </p>
+    <form class="sl" data-holiday-form style="align-items:end">
+      <label>Day<input type="date" name="d" required /></label>
+      <label>Name<input name="name" maxlength="60" required /></label>
+      <label
+        >Link to the announcement<input name="url" type="url" maxlength="300" placeholder="https://" required
+      /></label>
+      <button>Save holiday</button>
+    </form>
+  </details>`;
 
 export function panel(
   s: Status,
@@ -52,6 +85,7 @@ export function panel(
         >${s.auto.arrival.time ? html`<button data-step="auto" data-first="${s.auto.arrival.time}">Use ${s.auto.arrival.time} from now on</button>` : ''}
       </div>
     </div>
+    ${holidays(s.auto.closed)}
     <div role="status" id="own-note">
       ${messages.map((m) => html`<p style="margin:10px 0 0;color:var(--gold)">${m}</p>`)}
     </div>
