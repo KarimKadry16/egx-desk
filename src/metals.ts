@@ -1,4 +1,5 @@
 // Entering own gold and silver on "My portfolio"
+import { READY, readyOf, setPrice } from './calc/dealer';
 import { isPiece, type Piece } from './calc/metals';
 import { isDay } from './calc/real';
 import type { Context } from './state';
@@ -22,13 +23,20 @@ const put = (p: Record<string, unknown>, k: string, text: string) => {
   if (text === '' && EMPTY.includes(k)) delete p[k];
   else p[k] = NUMBERS.includes(k) ? (text === '' ? NaN : +text) : text;
 };
-const FIELDS = ['kind', 'what', 'n', 'g', 'cur', 'd', 'paid', 'making', 'tax'];
+/** A ready-made piece fills in three fields. If one of them is changed later, it is an own entry again. */
+function fill(p: Record<string, unknown>, k: string) {
+  const x = READY.find((r) => r.id === p.type);
+  if (k === 'type' && x) Object.assign(p, { kind: x.kind, what: x.what, g: x.g });
+  if (!readyOf(p)) delete p.type;
+}
+const FIELDS = ['type', 'kind', 'what', 'n', 'g', 'cur', 'd', 'paid', 'making', 'tax'];
 const day = (c: Context) => c.data.cpi?.today ?? '';
 
 /** Both return what is wrong. Then nothing is changed. */
 export function addPiece(c: Context, read: (name: string) => string) {
   const p: Record<string, unknown> = {};
   for (const k of FIELDS) put(p, k, read(k));
+  fill(p, '');
   const wrong = problem(p, day(c));
   if (wrong) return wrong;
   c.state.metals.push(p as unknown as Piece);
@@ -40,6 +48,7 @@ export function setPiece(c: Context, i: number, k: string, text: string) {
   if (!old || !FIELDS.includes(k)) return 'Not found.';
   const p: Record<string, unknown> = { ...old };
   put(p, k, text);
+  fill(p, k);
   const wrong = problem(p, day(c));
   if (wrong) return wrong;
   c.state.metals[i] = p as unknown as Piece;
@@ -51,6 +60,14 @@ export function listenMetals(c: Context, render: (keep?: boolean) => void) {
   const open = (i: number) => document.getElementById('piece-' + i)?.setAttribute('open', '');
   document.addEventListener('change', (e) => {
     const el = e.target as HTMLInputElement;
+    // In the form for a new entry the choice only fills in the fields, where everything can still be changed
+    const form = el.closest<HTMLFormElement>('form[data-new="metal"]');
+    const ready = form && el.name === 'type' && READY.find((x) => x.id === el.value);
+    if (ready)
+      for (const k of ['kind', 'what', 'g'] as const)
+        (form.elements.namedItem(k) as HTMLInputElement).value = String(ready[k]);
+    else if (form && ['kind', 'what', 'g'].includes(el.name))
+      (form.elements.namedItem('type') as HTMLSelectElement).value = '';
     const { piece, k } = el.dataset ?? {};
     if (piece === undefined || !k) return;
     // An incomplete number is empty for the program, which would delete the old one
@@ -69,6 +86,29 @@ export function listenMetals(c: Context, render: (keep?: boolean) => void) {
     render(true);
     open(+piece);
     if (next) document.getElementById(next)?.focus({ preventScroll: true });
+  });
+  document.addEventListener('submit', (e) => {
+    const form = e.target as HTMLFormElement;
+    const key = form.dataset?.dealerForm;
+    if (!key) return;
+    e.preventDefault();
+    const field = (k: string) => form.elements.namedItem(k) as HTMLInputElement;
+    const wrong = field('p').validity.badInput
+      ? 'This is not a number.'
+      : setPrice(
+          c.state.dealer,
+          key,
+          { p: field('p').value, d: field('d').value, source: field('source').value },
+          day(c),
+        );
+    if (!wrong) {
+      c.state.save('dealer');
+      render(true);
+    }
+    const now = document.querySelector<HTMLElement>(`[data-dealer-form="${CSS.escape(key)}"]`);
+    now?.querySelector('button')?.focus({ preventScroll: true });
+    const status = now?.querySelector('[role=status]');
+    if (status) status.textContent = wrong ? `Not saved: ${wrong}` : 'Saved.';
   });
   document.addEventListener('submit', (e) => {
     const form = e.target as HTMLFormElement;

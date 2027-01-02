@@ -17,6 +17,7 @@ import { noticeBox } from './views/notices';
 import { backupDue, backupPage } from './views/backup';
 import { companyFigures, sharePage, type FriendNote, type ShareState } from './views/share';
 import { welcome } from './views/welcome';
+import { DEALERS } from './dealers';
 import { ownCycle } from './views/cycle-own';
 import { signals } from './views/signals';
 import './styles.css';
@@ -202,6 +203,7 @@ async function run() {
       html`${backupDue(page.backup)}${noticeBox(page.notices, !pack)}${panel(page.status, messages, parts, waiting(), openRatings())}`,
     indexCheck,
     ownCycle,
+    ...(pack || phone ? {} : { dealers: DEALERS }),
     tabs: [
       ...(pack ? [{ id: 'welcome', title: 'Start and key', view: () => welcome(page, page.pack!, messages) }] : []),
       pack
@@ -272,7 +274,7 @@ async function run() {
     // Not while the owner is typing
     const typed = [
       ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form], [data-cycle-form], [data-diary-form], [data-whatif-form], [data-signal-form]) :is(input, textarea)',
+        'form:is([data-new], [data-iphone-form], [data-pack-form], [data-backup-form], [data-cycle-form], [data-diary-form], [data-whatif-form], [data-dealer-form], [data-signal-form]) :is(input, textarea)',
       ),
     ].some((x) => x.value !== x.defaultValue);
     if (seen(fresh) === shown || typed || document.activeElement?.matches('input, select, textarea')) return;

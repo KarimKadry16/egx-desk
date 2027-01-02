@@ -91,6 +91,27 @@ test('gold in "My portfolio": enter, check the index, gains, total, change and r
     ).toEqual([]);
     await page.screenshot({ path: info.outputPath(`gold-${width}.png`), fullPage: true });
   }
+  // A ready-made piece fills in three fields, and a later change makes it an own entry
+  await form.getByLabel('Ready-made piece').selectOption({ label: '4 ducats' });
+  await expect(form.getByLabel('Grams of one piece')).toHaveValue('13.96');
+  await expect(form.getByLabel('Metal and purity')).toHaveValue('g986');
+  await form.getByLabel('Grams of one piece').fill('14');
+  await form.getByLabel('Grams of one piece').press('Tab');
+  await expect(form.getByLabel('Ready-made piece')).toHaveValue('');
+  // What a dealer would pay: refused without a source, then saved, compared and kept
+  const dealer = page.locator('#dealer form').first();
+  await dealer.getByLabel('Price for one piece').fill('410');
+  await dealer.getByRole('button', { name: /Save price/ }).click();
+  await expect(dealer.getByRole('status')).toContainText('Not saved: Enter where the price comes from.');
+  await expect(dealer.getByLabel('Price for one piece')).toHaveValue('410');
+  await dealer.getByLabel('Dealer or source').fill('Invented dealer');
+  await dealer.getByRole('button', { name: /Save price/ }).click();
+  await expect(dealer.getByRole('status')).toHaveText('Saved.');
+  await expect(page.locator('[data-dealer-total]')).toContainText('€820.00');
+  await page.reload();
+  await expect(page.locator('#piece-0 [data-dealer]')).toContainText('€820.00');
+  await expect(page.locator('#dealer a[href^="https://www.oegussa.at/"]')).toHaveCount(1);
+  await page.locator('#piece-2 summary').click();
   page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: /Remove entry 3/ }).click();
   await expect(page.locator('#metals details')).toHaveCount(2);
@@ -123,7 +144,7 @@ test('gold in "My portfolio": enter, check the index, gains, total, change and r
   for (const tab of ['watchlist', 'news', 'analyse', 'planner', 'cycle', 'whatif']) {
     await page.goto('/#' + tab);
     await expect(page.locator('main h1')).toBeVisible();
-    expect(await page.locator('main').innerText()).not.toMatch(/my gold|making charges|karat/i);
+    expect(await page.locator('main').innerText()).not.toMatch(/my gold|making charges|karat|dealer/i);
   }
   expect(bad).toEqual([]);
 });

@@ -27,6 +27,8 @@ export type Metal = 'gold' | 'silver';
 export interface Piece {
   kind: keyof typeof KINDS;
   what: (typeof PURITY)[number]['id'];
+  /** a ready-made piece of dealer.ts, as long as kind, purity and grams are not changed */
+  type?: string;
   /** number of pieces, and grams of one piece without stones */
   n: number;
   g: number;
@@ -52,6 +54,7 @@ export const isPiece = (x: any): x is Piece =>
   positive(x.n) &&
   Number.isInteger(x.n) &&
   positive(x.g) &&
+  (x.type === undefined || typeof x.type === 'string') &&
   (x.d === undefined || isDay(x.d)) &&
   (x.paid === undefined || positive(x.paid)) &&
   amount(x.making) &&

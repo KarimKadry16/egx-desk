@@ -380,6 +380,8 @@ export interface Data {
   DIARY?: Diary;
   /** only on the owner's Mac: own figures on “Economic cycle” and the investment diary */
   OWN?: true;
+  /** only in the demo: invented prices of a dealer */
+  DEALER?: Record<string, { p: number; d: string; source: string }>;
   markets: Markets;
   cycle: CyclePage;
   /** “Was it worth it?”: what the own purchases are compared with */

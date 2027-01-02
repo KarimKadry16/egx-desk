@@ -38,6 +38,7 @@ const SETTINGS: Record<string, 'text' | 'list' | 'object'> = {
   ...{ type: 'object', plan: 'object', filter: 'object', ratings: 'object', inflation: 'object', trades: 'object' },
   metals: 'list',
   goldBox: 'text',
+  dealer: 'object',
   reserve: 'object',
   diary: 'object',
   tech: 'object',

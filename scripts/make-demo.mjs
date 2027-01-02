@@ -577,6 +577,11 @@ const METALS = [
   { kind: 'jewellery', what: 'g18', n: 1, g: 14, cur: 'EUR', d: '2026-03-09', paid: 440, making: 95, tax: 70 },
   { kind: 'bar', what: 's999', n: 1, g: 250, cur: 'EUR' },
 ];
+// Invented prices of an invented dealer: one is used, one is too old, and one is missing
+const DEALER = {
+  'coin-g24-10': { p: 322, d: '2026-12-21', source: 'Invented dealer' },
+  'bar-s999-250': { p: 140, d: '2026-10-05', source: 'Invented dealer' },
+};
 // Price indexes that rise by the same percentage each month, January 2025 to November 2026
 const priceIndex = (percent) => ({
   today: '2026-12-24',
@@ -757,6 +762,7 @@ const data = {
   TRADES,
   DIARY,
   METALS,
+  DEALER,
   cycle,
   whatIf,
   META,
