@@ -2,11 +2,11 @@
 // program already, except the reserve in months and the owner's own limit for a sector.
 import type { Stock } from '../data/types';
 import type { Assumptions, OwnCycle } from '../settings';
-import { badDividend, LARGE_SHARE } from './planner';
-import { above } from './scores';
+import { badDividend, LARGE_SHARE } from './planner.ts';
+import { above } from './scores.ts';
 import type { Index } from './real';
-import { addMonths } from './inflation';
-import { outlook } from './valuation';
+import { addMonths } from './inflation.ts';
+import { outlook } from './valuation.ts';
 
 /** One company of the owner: with its value if there is a price */
 export interface Mine {

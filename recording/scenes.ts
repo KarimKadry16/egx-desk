@@ -616,6 +616,29 @@ const VIDEOS: Scene[] = [
     },
   },
   {
+    ...{ id: 'signals', copy: 'own', site: 'own', kind: 'signals', hash: 'signals' },
+    async play(s, page) {
+      const card = page.locator('[data-signal-of=XAAA]');
+      await s.explain(
+        'These signals are a test and not proven. First comes the result of the past.',
+        page.locator('#signals-past'),
+        4.5,
+      );
+      await s.say('1. Enter the amount you would buy for, and press “Save amount”.', 0.8);
+      await s.show(page.locator('#signals-own'));
+      await s.type(page.locator('[name=amount]'), '1000');
+      await s.click(page.getByRole('button', { name: 'Save amount' }), 0.5);
+      await s.say('2. Open “The conditions” of a company.', 0.6);
+      await s.click(card.locator('summary'), 0.5);
+      await s.explain('A tick means met, a cross not met, a question mark missing.', card.locator('details'), 5);
+      const reason = card.locator('[data-signal-reason]');
+      await s.say('3. Has your own reason from the diary happened? Then say so.', 0.8);
+      await s.click(reason, 0.5, card.locator('[data-signal-reason=undo]'));
+      await s.explain('Later the page compares every signal with simply holding.', page.locator('#signals-checks'), 5);
+      await s.explain('The signals can be wrong and are no advice. Nothing is bought or sold.', undefined, 4);
+    },
+  },
+  {
     ...{ id: 'gems', copy: 'own', site: 'own', kind: 'gems', hash: 'gems' },
     async play(s, page) {
       const card = page.locator('#g-XGAA');

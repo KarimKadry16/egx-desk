@@ -1,7 +1,7 @@
 import type { Company, Stock } from '../data/types';
 import type { GroupLines, PlanSettings, Side } from '../settings';
-import { kind, type Group } from './groups';
-import { above } from './scores';
+import { kind, type Group } from './groups.ts';
+import { above } from './scores.ts';
 
 export type Listed = Company & { p: number };
 export type Chosen = Listed & { G: Side };

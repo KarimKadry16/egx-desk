@@ -8,6 +8,7 @@ import { localServer } from '../local/server.ts';
 import type { CompanyFigures, FigureKey, GemCompany, GemPart } from '../local/types.ts';
 import { addQuarters } from '../src/calc/cycle.ts';
 import type { Row } from '../src/calc/prices.ts';
+import type { SavedItem } from '../src/calc/what-if.ts';
 import type { Analyst } from '../src/data/types.ts';
 import { bars, days, figure, gem, index, weekdays, world } from '../tests/local/world.ts';
 
@@ -25,6 +26,7 @@ export type Kind =
   | 'split'
   | 'gems'
   | 'cycle'
+  | 'signals'
   | 'metals'
   | 'late'
   | 'year'
@@ -221,6 +223,28 @@ export function ownSite(port: number, kind: Kind, pictures: Map<string, Buffer>)
       for (let i = 0; i < growth.length; i++)
         f.growth[addQuarters('2022-Q2', i)] = { v: growth[i]!, source: 'Invented office' };
     });
+  // An event two weeks ago, with a reason for selling and a reserve. So every condition has an answer.
+  if (kind === 'signals') {
+    w.store.changeSettings(
+      {
+        diary: {
+          XAAA: [{ d: '2026-10-04', why: 'People always need bread.', sell: 'The mill loses its largest customer.' }],
+        },
+        reserve: { cash: 60000, spend: 10000, months: 6, sector: 40 },
+      },
+      '2026-12-24',
+    );
+    const list = tickers.map((t): SavedItem => ({
+      ...{ t, kind: 'share', dir: 'unclear', until: 0, sure: 'low', n: 4 },
+    }));
+    w.store.changeWhatIf((f) => f.saved.push({ e: 'oilUp', d: '2026-12-21', at: '2026-12-21', list }));
+    writeFileSync(
+      join(w.dir, 'local', 'signals-past.json'),
+      JSON.stringify({
+        lines: ['Invented result: “Check buying” was not better than simply holding. 6 cases, too few.'],
+      }),
+    );
+  }
   let iphone: Iphone | undefined;
   if (kind === 'iphone') {
     iphone = new Iphone(w.store, {

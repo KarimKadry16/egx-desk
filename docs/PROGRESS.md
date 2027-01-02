@@ -164,6 +164,14 @@
 - The Geopolitical Risk Index (CC BY) is a free file, loaded once a week without a key (`local/risk.ts`). No EODHD request is needed for this page.
 - The iPhone only looks. In the demo everything is invented, also the studies. The real ones are in `src/calc/what-if-sources.ts`, which only the private copies use.
 
+## Test signals (only the owner's Mac)
+
+- New page "Test signals": "Check buying", "Check selling" or "Hold" from fixed rules. Every signal is called "Test, not proven". At the top stands the result of the test with past prices, which comes from a private file.
+- Each condition has a tick, a cross or a question mark, and says what is missing. An unclear event counts as met, but is marked. A missing figure means "Hold". The rules are in `src/calc/signals.ts` and use the same limits as the rest of the program.
+- A signal is calculated once, with the close of the third trading day after a confirmed event, and saved with its day, price and conditions. After 20 trading days it is compared with simply holding, after fees. Several signals of one share within 20 trading days count once.
+- Review on 30 June 2027, or after 20 finished checks from at least 5 companies, whichever is later. Nothing changes by itself.
+- Only the server on the Mac adds this part to its page. The iPhone, the copy for Windows, notices, shared figures and the demo never get it, and tests fail if they do.
+
 ## Technical check (every copy)
 
 - Five facts for each company from the stored closing prices, adjusted for confirmed splits: trend against the average of 200 days (2%), nearest support and resistance (near: 3%), RSI of 14 days (70 and 30), volume of 5 days against the 60 days before, usual daily swing of 14 days. One simple sentence. Too few days: "not enough data".
