@@ -5,7 +5,7 @@ import { isDay } from '../src/calc/real.ts';
 import { addDays, atCairo, cairo, dueDay, FINAL_FROM, fullLabel, isTradingDay, tradingDay } from './calendar.ts';
 import type { Eodhd } from './eodhd.ts';
 import { compose } from './compose.ts';
-import { loadAll, loadNeeds, waiting } from './load.ts';
+import { loadAll, loadNeeds, ownNeeds, waiting } from './load.ts';
 import { look, message, notifyMac, type Notify } from './notices.ts';
 import { INDEX, LIMIT, type Store } from './store.ts';
 import type { AutoFile, AutoStatus, Holiday, Try } from './types.ts';
@@ -93,8 +93,10 @@ export function nextStep(store: Store, left: number, now: Date): Step {
     const tomorrow = addDays(today, 1);
     return { why: 'wait', next: cairo(next).day !== today ? morning(tomorrow) : next, tries: count };
   }
-  // A long list is loaded over several days
-  if (left < Math.min(loadNeeds(store, now), LIMIT - EVENING)) {
+  // A long list is loaded over several days. Companies that are only watched wait for what is left.
+  const needs = ownNeeds(store, now);
+  if (!needs && !left) return { why: 'done', next: later };
+  if (left < Math.min(Math.max(1, needs), LIMIT - EVENING)) {
     const reset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
     return { why: 'requests', next: reset, tries: count };
   }

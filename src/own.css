@@ -18,7 +18,7 @@
   max-width: 68ch;
 }
 /* On the iPhone nothing can be changed: only what helps with reading stays */
-[data-look] #view :is(#cycle-proposed, #cycle-enter, [data-cycle-todo]),
+[data-look] #view :is(#watching, #cycle-proposed, #cycle-enter, [data-cycle-todo]),
 [data-look] #view form,
 [data-look] #view details:not(:has(> :not(summary, form))),
 [data-look]

@@ -3,6 +3,7 @@ import { FEE } from './calc/technical';
 import { isPiece, type Piece } from './calc/metals';
 import { goodPrices, type DealerPrices } from './calc/dealer';
 import { owned, type Row, type Trades } from './calc/real';
+import type { Watching } from './calc/watching';
 import type { OwnRating } from './calc/ratings';
 import type { CpiPage, Data, Holdings, Stock } from './data/types';
 import type { Html } from './ui/html';
@@ -52,6 +53,8 @@ export interface Settings {
   diary: Diary;
   /** “Technical check”: fee for each purchase and each sale in the test, % */
   tech: { fee: number };
+  /** companies marked by hand as only watched, or as own ones. Only in the private copies, never sent to the iPhone. */
+  watching: Watching;
 }
 
 /** Damaged entries must not stop the page: the shape has to match the default */
@@ -97,6 +100,7 @@ export function createState(data: Data, files?: Files) {
     ratings: load<Record<string, OwnRating[]>>('ratings', {}),
     reserve: { ...OWN_CYCLE, ...load('reserve', {}) },
     tech: { fee: FEE, ...load('tech', {}) },
+    watching: load<Watching>('watching', {}),
     diary: load<Diary>('diary', structuredClone(data.DIARY ?? {})),
   };
   const state = {
@@ -106,6 +110,8 @@ export function createState(data: Data, files?: Files) {
     news: 'All',
     /** the phase chosen on “Economic cycle”; empty: the one of today */
     phase: '',
+    /** the list of own and watched companies is open, not saved */
+    watchingOpen: false,
     /** the event chosen on “What if?” */
     event: '',
   };

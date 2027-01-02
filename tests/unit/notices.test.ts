@@ -114,9 +114,16 @@ describe('reports that are due', () => {
     see();
     const due = see(new Date('2027-03-02T10:00:00Z')).filter((x) => x.id.startsWith('report-'));
     expect(due[0]!.text).toBe(
-      'The full-year report to 31 Dec 2026 is expected: last year’s was published on 1 Mar 2026. The real date can differ.',
+      'The full-year report to 31 Dec 2026 is expected: last year’s was published on 1 Mar 2026. The real date can differ. When it is out, look at your growth rate again.',
     );
     expect(see(new Date('2027-03-03T10:00:00Z'))).toEqual([]);
+  });
+  it('without a growth rate the notice does not speak of it', () => {
+    const { w, see } = start(20);
+    w.setGrowth({});
+    see();
+    const due = see(new Date('2027-03-02T10:00:00Z')).find((x) => x.id === 'report-XAAA-2026-12-31');
+    expect(due!.text).not.toContain('growth rate');
   });
 });
 
@@ -178,7 +185,7 @@ describe('a company that moved the end of its year', () => {
     const due = see(new Date('2027-08-16T10:00:00Z'));
     expect(due).toHaveLength(1);
     expect(due[0]!.text).toBe(
-      'The full-year report from 1 Jul 2026 to 30 Jun 2027 is expected now, exact date not known. It is the first full year after the company changed its year-end.',
+      'The full-year report from 1 Jul 2026 to 30 Jun 2027 is expected now, exact date not known. It is the first full year after the company changed its year-end. When it is out, look at your growth rate again.',
     );
   });
   it('says "early" for a year that ends in December', () => {

@@ -143,24 +143,24 @@
   }
  },
  "own/live": {
-  "look": "005f671280b6bbc7",
+  "look": "9d09e99b592d7d95",
   "text": "The closing price with its date stands at the top. Below it an empty box marks the place of the TradingView chart of today, which is only for viewing.",
   "files": {
-   "own/live.webp": "2eb9a97fba8a9e5137f9c347797354db6f1acf1e5189950468adc2d435f63009"
+   "own/live.webp": "49023f6922fcf9a6be3d126807c1cec5665e25c90de1bbb24315d0de474355a9"
   }
  },
  "own/year": {
-  "look": "b0afa27944f1f4d4",
+  "look": "c4660bb4520a28d8",
   "text": "The warning “Old figures” says which year is used, that the company moved the end of its year, and when the next full year is over. The signal below says “Uncertain”.",
   "files": {
    "own/year.webp": "8eaffed51d9068a559fe2e302ce5d617320117351317080c524a5b6f7f62a970"
   }
  },
  "own/opinions": {
-  "look": "bbc4a1c1063bf5cd",
+  "look": "e1f0054c91bcfa80",
   "text": "Two invented opinions with the house, the rating, the price target against the price, the date and a link. The older one is marked “Old: more than 3 months”.",
   "files": {
-   "own/opinions.webp": "ede8ef47508f5a561d1d48cdd6c6983d33a108b81758652f1a5603c61bf30d64"
+   "own/opinions.webp": "2f02688e61a008940b2f6acf67a9623d7722d3e06534b0c9fcc775088f9413eb"
   }
  },
  "demo/opinions": {

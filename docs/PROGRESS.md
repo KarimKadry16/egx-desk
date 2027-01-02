@@ -310,6 +310,13 @@ These replace earlier plans, such as a private website with a login.
 - The copy for another person starts empty and with Egyptian pounds, and asks Eurostat only after a purchase in euros.
 - The public demo now has "My portfolio" too, with invented shares, invented gold in euros and invented price indexes. The simple table "Enter my holdings" stays; a number changed there replaces the single purchases of that company.
 
+## Own companies first (private copies)
+
+- "My own companies, or only watching" on the Watchlist: a company without shares counts as only watching by itself, and each one can be changed by hand. The choice is kept in the private settings. It is not in the demo and not sent to the iPhone.
+- Order of loading: own companies, then the index, then the watched ones; in each group the oldest prices, then the most traded. Without any own company all count the same, as before.
+- The program waits only until enough requests are left for the own companies and the index. Watched companies use what is left, and a day without requests for them is not a failure.
+- A notice about a full-year report that is expected also says to look at the growth rate again, if there is one.
+
 ## Backup and start (private copies)
 
 - Page "Backup and start": one encrypted file with the whole private folder, saved at a place of the user's choice. Chrome and Edge ask for the place, other browsers use the folder for downloads.

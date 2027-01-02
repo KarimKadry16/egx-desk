@@ -186,7 +186,7 @@ export function compose(store: Store, api: Eodhd, now: Date, auto = autoStatus(s
   const daily = watch.length + 1;
   if (daily > LIMIT)
     warnings.push(
-      `${watch.length} companies and the index need ${daily} requests a day, but only ${LIMIT} are free. The oldest prices are loaded first, so some prices will be older.`,
+      `${watch.length} companies and the index need ${daily} requests a day, but only ${LIMIT} are free. Your own companies come first, then the oldest prices, so some prices will be older.`,
     );
   const twoDays = !!end && !!last && end[0] !== last;
   if (twoDays)
@@ -285,6 +285,7 @@ export function forPhone({ signals: _test, ...page }: Page): Page {
   const { fresh: _ask, prepared: _dates, ...whatIf } = rest.whatIf!;
   const data = { ...rest, worth, whatIf };
   if (!page.settings) return { ...page, data };
-  const { metals: _own, goldBox: _box, dealer: _prices, reserve: _cash, diary: _notes, ...settings } = page.settings;
+  const { metals: _own, goldBox: _box, dealer: _prices, reserve: _cash, diary: _notes, ...more } = page.settings;
+  const { watching: _marks, ...settings } = more;
   return { ...page, data, settings };
 }

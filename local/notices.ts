@@ -67,6 +67,7 @@ export function look(store: Store, stocks: Record<string, Stock>, now: Date): No
   const a: Assumptions = { ...ASSUMPTIONS, ...store.settings()?.assume };
   const figures = usedFigures(store);
   const companies = store.companies();
+  const growth = store.growth();
   const today = cairo(now).day;
   const found: Omit<Notice, 'at'>[] = [];
   const seen = { ...file.seen };
@@ -123,11 +124,12 @@ export function look(store: Store, stocks: Record<string, Stock>, now: Date): No
     }
     for (const r of figures[t] ? reportsDue(figures[t], today) : []) {
       const name = r.full ? `full-year report to ${fullLabel(r.end)}` : `report to ${fullLabel(r.end)}`;
+      const again = r.full && growth[t] ? ' When it is out, look at your growth rate again.' : '';
       found.push({
         ...{ id: `report-${t}-${r.end}`, kind: 'report', t, short: `${name} expected` },
         text: r.last
-          ? `The ${name} is expected: last year’s was published on ${fullLabel(r.last)}. The real date can differ.`
-          : `The full-year report from ${fullLabel(r.start!)} to ${fullLabel(r.end)} is expected ${r.end.slice(5) === '12-31' ? `in early ${+r.end.slice(0, 4) + 1}` : 'now'}, exact date not known. It is the first full year after the company changed its year-end.`,
+          ? `The ${name} is expected: last year’s was published on ${fullLabel(r.last)}. The real date can differ.${again}`
+          : `The full-year report from ${fullLabel(r.start!)} to ${fullLabel(r.end)} is expected ${r.end.slice(5) === '12-31' ? `in early ${+r.end.slice(0, 4) + 1}` : 'now'}, exact date not known. It is the first full year after the company changed its year-end.${again}`,
       });
     }
   }

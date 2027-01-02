@@ -215,6 +215,13 @@ export function listen({ data, state }: Context, render: Render) {
       state.save('inflation');
       render(true);
       document.getElementById(el.id)?.focus({ preventScroll: true });
+    } else if (d.watching) {
+      if (el.value) state.watching[d.watching] = el.value === 'true';
+      else delete state.watching[d.watching];
+      state.save('watching');
+      state.watchingOpen = true;
+      render(true);
+      document.getElementById(el.id)?.focus({ preventScroll: true });
     } else if (d.a) {
       state.assume[d.a as keyof typeof state.assume] = +el.value;
       state.save('assume');

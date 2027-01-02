@@ -1,5 +1,7 @@
 // Loads closing prices and splits with as few requests as possible
 import { jumps, turnover, type Row } from '../src/calc/prices.ts';
+import { owned } from '../src/calc/real.ts';
+import { onlyWatching } from '../src/calc/watching.ts';
 import { addDays, dueDay, fullLabel, lastFinalDay } from './calendar.ts';
 import { merge, problem, withoutRepeats } from './check.ts';
 import { LoadError, type Eodhd } from './eodhd.ts';
@@ -9,23 +11,45 @@ const lastDay = (rows: Row[] | undefined) => rows?.at(-1)?.[0] ?? '';
 export const loadProblem = (e: unknown) =>
   e instanceof LoadError ? e.message : 'Something went wrong. The old prices stay.';
 
-/** Companies and index without the prices of the last trading day: the oldest first, then the most traded */
+/** The own companies of the watchlist. The others are only watched. */
+export function ownOnes(store: Store) {
+  const { trades = {}, hold = {}, watching = {} } = store.settings() ?? {};
+  const companies = store.companies();
+  const have = owned(trades, hold, (t) => companies[t]?.events);
+  return new Set(store.watchlist().filter((t) => !onlyWatching(t, watching, have)));
+}
+
+/**
+ * Companies and index without the prices of the last trading day. Own companies come first, in each group the
+ * oldest prices, then the most traded. `own`: so many of them belong to the user.
+ */
 export function waiting(store: Store, now: Date) {
+  const mine = ownOnes(store);
   const due = dueDay(now, store.closed());
   const last = (t: string) => lastDay(store.prices(t)?.rows);
   const shares = store
     .watchlist()
     .map((t) => ({ t, last: last(t), traded: turnover(store.prices(t)?.rows ?? []) || 0 }))
     .filter((x) => x.last < due)
-    .sort((a, b) => (a.last < b.last ? -1 : a.last > b.last ? 1 : b.traded - a.traded));
-  return { shares, index: last(INDEX) < due };
+    .sort(
+      (a, b) => +mine.has(b.t) - +mine.has(a.t) || (a.last < b.last ? -1 : a.last > b.last ? 1 : b.traded - a.traded),
+    );
+  return {
+    ...{ shares, index: last(INDEX) < due, own: shares.filter((x) => mine.has(x.t)).length },
+    /** nobody is an own company: then all count the same */
+    ...{ same: !mine.size },
+  };
 }
 
 /** Companies whose splits were not asked for in the last 30 days */
 export function splitsToCheck(store: Store, now: Date) {
   const companies = store.companies();
   const limit = addDays(now.toISOString().slice(0, 10), -30);
-  return store.watchlist().filter((t) => store.prices(t) && (companies[t]?.checked ?? '') < limit);
+  const mine = ownOnes(store);
+  return store
+    .watchlist()
+    .filter((t) => store.prices(t) && (companies[t]?.checked ?? '') < limit)
+    .sort((a, b) => +mine.has(b) - +mine.has(a));
 }
 
 /** Stores the reported splits as questions. Splits the owner has already decided about stay as they are. */
@@ -76,6 +100,12 @@ export function loadNeeds(store: Store, now: Date) {
   return Math.min(LIMIT, shares.length + +index + +names);
 }
 
+/** Requests for the own companies and the index. Companies that are only watched never hold them up. */
+export function ownNeeds(store: Store, now: Date) {
+  const { own, index, same } = waiting(store, now);
+  return same ? loadNeeds(store, now) : Math.min(LIMIT, own + +index);
+}
+
 /** `ask`: a large price move becomes a question to the owner */
 export async function loadOne(store: Store, api: Eodhd, t: string, now: Date, ask = true) {
   const final = lastFinalDay(now);
@@ -101,7 +131,7 @@ export const loadPrices = async (store: Store, api: Eodhd, now: Date) => (await 
 export async function loadAll(store: Store, api: Eodhd, now: Date) {
   const failed: string[] = [];
   const before = api.used();
-  const { shares, index } = waiting(store, now);
+  const { shares, index, own, same } = waiting(store, now);
   if (!shares.length && !index)
     return { messages: ['All prices are up to date. No request was needed.'], failed, asked: false };
   const out: string[] = [];
@@ -112,10 +142,23 @@ export async function loadAll(store: Store, api: Eodhd, now: Date) {
     .reduce((a, b) => (a > b ? a : b), '');
   let nothingNew = false;
   let stopped = false;
-  const jobs = [...shares, ...(index ? [{ t: INDEX, last: lastDay(store.prices(INDEX)?.rows) }] : [])];
+  // First the own companies, then the index, then those that are only watched
+  const first = same ? shares.length : own;
+  const jobs = [
+    ...shares.slice(0, first),
+    ...(index ? [{ t: INDEX, last: lastDay(store.prices(INDEX)?.rows) }] : []),
+    ...shares.slice(first),
+  ];
+  const watched = new Set(shares.slice(first).map((x) => x.t));
   for (const [i, { t, last }] of jobs.entries()) {
     // One up-to-date share had nothing new: the others would not have either, so save the requests
     if (nothingNew && last >= newest) continue;
+    if (watched.has(t) && !api.left()) {
+      const rest = jobs.slice(i).map((x) => x.t);
+      out.push(`Not loaded today: ${rest.join(', ')}. You only watch them, and today’s requests are used up.`);
+      stopped = true;
+      break;
+    }
     try {
       const r = await loadOne(store, api, t, now);
       if (r.fresh) updated.push(t);
